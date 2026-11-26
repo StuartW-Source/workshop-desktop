@@ -12,7 +12,25 @@ Built in phases; see `docs/` for the notes from each phase.
 - `backups/` — local config backups (not tracked by git)
 
 ## Install
-_Added in later phases._
+Packages (AUR, via `paru`): `plasma6-applets-panel-colorizer`, `plasma6-applets-kurve-git`,
+`plasma6-applets-window-title`, `plasma6-applets-plasmusic-toolbar`, `konsave`.
+
+```bash
+scripts/workshop-colorizer-presets.py   # write and install the Panel Colorizer presets
+scripts/workshop-bar.py                 # rebuild all panels (backs up first, restarts plasmashell)
+```
+
+`workshop-bar.py` deletes every panel and recreates them: a floating top bar and an auto-hiding
+dock on each screen. Settings of existing widgets (clock, system monitors, tray choices,
+launchers) are carried over. Use `--dry-run` to see the Plasma script without running it.
+
+### The bar
+Islands are made with Panel Colorizer: panel spacers act as island separators. Presets switch
+automatically:
+- **Workshop Islands** — empty desktop: floating rounded islands, no panel background.
+- **Workshop Solid** — a window is maximised or fullscreen on that screen: solid bar.
+
+Edit the look in `scripts/workshop-colorizer-presets.py`, then re-run it.
 
 ## Switch themes
 _Added in Phase 5 (`workshop-theme garage|neon|blueprint|stock`)._
