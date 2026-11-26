@@ -20,15 +20,17 @@ scripts/workshop-colorizer-presets.py   # write and install the Panel Colorizer 
 scripts/workshop-bar.py                 # rebuild all panels (backs up first, restarts plasmashell)
 ```
 
-`workshop-bar.py` deletes every panel and recreates them: a floating top bar and an auto-hiding
-dock on each screen. Settings of existing widgets (clock, system monitors, tray choices,
-launchers) are carried over. Use `--dry-run` to see the Plasma script without running it.
+`workshop-bar.py` deletes every panel and recreates them: a top bar anchored to the top edge
+and an auto-hiding dock on each screen. Settings of existing widgets (clock, system monitors,
+tray choices, launchers) are carried over. Use `--dry-run` to see the Plasma script without
+running it.
+
+`scripts/workshop-desktops.sh` creates 6 virtual desktops named N 1 2 3 4 5.
 
 ### The bar
-Islands are made with Panel Colorizer: panel spacers act as island separators. Presets switch
-automatically:
-- **Workshop Islands** — empty desktop: floating rounded islands, no panel background.
-- **Workshop Solid** — a window is maximised or fullscreen on that screen: solid bar.
+Rounded islands made with Panel Colorizer: panel spacers act as island separators. The bar is
+always the **Workshop Islands** preset. **Workshop Solid** is kept as a spare, unused for now.
+Volume and network live in the tray so all status icons are the same size.
 
 Edit the look in `scripts/workshop-colorizer-presets.py`, then re-run it.
 

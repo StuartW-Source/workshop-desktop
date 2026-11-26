@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Build the Workshop panels on every screen: a floating top bar of islands and an
-auto-hiding bottom dock.
+"""Build the Workshop panels on every screen: a top bar of islands, anchored to the top
+edge and always visible, and an auto-hiding bottom dock.
 
 Removes ALL existing panels and recreates them. Settings of widgets that existed
 before (clock format, system monitor sensors, tray item choices, task manager
@@ -29,8 +29,9 @@ BAR_HEIGHT = 40
 DOCK_HEIGHT = 52
 ISLAND_GAP = 8  # px of empty space between neighbouring islands
 
-# Moved out of the tray into their own island.
-STATUS_APPLETS = ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement"]
+# Always enabled in the tray. Kept in the tray (not standalone) so their icons match the
+# tray's size: standalone icon applets grow to the full bar height.
+TRAY_ALWAYS = ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement"]
 
 # Fallback system monitor readouts if a screen had none before.
 DEFAULT_MONITORS = [
@@ -59,9 +60,7 @@ BAR_LAYOUT = [
     # right (warning lights go here in Phase 3)
     "org.kde.plasma.systemmonitor*",  # all of the screen's existing readouts
     "|",
-    *STATUS_APPLETS,
-    "|",
-    "org.kde.plasma.systemtray",
+    "org.kde.plasma.systemtray",       # status island: tray incl. volume and network
 ]
 
 
@@ -138,7 +137,7 @@ def bar_js(screen, old):
         "p.location = 'top';",
         f"p.height = {BAR_HEIGHT};",
         "p.lengthMode = 'fill';",
-        "p.floating = true;",
+        "p.floating = false;",  # anchored to the top edge; the islands float inside it
         "p.hiding = 'none';",
     ]
     n = 0
@@ -159,19 +158,15 @@ def bar_js(screen, old):
         elif item == "org.kde.plasma.systemtray":
             g = take(old, item)
             gen = dict(g.get(("General",), {}))
-            for key in ("extraItems",):  # keep knownItems, or the tray re-enables them as "new"
-                if key in gen:
-                    gen[key] = ",".join(x for x in gen[key].split(",") if x not in STATUS_APPLETS)
-            if gen:
-                g[("General",)] = gen
+            for key in ("extraItems", "knownItems"):
+                items = [x for x in gen.get(key, "").split(",") if x]
+                gen[key] = ",".join(items + [a for a in TRAY_ALWAYS if a not in items])
+            g[("General",)] = gen
             lines += widget_js(var, item, g)
         elif item == "luisbocanegra.panel.colorizer":
             auto = {
                 "enabled": True,
-                "normal": str(PRESETS / "Workshop Islands"),
-                "maximized": str(PRESETS / "Workshop Solid"),
-                "fullscreenWindow": str(PRESETS / "Workshop Solid"),
-                "filterByScreen": True,
+                "normal": str(PRESETS / "Workshop Islands"),  # islands all the time
             }
             lines += widget_js(var, item, {("General",): {
                 "hideWidget": "true",
@@ -228,32 +223,8 @@ def backup():
     return d
 
 
-def prune_tray_children():
-    """Delete tray child applets for STATUS_APPLETS from the config file.
-
-    The tray creates its default children the moment it is added, before the
-    script can change extraItems, so they have to be removed afterwards.
-    plasmashell must be stopped while this runs.
-    """
-    text = APPLETSRC.read_text()
-    blocks = re.split(r"(?m)^(?=\[)", text)
-    head = re.compile(r"^\[Containments\]\[(\d+)\]\[Applets\]\[(\d+)\]\[Applets\]\[(\d+)\]")
-    doomed = set()
-    for b in blocks:
-        m = head.match(b)
-        if m and b.split("\n", 1)[0].endswith(f"[{m.group(3)}]") and \
-                any(f"plugin={a}\n" in b for a in STATUS_APPLETS):
-            doomed.add(m.groups())
-    kept = [b for b in blocks if not ((m := head.match(b)) and m.groups() in doomed)]
-    APPLETSRC.write_text("".join(kept))
-    return len(doomed)
-
-
 def restart_shell():
-    subprocess.run(["systemctl", "--user", "stop", "plasma-plasmashell"], check=True)
-    time.sleep(2)
-    print("removed", prune_tray_children(), "duplicate tray items")
-    subprocess.run(["systemctl", "--user", "start", "plasma-plasmashell"], check=True)
+    subprocess.run(["systemctl", "--user", "restart", "plasma-plasmashell"], check=True)
 
 
 def main():
