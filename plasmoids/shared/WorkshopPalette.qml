@@ -4,7 +4,7 @@
 // racing-orange needles and LEDs. Themes override any role, and the style, in
 // ~/.config/workshop/palette.json, e.g.
 //   { "style": "metal", "needle": "#ff5a1f", "accent": "#ffb000" }
-// Keys: style (carbon | metal | neon | outline), face, bezel, ink, dim, needle, accent,
+// Keys: face, bezel, ink, dim, needle, accent,
 // warn, danger, ok, second, glow, led. The file is re-read once a minute (one tiny `cat`), and at once whenever
 // workshop-theme / workshop-palette bump the widget's workshopStamp config key.
 // panelInk follows the Plasma colour scheme so bar readouts match the rest of the bar.
@@ -28,11 +28,13 @@ Item {
         return v ? v : fallback;
     }
 
-    readonly property string style: overrides.style || "carbon"
-    readonly property bool carbon: style === "carbon"
-    readonly property bool outline: style === "outline"
-    readonly property bool neon: style === "neon"
-    readonly property bool minimal: style === "minimal"   // flat, thin, rounded (Graphite, Mist)
+    // one style now: minimal (flat, thin, rounded). The old carbon / outline / neon looks were
+    // removed with the themes that used them; the flags stay false for older code paths.
+    readonly property string style: "minimal"
+    readonly property bool carbon: false
+    readonly property bool outline: false
+    readonly property bool neon: false
+    readonly property bool minimal: true
 
     readonly property color ink: pick("ink", "#f2f3f5")
     readonly property color dim: pick("dim", "#8a9099")

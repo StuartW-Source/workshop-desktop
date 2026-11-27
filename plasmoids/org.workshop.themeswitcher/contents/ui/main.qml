@@ -1,4 +1,4 @@
-// Theme switcher: three lamp buttons (Graphite, Mist, Blueprint) and a restore-stock
+// Theme switcher: three lamp buttons (Graphite, Mist, Midnight, Crimson, Forest) and a restore-stock
 // button. Runs `workshop-theme <name>`, which cross-fades the whole desktop into the new
 // theme. Stock needs a second click within 4 s, because it also removes the Workshop bar.
 import QtQuick
@@ -29,7 +29,6 @@ PlasmoidItem {
         { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7" },
         { name: "crimson", title: "Crimson", color: "#5a0f1a", ring: "#ef3e55" },
         { name: "forest", title: "Forest", color: "#1b3326", ring: "#5fbf8a" },
-        { name: "blueprint", title: "Blueprint", color: "#7fd4ff", ring: "#e8f1ff" },
     ]
     function titleOf(n) {
         const t = themes.find(t => t.name === n);

@@ -271,7 +271,7 @@ def island_overrides_js(colorizer_var, islands):
 def dock_js(screen, old):
     g = take(list(old), "org.kde.plasma.icontasks")
     gen = dict(g.get(("General",), {}))
-    gen["showOnlyCurrentScreen"] = "true"
+    gen["showOnlyCurrentScreen"] = "false"  # every open app, whichever screen it is on
     g[("General",)] = gen
     return [
         "var p = new Panel('org.kde.panel');",

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Switch the whole desktop between the Workshop themes.
 
-    workshop-theme graphite|mist|midnight|crimson|forest|blueprint [--no-fade] [--no-wallpaper]
+    workshop-theme graphite|mist|midnight|crimson|forest [--no-fade] [--no-wallpaper]
+    workshop-theme blur [0-15]        bar blur (no number: print it)
     workshop-theme stock            # restore the `stock` konsave snapshot (original desktop)
     workshop-theme current | list
     workshop-theme build            # only (re)generate theme files, apply nothing
@@ -150,12 +151,26 @@ def build_klassy(t):
     return dst
 
 
+BLUR_FILE = WORKSHOP / "bar-blur"   # 0-15, set from the quick panel's slider
+
+
+def bar_blur():
+    try:
+        return max(0, min(15, int(BLUR_FILE.read_text().strip())))
+    except (OSError, ValueError):
+        return 0
+
+
 def colorizer_widget(t):
     i = t["islands"]
+    blur = bar_blur()
+    # With bar blur on, the pills blur what's behind them (Colorizer then masks the blur to the
+    # islands, which is what pills want) and get more see-through as the blur goes up.
+    alpha = i["bgAlpha"] * (1 - 0.45 * blur / 15) if blur else i["bgAlpha"]
     return {
         "enabled": True,
-        "blurBehind": False,  # must stay off, or the panel's blur mask shrinks to the islands
-        "backgroundColor": cz.color(custom=i["bg"], alpha=i["bgAlpha"]),
+        "blurBehind": blur > 0,
+        "backgroundColor": cz.color(custom=i["bg"], alpha=round(alpha, 3)),
         "foregroundColor": cz.color("textColor", "Window", enabled=False),
         "radius": cz.corners(i["radius"]),
         "margin": cz.sides(top=i.get("vMargin", 4), bottom=i.get("vMargin", 4)),
@@ -310,6 +325,30 @@ def apply_fonts(t):
     kw("kdeglobals", "WM", "activeFont", qfont(t["font"], t["fontSize"]))
     # tell running Qt/KDE apps to reload fonts
     sh("dbus-send", "--session", "--type=signal", "/KDEPlatformTheme", "org.kde.KDEPlatformTheme.refreshFonts")
+    # GTK apps: same fonts (their colours already follow the scheme through Breeze GTK)
+    gtk_font = f"{t['font']} {t['fontSize']}"
+    sh("gsettings", "set", "org.gnome.desktop.interface", "font-name", gtk_font)
+    sh("gsettings", "set", "org.gnome.desktop.interface", "monospace-font-name", f"{t['mono']} {t['monoSize']}")
+    for ver in ("gtk-3.0", "gtk-4.0"):
+        ini = HOME / ".config" / ver / "settings.ini"
+        if ini.exists():
+            sh("kwriteconfig6", "--file", str(ini), "--group", "Settings", "--key", "gtk-font-name", gtk_font)
+
+
+def clear_app_schemes():
+    """KDE apps can pin their own colour scheme (Settings > Window Color Scheme), e.g. Dolphin
+    shipped with CachyOS's EmeraldDark. Clear those so every app follows the theme. Takes
+    effect when the app is next opened."""
+    for rc in (HOME / ".config").glob("*rc"):
+        try:
+            text = rc.read_text(errors="ignore")
+        except OSError:
+            continue
+        if "[UiSettings]" in text and "\nColorScheme=" in text:
+            r = sh("kreadconfig6", "--file", rc.name, "--group", "UiSettings", "--key", "ColorScheme")
+            if r.stdout.strip():
+                kw(rc.name, "UiSettings", "ColorScheme", "")
+                sh("kwriteconfig6", "--file", rc.name, "--group", "UiSettings", "--key", "ColorScheme", "--delete")
 
 
 def ensure_workshop_bar():
@@ -325,7 +364,7 @@ def ensure_workshop_bar():
 
 def apply_desktop(t):
     """Desktop widgets for the theme: "glance" card or "dashboard"; only redone on a change."""
-    want = t.get("desktop", "dashboard")
+    want = t.get("desktop", "glance")
     f = WORKSHOP / "desktop-layout"
     if f.exists() and f.read_text().strip() == want:
         return
@@ -348,6 +387,7 @@ def apply_colorizer(preset_dir, overrides):
        " if (!cur.associations) cur.associations = [];"
        " w.writeConfig('configurationOverrides', JSON.stringify(cur));"
        f" w.writeConfig('presetAutoloading', {json.dumps(auto)});"
+       " w.writeConfig('lastPreset', '');"  # Colorizer skips reloading a preset it thinks is current
        " }); });")
     services = [s for s in sh("qdbus6").stdout.split() if s.startswith("luisbocanegra.panel.colorizer.")]
     for s in services:
@@ -400,12 +440,13 @@ def apply(name, fade=True, wallpaper=True):
         # side. kwinrc keys are written first, before Klassy and KWin reload.
         kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.klassy")  # `stock` puts Breeze back
         kw("kwinrc", "org.kde.kdecoration2", "theme", "Klassy")
-        kw("kwinrc", "Effect-better-blur-dx", "BlurStrength", t["blurStrength"])
+        kw("kwinrc", "Effect-better-blur-dx", "BlurStrength", bar_blur() or t["blurStrength"])
 
         def kdeglobals():  # colour scheme, icons and fonts all write kdeglobals
             sh("plasma-apply-colorscheme", b["scheme"])
             sh("/usr/lib/plasma-changeicons", t["icons"])
             apply_fonts(t)
+            clear_app_schemes()
 
         def kwin():
             sh("klassy-settings", "-i", str(b["klassy"]))
@@ -436,6 +477,22 @@ def apply(name, fade=True, wallpaper=True):
     finally:
         if fader:
             end_fade(fader)
+
+
+def set_bar_blur(level):
+    """Quick-panel slider: blur behind the bar's pills, 0 (off, solid pills) to 15. Remembered
+    across theme switches. Also sets Better Blur DX's strength, which popups and the dock share."""
+    level = max(0, min(15, int(level)))
+    WORKSHOP.mkdir(parents=True, exist_ok=True)
+    BLUR_FILE.write_text(f"{level}\n")
+    name = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else "graphite"
+    if name == "stock":
+        return
+    t = load(name)
+    apply_colorizer(*build_colorizer(t))
+    kw("kwinrc", "Effect-better-blur-dx", "BlurStrength", level or t["blurStrength"])
+    sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "better_blur_dx")
+    print(f"bar blur: {level}")
 
 
 def stock():
@@ -532,6 +589,11 @@ def main():
             print("built", f.stem)
     elif cmd == "stock":
         stock()
+    elif cmd == "blur":
+        if len(args) > 1:
+            set_bar_blur(args[1])
+        else:
+            print(bar_blur())
     elif cmd == "snapshot":
         cur = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else "graphite"
         for f in sorted(THEMES.glob("*.json")):

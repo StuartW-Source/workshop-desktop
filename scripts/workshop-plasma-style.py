@@ -29,8 +29,10 @@ STYLE_CSS = """<style type="text/css" id="current-color-scheme">
 </style>"""
 
 
-def frame_svg(radius, pad, fill_opacity, edge_opacity, shadow, shadow_opacity):
-    """One SVG holding the frame, mask and shadow pieces for a rounded rectangle."""
+def frame_svg(radius, pad=0, fill_opacity=1, edge_opacity=0, shadow=0, shadow_opacity=0, states=None):
+    """One SVG holding the frame, mask and shadow pieces for a rounded rectangle.
+    With `states` ({prefix: (css class, opacity)}), only those prefixed frames are drawn
+    (task-manager highlights: hover-, focus-, ...)."""
     R, S = radius, shadow
     out = []
 
@@ -72,6 +74,19 @@ def frame_svg(radius, pad, fill_opacity, edge_opacity, shadow, shadow_opacity):
                      + '</g>')
         return g
 
+    if states:
+        for i, (prefix, (cls, op)) in enumerate(states.items()):
+            out += piece(prefix + "-", i * 4 * R, 0, f'class="{cls}" fill="currentColor" fill-opacity="{op}"', 0)
+        # grouped-task arrows (small triangles), as in Breeze
+        y = 3 * R
+        tri = {"top": "M0,6 L6,0 L12,6 Z", "bottom": "M0,0 L12,0 L6,6 Z",
+               "left": "M6,0 L6,12 L0,6 Z", "right": "M0,0 L6,6 L0,12 Z"}
+        for i, (side, d) in enumerate(tri.items()):
+            out.append(f'<g id="group-expander-{side}" transform="translate({i * 16},{y})">'
+                       f'<path d="{d}" class="ColorScheme-Text" fill="currentColor" fill-opacity="0.7"/></g>')
+        return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{max(len(states) * 4 * R, 64)}" height="{3 * R + 16}">\n'
+                + STYLE_CSS.replace(".ColorScheme-Text", ".ColorScheme-Highlight { color:#3daee9; }\n.ColorScheme-NegativeText { color:#da4453; }\n.ColorScheme-Text")
+                + "\n" + "\n".join(out) + "\n</svg>\n")
     fill = f'class="ColorScheme-Background" fill="currentColor" fill-opacity="{fill_opacity}"'
     out += piece("", 0, 0, fill, edge_opacity)
     out += piece("mask-", 4 * R, 0, 'fill="#000000"', 0)
@@ -131,6 +146,18 @@ def build(name, title, colors_file=None, radius=16):
         "solid/widgets/tooltip.svg": dict(tip, fill_opacity=1),
         "translucent/widgets/tooltip.svg": dict(tip, fill_opacity=0.94),
     }
+    # the dock (a floating panel): a rounded pill, slightly translucent so blur shows through
+    panel = dict(radius=18, pad=6, edge_opacity=0.10, shadow=24, shadow_opacity=0.30)
+    files.update({
+        "widgets/panel-background.svg": dict(panel, fill_opacity=1),
+        "solid/widgets/panel-background.svg": dict(panel, fill_opacity=1),
+        "translucent/widgets/panel-background.svg": dict(panel, fill_opacity=0.86),
+    })
+    # task manager highlights: soft rounded tints instead of Breeze's square ones
+    tasks = {"normal": ("ColorScheme-Text", 0.0), "hover": ("ColorScheme-Text", 0.10),
+             "focus": ("ColorScheme-Text", 0.16), "attention": ("ColorScheme-NegativeText", 0.30),
+             "minimized": ("ColorScheme-Text", 0.0), "progress": ("ColorScheme-Highlight", 0.35)}
+    files["widgets/tasks.svg"] = dict(radius=10, states=tasks)
     for rel, kw in files.items():
         f = d / rel
         f.parent.mkdir(parents=True, exist_ok=True)

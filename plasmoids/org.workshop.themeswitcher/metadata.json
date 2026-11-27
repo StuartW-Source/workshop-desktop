@@ -7,7 +7,7 @@
             }
         ],
         "Category": "Utilities",
-        "Description": "One-click switch between the Garage, Neon Tokyo and Blueprint themes, or back to stock.",
+        "Description": "One-click switch between the Garage, Neon Tokyo and Forest themes, or back to stock.",
         "Icon": "preferences-desktop-theme-global",
         "Id": "org.workshop.themeswitcher",
         "License": "GPL-2.0-or-later",

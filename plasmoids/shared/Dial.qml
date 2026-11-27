@@ -1,5 +1,5 @@
-// Analogue dial used by the tachometer, coolant and fuel gauges. Carbon-racing styling:
-// gunmetal bezel, carbon-fibre face, thin white italic numerals, glowing orange needle.
+// Analogue dial used by the bar gauges (tachometer, GPU, coolant, RAM). Minimal style: flat
+// face with a hairline rim, thin upright numerals, solid needle and hub, in the theme colours.
 //
 // Angles: needle rotation in degrees, 0 = pointing up (12 o'clock), clockwise positive.
 // The needle follows `value` through a SpringAnimation, so it swings and settles like a
@@ -68,55 +68,14 @@ Item {
         return startAngle + f * sweep;
     }
 
-    // ---- bezel: machined gunmetal ring, lit from above ------------------------------------
+    // ---- face: flat, with a hairline rim -----------------------------------------------------
     Rectangle {
-        anchors.centerIn: parent
-        width: dial.r * 2
-        height: width
-        radius: width / 2
-        antialiasing: true
-        visible: !dial.pal.outline && !dial.pal.minimal
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Qt.lighter(dial.pal.bezel, 1.7) }
-            GradientStop { position: 0.5; color: dial.pal.bezel }
-            GradientStop { position: 1.0; color: Qt.darker(dial.pal.bezel, 2.2) }
-        }
-    }
-
-    // ---- face -------------------------------------------------------------------------------
-    CarbonFace {
-        visible: dial.pal.carbon
-        anchors.centerIn: parent
-        width: dial.fr * 2
-        height: width
-    }
-    Rectangle {
-        visible: !dial.pal.carbon
         anchors.centerIn: parent
         width: dial.fr * 2
         height: width
         radius: width / 2
         color: dial.pal.face
-        border.color: dial.pal.neon ? dial.pal.glow : (dial.pal.outline ? dial.pal.ink
-                      : (dial.pal.minimal ? Qt.rgba(dial.pal.ink.r, dial.pal.ink.g, dial.pal.ink.b, 0.16) : "transparent"))
-        border.width: dial.pal.outline || dial.pal.neon ? Math.max(1, dial.r * 0.03)
-                      : (dial.pal.minimal ? Math.max(1, dial.r * 0.012) : 0)
-        gradient: dial.pal.outline || dial.pal.minimal ? null : faceGradient
-        Gradient {
-            id: faceGradient
-            GradientStop { position: 0.0; color: dial.pal.faceHi }
-            GradientStop { position: 1.0; color: Qt.darker(dial.pal.face, 1.3) }
-        }
-    }
-    // thin dark lip where face meets bezel
-    Rectangle {
-        visible: !dial.pal.minimal
-        anchors.centerIn: parent
-        width: dial.fr * 2 + 2
-        height: width
-        radius: width / 2
-        color: "transparent"
-        border.color: Qt.rgba(0, 0, 0, 0.7)
+        border.color: Qt.rgba(dial.pal.ink.r, dial.pal.ink.g, dial.pal.ink.b, 0.16)
         border.width: Math.max(1, dial.r * 0.012)
     }
 

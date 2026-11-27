@@ -20,7 +20,7 @@ from pathlib import Path
 HOME = Path.home()
 ROOT = HOME / "Pictures" / "Wallpapers"
 EXTRA = [HOME / "Pictures" / "Wallpaper"]
-THEMES = ["graphite", "mist", "midnight", "crimson", "forest", "blueprint"]
+THEMES = ["graphite", "mist", "midnight", "crimson", "forest"]
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".avif", ".jxl"}
 SCRIPTS = Path(__file__).resolve().parent
 WE_PLUGIN = "com.github.catsout.wallpaperEngineKde"

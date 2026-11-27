@@ -5,6 +5,7 @@
 //   - your most-used apps (from the launcher's usage, `workshop-launcher top`)
 //   - shortcuts: Settings, Files, Terminal, All apps, Theme, Wallpaper, Screenshot, Lock
 //   - Theme: switch theme in place;  Wallpaper: pick from the current theme's folder
+//   - Bar blur slider (workshop-theme blur 0-15)
 // While closed it only reads the mouse battery, every 5 minutes.
 import QtQuick
 import QtQuick.Layouts
@@ -40,6 +41,8 @@ PlasmoidItem {
     readonly property string batteryCmd: bin + "mouseforge\" battery 2>/dev/null"
     readonly property string topCmd: bin + "workshop-launcher\" top 8"
     readonly property string themeCmd: "cat \"$HOME/.config/workshop/theme\" 2>/dev/null"
+    readonly property string blurCmd: "cat \"$HOME/.config/workshop/bar-blur\" 2>/dev/null"
+    property int barBlur: 0
 
     property var topApps: []
     property string theme: ""
@@ -52,7 +55,6 @@ PlasmoidItem {
         { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7" },
         { name: "crimson", title: "Crimson", color: "#5a0f1a", ring: "#ef3e55" },
         { name: "forest", title: "Forest", color: "#1b3326", ring: "#5fbf8a" },
-        { name: "blueprint", title: "Blueprint", color: "#7fd4ff", ring: "#e8f1ff" },
     ]
     function titleOf(n) {
         const t = themes.find(t => t.name === n);
@@ -88,6 +90,8 @@ PlasmoidItem {
                 try { root.topApps = JSON.parse(out); } catch (e) { root.topApps = []; }
             } else if (src === root.themeCmd) {
                 root.theme = out;
+            } else if (src === root.blurCmd) {
+                root.barBlur = parseInt(out) || 0;
             } else if (src.indexOf("workshop-theme\" ") >= 0) {
                 root.busy = false;
                 root.run(root.themeCmd);
@@ -107,6 +111,7 @@ PlasmoidItem {
         root.page = "main";
         root.run(root.topCmd);
         root.run(root.themeCmd);
+        root.run(root.blurCmd);
         root.run(root.batteryCmd);
     }
 
@@ -227,7 +232,7 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 20
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 22.5
         Layout.minimumWidth: Kirigami.Units.gridUnit * 20
         Layout.minimumHeight: Kirigami.Units.gridUnit * 18
 
@@ -269,6 +274,55 @@ PlasmoidItem {
                 Tile { icon: "photo"; mask: true; label: i18n("Wallpaper"); onClicked: root.page = "wallpapers" }
                 Tile { icon: "camera-photo"; mask: true; label: i18n("Screenshot"); onClicked: root.runAndClose("spectacle -r") }
                 Tile { icon: "system-lock-screen"; mask: true; label: i18n("Lock"); onClicked: root.runAndClose("loginctl lock-session") }
+            }
+
+            // bar blur: 0 = solid pills, up to 15 = strong blur behind see-through pills
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                Layout.preferredHeight: blurRow.implicitHeight + Kirigami.Units.largeSpacing * 2
+                radius: 14
+                color: root.tileBg
+                RowLayout {
+                    id: blurRow
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.largeSpacing
+                    anchors.rightMargin: Kirigami.Units.largeSpacing
+                    spacing: Kirigami.Units.largeSpacing
+                    Kirigami.Icon {
+                        source: "blurfx"
+                        fallback: "kstars_stars"
+                        isMask: true
+                        color: root.ink
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                        Layout.preferredHeight: Kirigami.Units.iconSizes.small
+                    }
+                    PlasmaComponents.Label { text: i18n("Bar blur") }
+                    PlasmaComponents.Slider {
+                        id: blurSlider
+                        Layout.fillWidth: true
+                        from: 0
+                        to: 15
+                        stepSize: 1
+                        snapMode: PlasmaComponents.Slider.SnapAlways
+                        value: root.barBlur
+                        onMoved: blurApply.restart()
+                    }
+                    PlasmaComponents.Label {
+                        text: blurSlider.value === 0 ? i18n("Off") : Math.round(blurSlider.value)
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 1.6
+                        horizontalAlignment: Text.AlignRight
+                        opacity: 0.7
+                    }
+                    Timer { // apply shortly after the slider stops moving
+                        id: blurApply
+                        interval: 180
+                        onTriggered: {
+                            root.barBlur = Math.round(blurSlider.value);
+                            root.run(root.bin + "workshop-theme\" blur " + root.barBlur);
+                        }
+                    }
+                }
             }
             Item { Layout.fillHeight: true }
         }

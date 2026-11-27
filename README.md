@@ -3,14 +3,13 @@
 A custom KDE Plasma 6 desktop for CachyOS on Wayland, themed around gauges, gears and anime.
 Built in phases; see `docs/` for the notes from each phase.
 
-| Graphite | Mist | Blueprint |
+| Graphite | Mist | Midnight |
 |---|---|---|
-| ![Graphite](docs/screenshots/graphite-widgets.jpg) | ![Mist](docs/screenshots/mist-widgets.jpg) | ![Blueprint](docs/screenshots/blueprint-widgets.jpg) |
+| ![Graphite](docs/screenshots/graphite.jpg) | ![Mist](docs/screenshots/mist.jpg) | ![Midnight](docs/screenshots/midnight.jpg) |
 
 Full desktops (both screens): [Graphite](docs/screenshots/graphite.jpg),
 [Mist](docs/screenshots/mist.jpg), [Midnight](docs/screenshots/midnight.jpg),
-[Crimson](docs/screenshots/crimson.jpg), [Forest](docs/screenshots/forest.jpg),
-[Blueprint](docs/screenshots/blueprint.jpg).
+[Crimson](docs/screenshots/crimson.jpg), [Forest](docs/screenshots/forest.jpg).
 
 ## Layout
 - `plasmoids/` — custom widgets (Plasma 6 QML)
@@ -85,9 +84,8 @@ Three presets, each defined in one file under `presets/themes/`:
 | `midnight` | dark navy, periwinkle accent, same shapes as Graphite | Tela-circle-blue-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
 | `crimson` | deep wine, rose-red accent, same shapes as Graphite | Tela-circle-red-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
 | `forest` | deep green, jade accent, same shapes as Graphite | Tela-circle-green-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
-| `blueprint` | deep blue, white line art; outlined widgets | Breeze Dark, Bibata-Modern-Ice, IBM Plex Mono |
 
-Garage and Neon Tokyo were retired (removed; they are in the git history).
+Garage, Neon Tokyo and Blueprint were retired (removed; they are in the git history).
 
 Switch from the lamp buttons in the bar, or from a terminal:
 
@@ -95,7 +93,8 @@ Switch from the lamp buttons in the bar, or from a terminal:
 workshop-theme graphite
 ```
 
-Also: `workshop-theme stock` (restore the original desktop), `list`, `current`, `build`
+`workshop-theme blur 0-15` sets the bar blur (also a slider in the quick panel; 0 = solid
+pills). Also: `workshop-theme stock` (restore the original desktop), `list`, `current`, `build`
 (regenerate the colour schemes, Klassy and Colorizer presets without applying) and `snapshot`
 (save each theme as a konsave profile `workshop-<name>`). Switching from `stock` back to a
 theme rebuilds the Workshop bar and desktop widgets. Put images in
