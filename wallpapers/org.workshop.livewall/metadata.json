@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Description": "Your still image, gently alive: slow drift and a subtle per-theme effect. Pauses on fullscreen windows.",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "org.workshop.livewall",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Live",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

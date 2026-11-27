@@ -86,5 +86,10 @@
     "neutral": "#b7821f",
     "positive": "#2f8f4e"
   },
-  "desktop": "glance"
+  "desktop": "glance",
+  "live": {
+    "effect": "haze",
+    "tint": "#dfe3ea",
+    "intensity": 100
+  }
 }

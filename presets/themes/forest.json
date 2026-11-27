@@ -71,5 +71,10 @@
     "text-color": "#e5f1e9"
   },
   "wallpapers": "forest",
-  "desktop": "glance"
+  "desktop": "glance",
+  "live": {
+    "effect": "fireflies",
+    "tint": "#7ee0a8",
+    "intensity": 100
+  }
 }

@@ -2,6 +2,7 @@
 """Workshop wallpaper tool (used by the wallpaper switcher widget too).
 
     workshop-wallpaper set <image> [--screen N | --screen all] [--no-palette] [--no-remember]
+    workshop-wallpaper live on|off      # animated (Workshop Live) or plain still wallpapers
     workshop-wallpaper folders          # JSON: wallpaper folders and image counts
     workshop-wallpaper status           # JSON: current wallpaper per screen, Wallpaper Engine
 
@@ -54,7 +55,7 @@ def wallpaper_engine():
 
 def status():
     out = js("desktopsForActivity(currentActivity()).forEach(function (d) {"
-             " d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];"
+             " d.currentConfigGroup = ['Wallpaper', d.wallpaperPlugin, 'General'];"
              " var g = screenGeometry(d.screen);"
              " print(d.screen + '\\t' + d.wallpaperPlugin + '\\t' + d.readConfig('Image') + '\\t'"
              " + [g.x, g.y, g.width, g.height].join(',') + '\\n'); });")
@@ -103,16 +104,57 @@ def remembered(theme):
     return [(k, entry[k]) for k in keys if Path(entry[k]).is_file()]
 
 
-def set_wallpaper(image, screen="all", palette=True, keep=True):
+LIVE_PLUGIN = "org.workshop.livewall"
+LIVE_SWITCH = Path.home() / ".config" / "workshop" / "live-wallpaper"   # "on" / "off"
+REPO = SCRIPTS.parent
+
+
+def live_enabled():
+    installed = (Path.home() / ".local" / "share" / "plasma" / "wallpapers" / LIVE_PLUGIN).is_dir()
+    try:
+        on = LIVE_SWITCH.read_text().strip() != "off"
+    except OSError:
+        on = True
+    return installed and on
+
+
+def live_config(path, theme):
+    """Workshop Live settings for an image: the theme's effect and colour, plus per-image
+    extras (presets/live-wallpapers.json, keyed by file name), e.g. a cape that blows."""
+    cfg = {"Image": path.as_uri(), "Effect": "none", "Tint": "#ffffff", "Intensity": 100,
+           "Drift": True, "Cape": "", "PauseOnMaximized": True}
+    try:
+        t = json.loads((REPO / "presets" / "themes" / f"{theme}.json").read_text())
+        live = t.get("live", {})
+        cfg.update(Effect=live.get("effect", "none"), Tint=live.get("tint", "#ffffff"),
+                   Intensity=live.get("intensity", 100))
+    except (OSError, ValueError):
+        pass
+    try:
+        extra = json.loads((REPO / "presets" / "live-wallpapers.json").read_text()).get(path.name, {})
+        if extra.get("cape"):
+            cfg["Cape"] = ",".join(str(v) for v in extra["cape"])
+    except (OSError, ValueError):
+        pass
+    return cfg
+
+
+def set_wallpaper(image, screen="all", palette=True, keep=True, theme=None):
     path = Path(image.removeprefix("file://")).expanduser().resolve()
     if not path.is_file():
         sys.exit(f"no such image: {path}")
     cond = "true" if screen == "all" else f"d.screen === {int(screen)}"
+    if live_enabled():
+        cfg = live_config(path, theme or current_theme())
+        writes = "".join(f" d.writeConfig({json.dumps(k)}, {json.dumps(v)});" for k, v in cfg.items())
+        body = (f" d.wallpaperPlugin = '{LIVE_PLUGIN}';"
+                f" d.currentConfigGroup = ['Wallpaper', '{LIVE_PLUGIN}', 'General'];" + writes)
+    else:
+        body = (" d.wallpaperPlugin = 'org.kde.image';"
+                " d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];"
+                f" d.writeConfig('Image', {json.dumps(path.as_uri())});")
     out = js("var n = 0; desktopsForActivity(currentActivity()).forEach(function (d) {"
-             f" if (!({cond})) return;"
-             " d.wallpaperPlugin = 'org.kde.image';"
-             " d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];"
-             f" d.writeConfig('Image', {json.dumps(path.as_uri())});"
+             f" if (!({cond})) return;" + body +
              " n++; }); print(n);")
     print(f"set {path.name} on {out.strip()} screen(s)")
     if keep:
@@ -129,6 +171,13 @@ def main():
         print(json.dumps(folders()))
     elif a[0] == "status":
         print(json.dumps(status(), indent=2))
+    elif a[0] == "live" and len(a) >= 2 and a[1] in ("on", "off"):
+        # switch every screen between Workshop Live and the plain image plugin, same images
+        LIVE_SWITCH.parent.mkdir(parents=True, exist_ok=True)
+        LIVE_SWITCH.write_text(a[1] + "\n")
+        for s in status()["screens"]:
+            if s["image"]:
+                set_wallpaper(s["image"], s["screen"], palette=False, keep=False)
     elif a[0] == "set" and len(a) >= 2:
         screen = "all"
         if "--screen" in a:

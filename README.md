@@ -46,6 +46,7 @@ scripts/workshop-kando.py               # Kando dial theme and menu (Meta+Space)
 scripts/workshop-bar.py                 # rebuild all panels (backs up first, restarts plasmashell)
 scripts/workshop-launcher-setup.py      # launcher on Meta and Alt+F1, autostart
 scripts/workshop-patch-visualizer.sh    # visualizer: check cava's version once, not every second
+scripts/workshop-livewall.sh            # Workshop Live wallpaper plugin (animated wallpapers)
 workshop-wallpaper folders              # ~/Pictures/Wallpapers/<theme> folders
 workshop-theme graphite                 # apply a theme (also places the desktop card)
 workshop-theme snapshot                 # optional: save every theme as a konsave profile
@@ -102,6 +103,18 @@ workshop-theme graphite
 theme switch rebuilds it. Put images in
 `~/Pictures/Wallpapers/<theme folder>` to have a theme change the wallpaper too.
 A switch takes about 2 s, under a cross-fade. Konsole and Ghostty follow the theme too.
+
+## Live wallpapers
+Wallpapers are shown by the **Workshop Live** plugin (`wallpapers/org.workshop.livewall`): your
+still image with a slow drift and a subtle effect per theme: Graphite a soft light sweep, Mist
+drifting haze, Midnight twinkling stars, Crimson rising embers, Forest fireflies. Images can have
+extras in `presets/live-wallpapers.json`; the Forest wallpaper's cloak blows in the wind as a
+stepped (8 fps) animation. Effects run at up to 30 fps on the GPU and stop completely while a
+fullscreen window (or a maximised one) is on that screen.
+
+```bash
+workshop-wallpaper live off   # plain still wallpapers; `live on` to animate again
+```
 
 ## Launcher
 Press **Meta** on its own (or Alt+F1): a centred search card (layer-shell overlay) with folder

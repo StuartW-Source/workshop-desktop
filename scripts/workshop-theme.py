@@ -431,7 +431,7 @@ def apply_wallpaper(t):
     saved = wl.remembered(t["name"])
     if saved:
         for screen, path in saved:
-            wl.set_wallpaper(path, screen, palette=False, keep=False)
+            wl.set_wallpaper(path, screen, palette=False, keep=False, theme=t["name"])
         return
     folder = HOME / "Pictures" / "Wallpapers" / t["wallpapers"]
     imgs = sorted(f for f in folder.glob("*") if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}) \
@@ -439,7 +439,7 @@ def apply_wallpaper(t):
     if not imgs:
         print(f"wallpaper: {folder} is empty, keeping the current wallpaper")
         return
-    wl.set_wallpaper(str(imgs[0]), "all", palette=False, keep=False)
+    wl.set_wallpaper(str(imgs[0]), "all", palette=False, keep=False, theme=t["name"])
 
 
 def apply(name, fade=True, wallpaper=True):

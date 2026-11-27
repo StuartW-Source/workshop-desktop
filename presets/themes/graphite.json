@@ -71,5 +71,10 @@
     "text-color": "#e6e7ea"
   },
   "wallpapers": "graphite",
-  "desktop": "glance"
+  "desktop": "glance",
+  "live": {
+    "effect": "sweep",
+    "tint": "#ffffff",
+    "intensity": 100
+  }
 }
