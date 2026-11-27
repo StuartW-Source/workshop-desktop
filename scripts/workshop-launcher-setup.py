@@ -6,7 +6,8 @@
 
 In Plasma 6 the Meta key on its own is an ordinary global shortcut (kglobalaccel), owned by
 plasmashell's "Activate Application Launcher" (Meta, Alt+F1). This moves Meta to a command
-shortcut that toggles the Workshop launcher over D-Bus; Alt+F1 stays on Kickoff.
+shortcut that toggles the Workshop launcher over D-Bus, along with Alt+F1 (Kickoff is no
+longer on the bar).
 """
 import subprocess
 import sys
@@ -61,14 +62,14 @@ def install():
     subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "ModifierOnlyShortcuts",
                     "--key", "Meta", "--delete"])
     acc = kga()
-    acc.setForeignShortcutKeys(PLASMA_LAUNCHER, keys(KEY_ALT_F1))
+    acc.setForeignShortcutKeys(PLASMA_LAUNCHER, keys())
     acc.doRegister(TOGGLE_ID)
-    acc.setShortcutKeys(TOGGLE_ID, keys(KEY_META), dbus.UInt32(0x2))
+    acc.setShortcutKeys(TOGGLE_ID, keys(KEY_META, KEY_ALT_F1), dbus.UInt32(0x2))
     # restart a running launcher so it picks up QML/script changes
     subprocess.run(["pkill", "-f", r"^python3 .*workshop-launcher( |$)"])
     subprocess.Popen([str(BIN)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     got = [hex(int(s[0][0])) for s in acc.shortcutKeys(TOGGLE_ID)]
-    print("Meta opens the Workshop launcher", got, "(Alt+F1 still opens Kickoff)")
+    print("Meta and Alt+F1 open the Workshop launcher", got)
 
 
 def undo():

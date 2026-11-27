@@ -298,7 +298,7 @@ def apply_fonts(t):
 def ensure_workshop_bar():
     """After `stock` the Workshop bar is gone; rebuild it before applying a theme."""
     out = js("var n = 0; panels().forEach(function (p) { p.widgets().forEach(function (w) {"
-             " if (w.type === 'org.workshop.gearshift') n++; }); }); print(n);")
+             " if (w.type === 'org.workshop.desktopdots') n++; }); }); print(n);")
     if out.strip() in ("", "0"):
         print("Workshop bar missing: rebuilding it")
         sh(sys.executable, str(SCRIPTS / "workshop-bar.py"), quiet=False)

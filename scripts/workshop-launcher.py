@@ -27,7 +27,45 @@ QML = HERE / "workshop-launcher.qml"
 USAGE = HOME / ".local" / "share" / "workshop" / "launcher-usage.json"
 PALETTE = HOME / ".config" / "workshop" / "palette.json"
 SERVICE, PATH, IFACE = "org.workshop.Launcher", "/Launcher", "org.workshop.Launcher"
-MAX_RESULTS = 7
+MAX_RESULTS = 40   # the list scrolls; about seven rows are visible
+RECENT = 12
+
+# Folders, in display order: (key, name, icon). Apps are filed by their first matching
+# freedesktop main category (see CATEGORY_RULES); anything else goes in Utilities.
+FOLDERS = [  # icons are monochrome action icons, drawn as glyphs on the chips
+    ("recent", "Recent", "document-open-recent"),
+    ("all", "All", "view-list-icons"),
+    ("internet", "Internet", "globe"),
+    ("development", "Development", "code-context"),
+    ("games", "Games", "input-gamepad"),
+    ("graphics", "Graphics", "draw-brush"),
+    ("multimedia", "Multimedia", "media-playback-start"),
+    ("office", "Office", "document-edit"),
+    ("education", "Education", "applications-education-symbolic"),
+    ("system", "System", "cpu"),
+    ("settings", "Settings", "configure"),
+    ("utilities", "Utilities", "tools"),
+]
+CATEGORY_RULES = [
+    ("games", {"Game"}),
+    ("development", {"Development"}),
+    ("graphics", {"Graphics"}),
+    ("multimedia", {"AudioVideo", "Audio", "Video"}),
+    ("office", {"Office"}),
+    ("education", {"Education", "Science"}),
+    ("internet", {"Network", "WebBrowser", "Email", "Chat", "InstantMessaging"}),
+    ("settings", {"Settings"}),
+    ("system", {"System", "TerminalEmulator", "Monitor"}),
+    ("utilities", {"Utility"}),
+]
+
+
+def folder_of(categories):
+    cats = set(filter(None, categories.split(";")))
+    for key, wanted in CATEGORY_RULES:
+        if cats & wanted:
+            return key
+    return "utilities"
 
 
 def dbus_call(method):
@@ -102,6 +140,7 @@ def index_apps():
             apps.append({
                 "id": did,
                 "name": name,
+                "folder": folder_of(e.get("Categories", "")),
                 "generic": localised(e, "GenericName"),
                 "comment": localised(e, "Comment"),
                 "icon": icon or "application-x-executable",
@@ -156,6 +195,8 @@ def subsequence_gap(q, s):
 
 
 def score(app, q):
+    """Higher is better; None = no match. Also matches what an app does (generic name,
+    description, keywords), so "photo editor" or "torrent" finds apps whose name you forgot."""
     name = app["name"].lower()
     if name.startswith(q):
         return 100 - len(name) * 0.1
@@ -166,26 +207,48 @@ def score(app, q):
         return 60
     if q in app["terms"]:
         return 40
+    comment = app["comment"].lower()
+    if q in comment:
+        return 32
+    words = q.split()
+    if len(words) > 1:
+        hay = " ".join((name, app["terms"], comment))
+        if all(w in hay for w in words):
+            return 26
     g = subsequence_gap(q, name)
     if g is not None and g <= len(name):
         return 20 - min(g, 15)
     return None
 
 
-def search(apps, usage, text):
+def folders(apps):
+    counts = {}
+    for a in apps:
+        counts[a["folder"]] = counts.get(a["folder"], 0) + 1
+    return [{"key": k, "name": n, "icon": i, "count": len(apps) if k == "all" else counts.get(k, 0)}
+            for k, n, i in FOLDERS if k in ("recent", "all") or counts.get(k)]
+
+
+def search(apps, usage, text, folder="recent"):
     q = text.strip().lower()
     now = time.time()
+    if folder not in ("recent", "all"):
+        apps = [a for a in apps if a["folder"] == folder]
+        if not q:
+            return sorted(apps, key=lambda a: a["name"].lower())
+    elif folder == "all" and not q:
+        return sorted(apps, key=lambda a: a["name"].lower())
     if not q:
         ranked = sorted((a for a in apps if usage.get(a["id"])), key=lambda a: -frecency(usage, a["id"], now))
         have = {a["id"] for a in ranked}
         by_id = {a["id"]: a for a in apps}
         for did in default_ids():
-            if len(ranked) >= MAX_RESULTS:
+            if len(ranked) >= RECENT:
                 break
             if did in by_id and did not in have:
                 ranked.append(by_id[did])
                 have.add(did)
-        return ranked[:MAX_RESULTS]
+        return ranked[:RECENT]
     hits = []
     for a in apps:
         s = score(a, q)
@@ -258,9 +321,13 @@ def run_daemon():
         def colours(self):
             return self._theme
 
-        @pyqtSlot(str, result="QVariantList")
-        def search(self, text):
-            return search(self.apps, self.usage, text)
+        @pyqtSlot(str, str, result="QVariantList")
+        def search(self, text, folder):
+            return search(self.apps, self.usage, text, folder)
+
+        @pyqtSlot(result="QVariantList")
+        def folders(self):
+            return folders(self.apps)
 
         @pyqtSlot(str)
         def launch(self, did):

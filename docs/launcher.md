@@ -9,7 +9,7 @@ monospace font, the selected row highlighted.
   `toggle`, `reindex`). Staying resident makes it open instantly.
 - Meta: in Plasma 6, Meta on its own is an ordinary kglobalaccel shortcut owned by plasmashell's
   "Activate Application Launcher" (KWin's `[ModifierOnlyShortcuts]` is not used for it). Setup
-  sets that action to Alt+F1 only and gives Meta (`0x01000022`) to a command shortcut,
+  clears that action and gives Meta (`0x01000022`) and Alt+F1 to a command shortcut,
   `workshop-launcher-toggle.desktop`, which calls `toggle` over D-Bus (or starts the launcher).
 - Look: soft and minimal: a rounded card (radius 24) with a faint hairline and a soft shadow, a
   pill search field, rounded selection rows tinted with the theme accent.
@@ -19,8 +19,16 @@ monospace font, the selected row highlighted.
 - Apps: XDG `.desktop` files (user entries override system ones), skipping NoDisplay/Hidden,
   OnlyShowIn/NotShowIn and missing TryExec. The list is rebuilt when an applications folder
   changes.
+- Folders: chips under the search field: Recent, All, then Internet, Development, Games,
+  Graphics, Multimedia, Office, Education, System, Settings and Utilities (empty folders are
+  hidden). Apps are filed by their first matching freedesktop main category; anything else
+  goes in Utilities. Left/Right with an empty search field (or Ctrl+Left/Right) changes folder;
+  typing searches within the chosen folder (Recent and All search everything).
+- Each row shows what the app is (generic name, or its description), so unfamiliar names
+  still make sense. The list scrolls past seven rows (Up/Down, PageUp/PageDown, mouse wheel).
 - Search: name prefix, then word prefix, then substring, then generic name / keywords /
-  categories / executable, then letters in order; plus a boost for apps you use. Seven results.
+  categories / executable, then description, then all words of a multi-word query anywhere
+  ("text editor", "photo"), then letters in order; plus a boost for apps you use.
 - With an empty query it shows the apps you use most (usage halves in weight every 30 days
   unused), topped up with your browser, terminal, files, settings and editor.
 - Launch: `kstart --application <id>`; usage is saved in

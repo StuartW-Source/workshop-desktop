@@ -95,9 +95,10 @@ A switch takes about 4 s, under a cross-fade. Konsole and Ghostty follow the the
 puts Ghostty back on your own theme (saved in `~/.config/workshop/ghostty-theme.orig`).
 
 ## Launcher
-Press **Meta** on its own: a centred search card (layer-shell overlay) lists your most-used apps;
-type to filter, Up/Down/Tab to move, Enter to launch, Esc or click outside to close. With no
-match, Enter hands the text to KRunner. Kickoff stays on Alt+F1.
+Press **Meta** on its own (or Alt+F1): a centred search card (layer-shell overlay) with folder
+chips (Recent, All, Internet, Games, ...) and your most-used apps. Type to search names and what
+apps do; Left/Right changes folder, Up/Down moves, Enter launches, Esc or click outside closes.
+With no match, Enter hands the text to KRunner.
 
 ```bash
 scripts/workshop-launcher-setup.py

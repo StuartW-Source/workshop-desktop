@@ -66,8 +66,7 @@ DEFAULT_MONITORS = [
 BAR_LAYOUT = [
     "luisbocanegra.panel.colorizer",
     # left
-    "org.kde.plasma.kickoff",
-    "org.workshop.gearshift",        # desktops as gears N-1-2-3-4-5
+    "org.workshop.desktopdots",      # four dots, current one a pill in the theme accent
     "org.kde.windowtitle",
     "<>",
     # centre

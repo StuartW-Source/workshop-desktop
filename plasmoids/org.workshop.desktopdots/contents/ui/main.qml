@@ -1,10 +1,12 @@
 // Virtual desktops as dots. Click a dot to switch, scroll anywhere on it to step.
-// Placeholder for the gear-position switcher (Phase 3).
+// The current desktop is a short pill in the theme's accent; the others are faint dots in the
+// bar's text colour (colours from the Workshop palette, so they follow the theme).
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 import org.kde.taskmanager as TaskManager
+import "shared"
 
 PlasmoidItem {
     id: root
@@ -14,8 +16,10 @@ PlasmoidItem {
     toolTipMainText: i18n("Virtual desktops")
     toolTipSubText: vdi.desktopNames[currentIndex] ?? ""
 
-    readonly property int dot: Math.round(Kirigami.Units.gridUnit * 0.45)
-    readonly property int pill: dot * 3
+    WorkshopPalette { id: workshopPalette }
+
+    readonly property int dot: Math.round(Kirigami.Units.gridUnit * 0.5)
+    readonly property int pill: Math.round(dot * 2.6)
     readonly property int currentIndex: vdi.desktopIds.indexOf(vdi.currentDesktop)
 
     TaskManager.VirtualDesktopInfo {
@@ -69,7 +73,8 @@ PlasmoidItem {
                     height: root.dot
                     radius: height / 2
                     anchors.verticalCenter: parent.verticalCenter
-                    color: active ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                    color: active ? workshopPalette.accent : workshopPalette.panelInk
+                    Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
                     opacity: active ? 1 : (mouse.containsMouse ? 0.75 : 0.35)
 
                     Behavior on width {

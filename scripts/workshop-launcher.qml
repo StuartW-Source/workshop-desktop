@@ -1,6 +1,8 @@
 // Workshop launcher window. Loaded by workshop-launcher.py, which passes `backend`.
 // A transparent full-screen overlay (layer shell) with a centred card: search field on top,
-// matching apps below. Type to filter, Up/Down/Tab to move, Enter to launch, Esc or a click
+// folder chips (Recent, All, Internet, Games, ...) and a scrolling list of apps below.
+// Type to search (names and what apps do), Left/Right with an empty field (or Ctrl+Left/Right)
+// to change folder, Up/Down/Tab/PageUp/PageDown to move, Enter to launch, Esc or a click
 // outside the card to close. With no matches, Enter hands the text to KRunner.
 import QtQuick
 import QtQuick.Window
@@ -30,7 +32,11 @@ Window {
 
     property var results: []
     property int current: 0
+    property var folders: []
+    property int folder: 0               // index into folders
     readonly property int rowH: 54
+    readonly property int rowGap: 6
+    readonly property int visibleRows: 7
 
     color: "transparent"
     visible: false
@@ -44,12 +50,29 @@ Window {
     LayerShell.Window.scope: "workshop-launcher"
     LayerShell.Window.wantsToBeOnActiveScreen: true
 
+    readonly property string folderKey: folders.length ? folders[folder].key : "recent"
     function refresh() {
-        results = backend.search(field.text);
+        results = backend.search(field.text, folderKey);
         current = 0;
+        list.positionViewAtBeginning();
+    }
+    function setFolder(i) {
+        if (!folders.length)
+            return;
+        folder = (i + folders.length) % folders.length;
+        chips.positionViewAtIndex(folder, ListView.Contain);
+        refresh();
+    }
+    function move(delta) {
+        if (!results.length)
+            return;
+        current = Math.max(0, Math.min(results.length - 1, current + delta));
+        list.positionViewAtIndex(current, ListView.Contain);
     }
     function open() {
         backend.refreshTheme();
+        folders = backend.folders();
+        folder = 0;
         field.text = "";
         refresh();
         visible = true;
@@ -170,10 +193,17 @@ Window {
                         Keys.onPressed: (e) => {
                             if (e.key === Qt.Key_Escape) {
                                 win.close();
+                            } else if ((e.key === Qt.Key_Left || e.key === Qt.Key_Right)
+                                       && (field.text === "" || (e.modifiers & Qt.ControlModifier))) {
+                                win.setFolder(win.folder + (e.key === Qt.Key_Right ? 1 : -1));
                             } else if (e.key === Qt.Key_Down || (e.key === Qt.Key_Tab && !(e.modifiers & Qt.ShiftModifier))) {
-                                win.current = Math.min(win.current + 1, win.results.length - 1);
+                                win.move(1);
                             } else if (e.key === Qt.Key_Up || e.key === Qt.Key_Backtab) {
-                                win.current = Math.max(win.current - 1, 0);
+                                win.move(-1);
+                            } else if (e.key === Qt.Key_PageDown) {
+                                win.move(win.visibleRows);
+                            } else if (e.key === Qt.Key_PageUp) {
+                                win.move(-win.visibleRows);
                             } else if (e.key === Qt.Key_Return || e.key === Qt.Key_Enter) {
                                 win.activate(win.current);
                             } else {
@@ -185,21 +215,79 @@ Window {
                 }
             }
 
-            Item { Layout.preferredHeight: 16 }
+            // ---- folders ----
+            ListView {
+                id: chips
+                Layout.fillWidth: true
+                Layout.topMargin: 12
+                Layout.preferredHeight: 36
+                orientation: ListView.Horizontal
+                spacing: 6
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                model: win.folders
+                delegate: Rectangle {
+                    id: chip
+                    required property var modelData
+                    required property int index
+                    readonly property bool sel: index === win.folder
+                    height: 36
+                    width: chipRow.implicitWidth + 28
+                    radius: height / 2
+                    color: sel ? win.pick : (chipMouse.containsMouse ? win.fieldBg : "transparent")
+                    border.color: sel ? "transparent" : win.edge
+                    border.width: 1
+                    Behavior on color { ColorAnimation { duration: 90 } }
+                    Row {
+                        id: chipRow
+                        anchors.centerIn: parent
+                        spacing: 7
+                        Kirigami.Icon {
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 16
+                            height: 16
+                            source: chip.modelData.icon
+                            isMask: true
+                            color: chip.sel ? win.ink : win.dim
+                        }
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: chip.modelData.name
+                            color: chip.sel ? win.ink : win.dim
+                            font.family: win.c.font
+                            font.pixelSize: 14
+                        }
+                    }
+                    MouseArea {
+                        id: chipMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: { win.setFolder(chip.index); field.forceActiveFocus(); }
+                    }
+                }
+            }
 
-            // ---- results ----
-            Repeater {
+            Item { Layout.preferredHeight: 10 }
+
+            // ---- results (scrolls past about seven rows) ----
+            ListView {
+                id: list
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(count, win.visibleRows) * (win.rowH + win.rowGap)
+                clip: true
+                spacing: win.rowGap
+                boundsBehavior: Flickable.StopAtBounds
                 model: win.results
+                currentIndex: win.current
+                highlightFollowsCurrentItem: false
                 delegate: Rectangle {
                     id: row
                     required property var modelData
                     required property int index
                     readonly property bool sel: index === win.current
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: win.rowH
-                    Layout.bottomMargin: 6
-                    Layout.leftMargin: 14
-                    Layout.rightMargin: 14
+                    x: 14
+                    width: ListView.view.width - 28
+                    height: win.rowH
                     radius: 14
                     color: sel ? win.pick : "transparent"
                     Behavior on color { ColorAnimation { duration: 90 } }
@@ -215,7 +303,7 @@ Window {
                             Layout.alignment: Qt.AlignVCenter
                         }
                         Text {
-                            Layout.maximumWidth: row.width * 0.6
+                            Layout.maximumWidth: row.width * 0.55
                             Layout.alignment: Qt.AlignVCenter
                             text: row.modelData.name
                             color: win.ink
@@ -224,17 +312,19 @@ Window {
                             font.letterSpacing: 0.3
                             elide: Text.ElideRight
                         }
-                        Text { // generic name, on the selected row only
+                        // what the app is, so unfamiliar names still make sense
+                        Text {
                             Layout.leftMargin: 4
                             Layout.alignment: Qt.AlignVCenter
-                            Layout.maximumWidth: row.width * 0.3
-                            text: row.sel && row.modelData.generic && row.modelData.generic !== row.modelData.name ? row.modelData.generic : ""
+                            Layout.fillWidth: true
+                            text: row.modelData.generic && row.modelData.generic !== row.modelData.name
+                                  ? row.modelData.generic : (row.modelData.comment || "")
                             color: win.dim
+                            opacity: row.sel ? 1 : 0.7
                             font.family: win.c.font
-                            font.pixelSize: 15
+                            font.pixelSize: 14
                             elide: Text.ElideRight
                         }
-                        Item { Layout.fillWidth: true } // keeps everything left-aligned
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -257,6 +347,17 @@ Window {
                 font.family: win.c.font
                 font.pixelSize: 18
                 elide: Text.ElideRight
+            }
+
+            Text {
+                Layout.fillWidth: true
+                Layout.topMargin: 4
+                horizontalAlignment: Text.AlignHCenter
+                text: "←/→ folders   ↑/↓ apps   ↵ open   esc close"
+                color: win.dim
+                opacity: 0.6
+                font.family: win.c.font
+                font.pixelSize: 12
             }
         }
     }
