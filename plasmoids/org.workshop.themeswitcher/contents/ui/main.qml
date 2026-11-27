@@ -23,11 +23,11 @@ PlasmoidItem {
     WorkshopPalette { id: workshopPalette }
 
     readonly property var themes: [
-        { name: "graphite", title: "Graphite", color: "#2b2d31", ring: "#e6e7ea" },
-        { name: "mist", title: "Mist", color: "#eceef1", ring: "#5b5f66" },
-        { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7" },
-        { name: "crimson", title: "Crimson", color: "#5a0f1a", ring: "#ef3e55" },
-        { name: "forest", title: "Forest", color: "#1b3326", ring: "#5fbf8a" },
+        { name: "graphite", title: "Graphite", color: "#2b2d31", ring: "#e6e7ea", base: "#141518", accent: "#d4d7dd" },
+        { name: "mist", title: "Mist", color: "#eceef1", ring: "#5b5f66", base: "#eceef1", accent: "#2b2e34" },
+        { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7", base: "#0f1522", accent: "#7aa2f7" },
+        { name: "crimson", title: "Crimson", color: "#5a0f1a", ring: "#ef3e55", base: "#22090d", accent: "#ef3e55" },
+        { name: "forest", title: "Forest", color: "#1b3326", ring: "#5fbf8a", base: "#101814", accent: "#5fbf8a" },
     ]
     function titleOf(n) {
         const t = themes.find(t => t.name === n);
@@ -158,14 +158,13 @@ PlasmoidItem {
     component TrayLamp: MouseArea {
         hoverEnabled: true
         onClicked: root.expanded = !root.expanded
-        Rectangle {
+        // monochrome "appearance" glyph, like the other tray icons
+        ThemeSwatch {
             anchors.centerIn: parent
-            width: Math.round(Math.min(parent.width, parent.height) * 0.62)
+            width: Math.round(Math.min(parent.width, parent.height) * 0.72)
             height: width
-            radius: width / 2
-            color: root.currentColor
-            border.color: root.currentRing
-            border.width: Math.max(1, width * 0.12)
+            glyph: true
+            ink: workshopPalette.panelInk
             opacity: parent.containsMouse ? 1 : 0.9
             SequentialAnimation on opacity {
                 running: root.busy
@@ -176,34 +175,58 @@ PlasmoidItem {
         }
     }
 
-    // tray popup: the lamps with names
+    // tray popup: theme tiles (two-tone swatch + name), top-aligned, same as the quick panel
+    readonly property color ink: Kirigami.Theme.textColor
     component ThemeList: ColumnLayout {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 20
         spacing: Kirigami.Units.smallSpacing
-        Repeater {
-            model: root.themes
-            delegate: PlasmaComponents.ItemDelegate {
-                required property var modelData
-                Layout.fillWidth: true
-                highlighted: root.current === modelData.name
-                onClicked: root.switchTo(modelData.name)
-                contentItem: RowLayout {
-                    spacing: Kirigami.Units.largeSpacing
-                    Rectangle {
-                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
-                        Layout.preferredHeight: Layout.preferredWidth
-                        radius: width / 2
-                        color: modelData.color
-                        border.color: modelData.ring
-                        border.width: 2
+        GridLayout {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            columns: 3
+            columnSpacing: Kirigami.Units.smallSpacing
+            rowSpacing: Kirigami.Units.smallSpacing
+            Repeater {
+                model: root.themes
+                delegate: Rectangle {
+                    id: tile
+                    required property var modelData
+                    readonly property bool current: root.current === modelData.name
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 4.2
+                    radius: 14
+                    color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, tileMouse.containsMouse || current ? 0.12 : 0.06)
+                    border.color: current ? Kirigami.Theme.highlightColor : "transparent"
+                    border.width: 2
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: Kirigami.Units.smallSpacing
+                        ThemeSwatch {
+                            Layout.alignment: Qt.AlignHCenter
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                            Layout.preferredHeight: Layout.preferredWidth
+                            base: tile.modelData.base
+                            accent: tile.modelData.accent
+                            selected: tile.current
+                            opacity: root.busy && tile.current ? 0.5 : 1
+                        }
+                        PlasmaComponents.Label {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: tile.modelData.title
+                            font: Kirigami.Theme.smallFont
+                        }
                     }
-                    PlasmaComponents.Label {
-                        Layout.fillWidth: true
-                        text: modelData.title + (root.current === modelData.name ? "  ·  " + i18n("current") : "")
+                    MouseArea {
+                        id: tileMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.switchTo(tile.modelData.name)
                     }
                 }
             }
         }
+        Item { Layout.fillHeight: true }
     }
 
     compactRepresentation: inTray ? trayLamp : lampRow

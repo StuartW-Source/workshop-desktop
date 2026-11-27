@@ -50,11 +50,11 @@ PlasmoidItem {
     property bool busy: false
 
     readonly property var themes: [
-        { name: "graphite", title: "Graphite", color: "#2b2d31", ring: "#e6e7ea" },
-        { name: "mist", title: "Mist", color: "#eceef1", ring: "#5b5f66" },
-        { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7" },
-        { name: "crimson", title: "Crimson", color: "#5a0f1a", ring: "#ef3e55" },
-        { name: "forest", title: "Forest", color: "#1b3326", ring: "#5fbf8a" },
+        { name: "graphite", title: "Graphite", color: "#2b2d31", ring: "#e6e7ea", base: "#141518", accent: "#d4d7dd" },
+        { name: "mist", title: "Mist", color: "#eceef1", ring: "#5b5f66", base: "#eceef1", accent: "#2b2e34" },
+        { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7", base: "#0f1522", accent: "#7aa2f7" },
+        { name: "crimson", title: "Crimson", color: "#5a0f1a", ring: "#ef3e55", base: "#22090d", accent: "#ef3e55" },
+        { name: "forest", title: "Forest", color: "#1b3326", ring: "#5fbf8a", base: "#101814", accent: "#5fbf8a" },
     ]
     function titleOf(n) {
         const t = themes.find(t => t.name === n);
@@ -175,6 +175,7 @@ PlasmoidItem {
         property string icon
         property string label
         property bool mask: false
+        property bool themeGlyph: false   // the appearance glyph (as in the tray) instead of an icon
         signal clicked
         Layout.fillWidth: true
         Layout.preferredHeight: Kirigami.Units.gridUnit * 4.2
@@ -185,7 +186,18 @@ PlasmoidItem {
             anchors.centerIn: parent
             width: parent.width - 12
             spacing: Kirigami.Units.smallSpacing
+            ThemeSwatch {
+                visible: tile.themeGlyph
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: Kirigami.Units.iconSizes.smallMedium
+                Layout.preferredHeight: Layout.preferredWidth
+                Layout.topMargin: (Kirigami.Units.iconSizes.medium - Kirigami.Units.iconSizes.smallMedium) / 2
+                Layout.bottomMargin: Layout.topMargin
+                glyph: true
+                ink: root.ink
+            }
             Kirigami.Icon {
+                visible: !tile.themeGlyph
                 Layout.alignment: Qt.AlignHCenter
                 // line icons at small-medium size (the theme's larger icons are full-colour discs)
                 Layout.preferredWidth: tile.mask ? Kirigami.Units.iconSizes.smallMedium : Kirigami.Units.iconSizes.medium
@@ -271,7 +283,7 @@ PlasmoidItem {
                 Tile { icon: "folder"; mask: true; label: i18n("Files"); onClicked: root.launchApp("org.kde.dolphin.desktop") }
                 Tile { icon: "utilities-terminal"; mask: true; label: i18n("Terminal"); onClicked: root.launchApp("com.mitchellh.ghostty.desktop") }
                 Tile { icon: "view-list-icons"; mask: true; label: i18n("All apps"); onClicked: root.runAndClose(root.bin + "workshop-launcher\" toggle") }
-                Tile { icon: "draw-brush"; mask: true; label: i18n("Theme"); onClicked: root.page = "themes" }
+                Tile { themeGlyph: true; mask: true; label: i18n("Theme"); onClicked: root.page = "themes" }
                 Tile { icon: "photo"; mask: true; label: i18n("Wallpaper"); onClicked: root.page = "wallpapers" }
                 Tile { icon: "camera-photo"; mask: true; label: i18n("Screenshot"); onClicked: root.runAndClose("spectacle -r") }
                 Tile { icon: "system-lock-screen"; mask: true; label: i18n("Lock"); onClicked: root.runAndClose("loginctl lock-session") }
@@ -355,14 +367,13 @@ PlasmoidItem {
                         ColumnLayout {
                             anchors.centerIn: parent
                             spacing: Kirigami.Units.smallSpacing
-                            Rectangle {
+                            ThemeSwatch {
                                 Layout.alignment: Qt.AlignHCenter
                                 Layout.preferredWidth: Kirigami.Units.iconSizes.medium
                                 Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                                radius: width / 2
-                                color: th.modelData.color
-                                border.color: th.modelData.ring
-                                border.width: 2
+                                base: th.modelData.base
+                                accent: th.modelData.accent
+                                selected: th.current
                                 opacity: root.busy && th.current ? 0.5 : 1
                             }
                             PlasmaComponents.Label {
