@@ -1,12 +1,10 @@
 // Wallpaper picker for the current theme: rounded thumbnails of ~/Pictures/Wallpapers/<theme>.
 // Click one to set it on this screen (or all screens). Only the wallpaper changes: the theme and
-// its colours stay as they are (--no-palette).
+// its colours stay as they are. Nothing runs until the popup opens.
 import QtQuick
 import QtCore
 import QtQuick.Window
 import QtQuick.Layouts
-import QtQuick.Controls as QQC2
-import Qt.labs.folderlistmodel
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
@@ -37,13 +35,9 @@ PlasmoidItem {
         return hit ? hit.screen : screen;
     }
 
-    property var folders: []
     property var current: ({})        // screen -> image url
-    property var swatches: []
-    property bool weInstalled: false
     property bool busy: false
     property bool allScreens: false
-    property int tab: 0
 
     function shq(s) {
         return "'" + String(s).replace(/'/g, "'\\''") + "'";
@@ -64,33 +58,15 @@ PlasmoidItem {
             disconnectSource(source);
             const out = (data["stdout"] || "").trim();
             source = source.replace(/ #\d+$/, "");
-            if (source.endsWith(" folders")) {
-                try {
-                    root.folders = JSON.parse(out);
-                    // open on the first folder that has images
-                    const i = root.folders.findIndex(f => f.count > 0);
-                    if (root.tab >= root.folders.length || root.folders[root.tab].count === 0)
-                        root.tab = Math.max(0, i);
-                } catch (e) {
-                    console.warn("workshop wallpapers: bad folders output", out);
-                }
-            } else if (source.endsWith(" status")) {
+            if (source.endsWith(" status")) {
                 try {
                     const st = JSON.parse(out);
                     const cur = {};
                     st.screens.forEach(s => cur[s.screen] = s.image);
                     root.screen = root.screenFrom(st.screens);
                     root.current = cur;
-                    root.weInstalled = st.wallpaperEngine.installed;
                 } catch (e) {
                     console.warn("workshop wallpapers: bad status output", out);
-                }
-            } else if (source.indexOf("wallpaper-palette.json") >= 0) {
-                try {
-                    const p = JSON.parse(out);
-                    root.swatches = [p.bg, p.accent, p.accent2, p.fg];
-                } catch (e) {
-                    root.swatches = [];
                 }
             } else if (source === root.themeCmd) {
                 root.theme = out;
@@ -108,19 +84,16 @@ PlasmoidItem {
 
     function refresh() {
         run(themeCmd);
-        run(tool + " folders");
         run(tool + " status");
-        run("cat \"$HOME/.config/workshop/wallpaper-palette.json\" 2>/dev/null");
     }
     function apply(path) {
         if (busy)
             return;
         busy = true;
-        run(tool + " set " + shq(path) + " --screen " + (allScreens ? "all" : screen) + " --no-palette");
+        run(tool + " set " + shq(path) + " --screen " + (allScreens ? "all" : screen));
     }
 
-    onExpandedChanged: () => { if (expanded) refresh(); }
-    Component.onCompleted: refresh()
+    onExpandedChanged: () => { if (root.expanded) root.refresh(); }
 
     // ---- bar button ------------------------------------------------------------------------------
     compactRepresentation: MouseArea {

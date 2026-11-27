@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
 """Workshop wallpaper tool (used by the wallpaper switcher widget too).
 
-    workshop-wallpaper set <image> [--screen N | --screen all] [--no-palette] [--no-remember]
+    workshop-wallpaper set <image> [--screen N | --screen all] [--no-remember]
     workshop-wallpaper live on|off      # animated (Workshop Live) or plain still wallpapers
-    workshop-wallpaper folders          # JSON: wallpaper folders and image counts
-    workshop-wallpaper status           # JSON: current wallpaper per screen, Wallpaper Engine
+    workshop-wallpaper folders          # create the theme folders; JSON: folders and image counts
+    workshop-wallpaper status           # JSON: current wallpaper and geometry per screen
 
-Folders: every subfolder of ~/Pictures/Wallpapers (one per theme: graphite, mist,
-blueprint, ...) plus ~/Pictures/Wallpaper if it exists.
+Folders: one per theme under ~/Pictures/Wallpapers (graphite, mist, midnight, crimson, forest).
 
 `set` changes only the given Plasma screen (default: all screens) through Plasma's
-scripting API, so per-screen wallpapers survive. Then it runs workshop-palette on the
-image unless --no-palette is given.
+scripting API, so per-screen wallpapers survive, and remembers it as the current theme's
+wallpaper (unless --no-remember). The theme's colours are never changed by a wallpaper.
 """
 import json
 import subprocess
@@ -20,12 +19,9 @@ from pathlib import Path
 
 HOME = Path.home()
 ROOT = HOME / "Pictures" / "Wallpapers"
-EXTRA = [HOME / "Pictures" / "Wallpaper"]
 THEMES = ["graphite", "mist", "midnight", "crimson", "forest"]
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".avif", ".jxl"}
 SCRIPTS = Path(__file__).resolve().parent
-WE_PLUGIN = "com.github.catsout.wallpaperEngineKde"
-WE_WORKSHOP = HOME / ".local/share/Steam/steamapps/workshop/content/431960"
 
 
 def js(script):
@@ -40,17 +36,11 @@ def folders():
     for t in THEMES:
         (ROOT / t).mkdir(exist_ok=True)
     out = []
-    for d in sorted(p for p in ROOT.iterdir() if p.is_dir()) + [p for p in EXTRA if p.is_dir()]:
+    for d in sorted(p for p in ROOT.iterdir() if p.is_dir()):
         n = sum(1 for f in d.iterdir() if f.suffix.lower() in IMAGE_EXT)
         out.append({"name": d.name, "path": str(d), "count": n})
     return out
 
-
-def wallpaper_engine():
-    r = subprocess.run(["kpackagetool6", "-t", "Plasma/Wallpaper", "-l"], capture_output=True, text=True)
-    installed = WE_PLUGIN.lower() in r.stdout.lower()
-    items = sorted(p.name for p in WE_WORKSHOP.iterdir()) if WE_WORKSHOP.is_dir() else []
-    return {"installed": installed, "plugin": WE_PLUGIN, "workshopItems": len(items)}
 
 
 def status():
@@ -66,7 +56,7 @@ def status():
             x, y, w, h = ([int(v) for v in geo.split(",")] + [0, 0, 0, 0])[:4] if geo else (0, 0, 0, 0)
             screens.append({"screen": int(s), "plugin": plugin, "image": img,
                             "geometry": {"x": x, "y": y, "width": w, "height": h}})
-    return {"screens": screens, "wallpaperEngine": wallpaper_engine()}
+    return {"screens": screens}
 
 
 MEMORY = Path.home() / ".config" / "workshop" / "theme-wallpapers.json"
@@ -119,10 +109,9 @@ def live_enabled():
 
 
 def live_config(path, theme):
-    """Workshop Live settings for an image: the theme's effect and colour, plus per-image
-    extras (presets/live-wallpapers.json, keyed by file name), e.g. a cape that blows."""
+    """Workshop Live settings for an image: the theme's effect and colour."""
     cfg = {"Image": path.as_uri(), "Effect": "none", "Tint": "#ffffff", "Intensity": 100,
-           "Drift": True, "Cape": "", "PauseOnMaximized": True}
+           "Drift": True, "PauseOnMaximized": True}
     try:
         t = json.loads((REPO / "presets" / "themes" / f"{theme}.json").read_text())
         live = t.get("live", {})
@@ -130,16 +119,10 @@ def live_config(path, theme):
                    Intensity=live.get("intensity", 100))
     except (OSError, ValueError):
         pass
-    try:
-        extra = json.loads((REPO / "presets" / "live-wallpapers.json").read_text()).get(path.name, {})
-        if extra.get("cape"):
-            cfg["Cape"] = ",".join(str(v) for v in extra["cape"])
-    except (OSError, ValueError):
-        pass
     return cfg
 
 
-def set_wallpaper(image, screen="all", palette=True, keep=True, theme=None):
+def set_wallpaper(image, screen="all", keep=True, theme=None, **_ignored):
     path = Path(image.removeprefix("file://")).expanduser().resolve()
     if not path.is_file():
         sys.exit(f"no such image: {path}")
@@ -159,8 +142,6 @@ def set_wallpaper(image, screen="all", palette=True, keep=True, theme=None):
     print(f"set {path.name} on {out.strip()} screen(s)")
     if keep:
         remember(current_theme(), screen, path)
-    if palette:
-        subprocess.run([sys.executable, str(SCRIPTS / "workshop-palette.py"), str(path)], check=False)
 
 
 def main():
@@ -177,12 +158,12 @@ def main():
         LIVE_SWITCH.write_text(a[1] + "\n")
         for s in status()["screens"]:
             if s["image"]:
-                set_wallpaper(s["image"], s["screen"], palette=False, keep=False)
+                set_wallpaper(s["image"], s["screen"], keep=False)
     elif a[0] == "set" and len(a) >= 2:
         screen = "all"
         if "--screen" in a:
             screen = a[a.index("--screen") + 1]
-        set_wallpaper(a[1], screen, "--no-palette" not in a, "--no-remember" not in a)
+        set_wallpaper(a[1], screen, keep="--no-remember" not in a)
     else:
         sys.exit(__doc__)
 

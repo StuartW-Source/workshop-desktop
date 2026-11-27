@@ -41,7 +41,7 @@ def load_module(name, file):
 
 
 cz = load_module("cz", "workshop-colorizer-presets.py")
-wp = load_module("wp", "workshop-palette.py")
+wp = load_module("wp", "workshop-common.py")
 
 
 def sh(*cmd, check=False, quiet=True):
@@ -262,8 +262,8 @@ def build_ghostty(t):
 
 
 def ghostty_set_theme(theme):
-    """Point Ghostty's `theme =` line at `theme`, then ask running Ghostty to reload (SIGUSR2).
-    The first time, the user's own theme is saved so `stock` can put it back."""
+    """Point Ghostty's `theme =` line at `theme` and ask running Ghostty to reload (SIGUSR2).
+    Does nothing if it already points there."""
     cfg = GHOSTTY / "config.ghostty"
     if not cfg.exists():
         cfg = GHOSTTY / "config"
@@ -271,17 +271,9 @@ def ghostty_set_theme(theme):
         return
     lines = cfg.read_text().splitlines()
     idx = next((i for i, l in enumerate(lines) if l.split("=")[0].strip() == "theme"), None)
-    orig = WORKSHOP / "ghostty-theme.orig"
-    if idx is not None and not orig.exists():
-        cur = lines[idx].split("=", 1)[1].strip()
-        if not cur.startswith("workshop"):
-            WORKSHOP.mkdir(parents=True, exist_ok=True)
-            orig.write_text(cur + "\n")
-    if theme is None:  # stock: back to the saved theme
-        if not orig.exists():
-            return
-        theme = orig.read_text().strip()
     new = f"theme = {theme}"
+    if idx is not None and lines[idx].strip() == new:
+        return
     if idx is None:
         lines.append(new)
     else:
@@ -431,7 +423,7 @@ def apply_wallpaper(t):
     saved = wl.remembered(t["name"])
     if saved:
         for screen, path in saved:
-            wl.set_wallpaper(path, screen, palette=False, keep=False, theme=t["name"])
+            wl.set_wallpaper(path, screen, keep=False, theme=t["name"])
         return
     folder = HOME / "Pictures" / "Wallpapers" / t["wallpapers"]
     imgs = sorted(f for f in folder.glob("*") if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}) \
@@ -439,15 +431,23 @@ def apply_wallpaper(t):
     if not imgs:
         print(f"wallpaper: {folder} is empty, keeping the current wallpaper")
         return
-    wl.set_wallpaper(str(imgs[0]), "all", palette=False, keep=False, theme=t["name"])
+    wl.set_wallpaper(str(imgs[0]), "all", keep=False, theme=t["name"])
 
 
 def apply(name, fade=True, wallpaper=True):
     t = load(name)
-    fader = start_fade() if fade else None
+
+    def prepare():  # nothing here changes the screen, so it runs while the fade overlay starts
+        b = build(t)
+        sh("klassy-settings", "-i", str(b["klassy"]))
+        return b
+
+    with ThreadPoolExecutor(1) as prep:
+        prepared = prep.submit(prepare)
+        fader = start_fade() if fade else None
+        b = prepared.result()
     try:
         ensure_workshop_bar()
-        b = build(t)
         # Config writes that share a file stay in one sequence; independent ones run side by
         # side. kwinrc keys are written first, before Klassy and KWin reload.
         kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.klassy")  # an old profile may have Breeze
@@ -461,7 +461,6 @@ def apply(name, fade=True, wallpaper=True):
             clear_app_schemes()
 
         def kwin():
-            sh("klassy-settings", "-i", str(b["klassy"]))
             sh("klassy-settings", "-w", tag(t))
             sh("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
             sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "better_blur_dx")

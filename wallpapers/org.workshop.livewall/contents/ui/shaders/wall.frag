@@ -1,7 +1,5 @@
 // Workshop live wallpaper: the still image, gently animated in one pass.
 //   - drift: slow zoom/pan (cover-fit, never shows an edge)
-//   - cape: a stepped horizontal ripple inside one rectangle of the image (weighted so the
-//     top stays put and the bottom edge moves most), e.g. a cloak in the wind
 //   - effect: 1 sweep (soft light band), 2 haze (drifting fog), 3 stars (twinkle in dark
 //     areas), 4 embers (rising sparks), 5 fireflies (wandering glowing motes)
 #version 440
@@ -16,9 +14,6 @@ layout(std140, binding = 0) uniform buf {
     float imgAspect;  // width / height of the image
     float intensity;  // 0..1
     float drift;      // 0 or 1
-    float capePhase;  // stepped phase for the cape
-    float capeAmp;    // max displacement in image width units (0 = no cape)
-    vec4 cape;        // x, y, w, h of the cape box in image UV
     vec4 tint;        // effect colour (theme accent)
 };
 layout(binding = 1) uniform sampler2D src;
@@ -63,18 +58,6 @@ void main() {
         float z = 1.04;
         vec2 o = 0.009 * vec2(sin(t * 0.045), cos(t * 0.034));
         iuv = 0.5 + (iuv - 0.5) / z + o;
-    }
-    // cape: horizontal ripple inside the box
-    if (capeAmp > 0.0) {
-        vec2 l = (iuv - cape.xy) / cape.zw;
-        if (l.x > 0.0 && l.x < 1.0 && l.y > 0.0 && l.y < 1.0) {
-            // most movement at the hem and the trailing (left) edge; the right side, where a
-            // held object usually is, stays nearly still
-            float w = smoothstep(0.12, 1.0, l.y) * smoothstep(0.0, 0.12, l.x) * (1.0 - smoothstep(0.35, 0.75, l.x));
-            w *= 1.0 - smoothstep(0.9, 1.0, l.y);   // fade out just below the hem: no seam
-            float wave = 0.55 * sin(capePhase + l.y * 7.0) + 0.35 * sin(capePhase * 1.7 + l.y * 13.0 + 1.3) + 0.45;
-            iuv.x += capeAmp * w * wave;
-        }
     }
     vec4 col = texture(src, iuv);
     float k = intensity;

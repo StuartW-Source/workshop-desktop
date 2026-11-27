@@ -10,10 +10,7 @@
     <entry name="Tint" type="String"><default>#ffffff</default></entry>
     <entry name="Intensity" type="Int"><default>100</default></entry>
     <entry name="Drift" type="Bool"><default>true</default></entry>
-    <!-- "x,y,w,h,amp" in image UV (amp = max shift as a fraction of image width); empty = none -->
-    <entry name="Cape" type="String"><default></default></entry>
-    <entry name="Fps" type="Int"><default>30</default></entry>
-    <entry name="CapeFps" type="Int"><default>8</default></entry>
+    <entry name="Fps" type="Int"><default>24</default></entry>
     <entry name="PauseOnMaximized" type="Bool"><default>true</default></entry>
   </group>
 </kcfg>

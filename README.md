@@ -45,7 +45,7 @@ scripts/workshop-shortcuts.py           # cube Meta+Shift+C, wobbly toggle Meta+
 scripts/workshop-kando.py               # Kando dial theme and menu (Meta+Space)
 scripts/workshop-bar.py                 # rebuild all panels (backs up first, restarts plasmashell)
 scripts/workshop-launcher-setup.py      # launcher on Meta and Alt+F1, autostart
-scripts/workshop-patch-visualizer.sh    # visualizer: check cava's version once, not every second
+scripts/workshop-patch-plugins.sh       # visualizer and Colorizer: stop their per-second/5 s version checks
 scripts/workshop-livewall.sh            # Workshop Live wallpaper plugin (animated wallpapers)
 workshop-wallpaper folders              # ~/Pictures/Wallpapers/<theme> folders
 workshop-theme graphite                 # apply a theme (also places the desktop card)
@@ -107,10 +107,9 @@ A switch takes about 2 s, under a cross-fade. Konsole and Ghostty follow the the
 ## Live wallpapers
 Wallpapers are shown by the **Workshop Live** plugin (`wallpapers/org.workshop.livewall`): your
 still image with a slow drift and a subtle effect per theme: Graphite a soft light sweep, Mist
-drifting haze, Midnight twinkling stars, Crimson rising embers, Forest fireflies. Images can have
-extras in `presets/live-wallpapers.json`; the Forest wallpaper's cloak blows in the wind as a
-stepped (8 fps) animation. Effects run at up to 30 fps on the GPU and stop completely while a
-fullscreen window (or a maximised one) is on that screen.
+drifting haze, Midnight twinkling stars, Crimson rising embers, Forest fireflies. Effects run at up to 24
+fps on the GPU and stop completely while a fullscreen window (or a maximised one) is on that
+screen.
 
 ```bash
 workshop-wallpaper live off   # plain still wallpapers; `live on` to animate again
@@ -144,8 +143,8 @@ Measured 27 Nov 2026 on Graphite, idle, nothing playing (Ryzen 7 9800X3D, RX 907
 How it stays light: sensors update every 1–2 s and needles/rings only move when a reading
 changes by 1 % or more; desktop dots, quick panel and wallpaper picker spawn nothing while idle;
 widgets get theme changes pushed to them (a config stamp) instead of polling; the visualizer
-sleeps when there's no audio (`scripts/workshop-patch-visualizer.sh` stops it checking the cava
-version every second; re-run after the package updates). Details: `docs/audit-2026-11-27.md`.
+sleeps when there's no audio (`scripts/workshop-patch-plugins.sh` stops it, and Panel Colorizer,
+re-checking their own versions every few seconds; re-run after those packages update). Details: `docs/audit-2026-11-27.md`.
 
 ## Original desktop archive
 The Workshop is the only desktop now: the "restore stock" option and `workshop-theme stock` were

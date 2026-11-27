@@ -140,7 +140,7 @@ Item {
             color: !isNaN(dial.zoneFrom) && v >= dial.zoneFrom && v <= dial.zoneTo ? dial.pal.danger : dial.pal.ink
             font.pixelSize: Math.max(8, dial.r * 0.15)
             font.weight: Font.Light
-            font.italic: !dial.pal.minimal
+            font.italic: false
             font.features: { "tnum": 1 }
             x: dial.cx + Math.cos(a) * dial.fr * 0.68 - width / 2
             y: dial.cy + Math.sin(a) * dial.fr * 0.68 - height / 2
@@ -166,8 +166,7 @@ Item {
         textFormat: Text.StyledText   // lets a readout colour each value like its needle
         color: dial.pal.ink
         font.pixelSize: Math.max(9, dial.r * 0.15)
-        font.weight: dial.pal.minimal ? Font.Medium : Font.Bold
-        font.italic: !dial.pal.minimal
+        font.weight: Font.Medium
         font.features: { "tnum": 1 }
         anchors.horizontalCenter: parent.horizontalCenter
         y: dial.cy + dial.r * 0.28
@@ -191,9 +190,9 @@ Item {
         }
         Rectangle {
             anchors.fill: parent
-            radius: dial.pal.minimal ? height / 2 : height * 0.3
-            color: dial.lightOn ? dial.lightColor : (dial.pal.minimal ? dial.pal.well : "#101113")
-            border.color: dial.lightOn ? Qt.lighter(dial.lightColor, 1.3) : (dial.pal.minimal ? dial.pal.wellEdge : "#2a2d33")
+            radius: height / 2
+            color: dial.lightOn ? dial.lightColor : dial.pal.well
+            border.color: dial.lightOn ? Qt.lighter(dial.lightColor, 1.3) : dial.pal.wellEdge
             border.width: 1
             Text {
                 anchors.centerIn: parent
@@ -234,17 +233,6 @@ Item {
         }
         readonly property real nw: Math.max(2, dial.r * (dial.compact ? 0.1 : 0.04))
         readonly property real nlen: dial.fr * (dial.compact ? 0.86 : 0.9)
-        // glow: a soft, wider copy under the needle (cheaper than a blur effect)
-        Rectangle {
-            visible: !dial.compact && !dial.pal.minimal
-            width: parent.nw * 3.2
-            height: parent.nlen * 0.92
-            radius: width / 2
-            x: dial.cx - width / 2
-            y: dial.cy - parent.nlen
-            color: dial.pal.glow
-            opacity: 0.22
-        }
         Rectangle { // needle
             width: parent.nw
             height: parent.nlen
@@ -257,26 +245,16 @@ Item {
                 GradientStop { position: 1.0; color: dial.pal.needle }
             }
         }
-        Rectangle { // counterweight tail
-            visible: !dial.compact && !dial.pal.minimal
-            width: parent.nw * 1.8
-            height: dial.r * 0.2
-            radius: width / 2
-            x: dial.cx - width / 2
-            y: dial.cy
-            color: "#1d1f23"
-            antialiasing: true
-        }
     }
 
-    // hub cap: dark centre with an orange ring
+    // hub cap: a solid dot in the needle colour
     Rectangle {
         width: dial.r * (dial.compact ? 0.3 : 0.15)
         height: width
         radius: width / 2
         anchors.centerIn: parent
-        color: dial.hubLit ? dial.lightColor : (dial.pal.minimal ? dial.pal.needle : "#1d1f23")
+        color: dial.hubLit ? dial.lightColor : dial.pal.needle
         border.color: dial.pal.needle
-        border.width: dial.pal.minimal ? 0 : Math.max(1, width * 0.14)
+        border.width: 0
     }
 }

@@ -12,10 +12,6 @@ import "shared"
 PlasmoidItem {
     id: root
 
-    // In the system tray: one lamp (current theme) as the icon, the full switcher as its popup.
-    // Directly in a panel: the row of lamps.
-    readonly property bool inTray: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading) !== 0
-    preferredRepresentation: inTray ? null : compactRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     toolTipMainText: i18n("Theme: %1", titleOf(current))
     toolTipSubText: busy ? i18n("Switching…") : i18n("Click a lamp to switch theme")
@@ -78,81 +74,6 @@ PlasmoidItem {
         run(tool + " " + name);
     }
 
-    component LampRow: Item {
-        Layout.minimumWidth: row.implicitWidth
-        Layout.preferredWidth: row.implicitWidth
-        Layout.fillHeight: true
-
-        readonly property real lamp: Math.round(height * 0.5)
-
-        Row {
-            id: row
-            anchors.centerIn: parent
-            spacing: Math.round(parent.lamp * 0.45)
-
-            Repeater {
-                model: root.themes
-                Item {
-                    required property var modelData
-                    readonly property bool active: root.current === modelData.name
-                    width: row.parent.lamp
-                    height: width
-                    scale: tap.pressed ? 0.85 : (hover.hovered ? 1.12 : 1)
-                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
-
-                    Rectangle { // glow when active
-                        anchors.centerIn: parent
-                        width: parent.width * 1.9
-                        height: width
-                        radius: width / 2
-                        color: parent.modelData.color
-                        opacity: parent.active ? 0.28 : 0
-                        Behavior on opacity { NumberAnimation { duration: 250 } }
-                    }
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: width / 2
-                        color: parent.active ? parent.modelData.color : Qt.darker(parent.modelData.color, 2.6)
-                        border.color: parent.active ? parent.modelData.ring : Qt.darker(parent.modelData.color, 1.4)
-                        border.width: Math.max(1, width * 0.12)
-                        Behavior on color { ColorAnimation { duration: 250 } }
-                    }
-                    // spinner arc while this theme is being applied
-                    Rectangle {
-                        visible: root.busy && parent.active
-                        anchors.centerIn: parent
-                        width: parent.width * 0.4
-                        height: width
-                        radius: width / 2
-                        color: "white"
-                        SequentialAnimation on opacity {
-                            running: root.busy
-                            loops: Animation.Infinite
-                            NumberAnimation { to: 0.2; duration: 300 }
-                            NumberAnimation { to: 1; duration: 300 }
-                        }
-                    }
-                    HoverHandler { id: hover; cursorShape: Qt.PointingHandCursor }
-                    TapHandler { id: tap; onTapped: root.switchTo(parent.modelData.name) }
-                    PlasmaCore.ToolTipArea {
-                        anchors.fill: parent
-                        mainText: parent.modelData.title
-                        subText: parent.active ? i18n("Current theme") : i18n("Switch to %1", parent.modelData.title)
-                    }
-                }
-            }
-
-        }
-    }
-
-    readonly property color currentColor: {
-        const t = themes.find(t => t.name === current);
-        return t ? t.color : workshopPalette.panelInk;
-    }
-    readonly property color currentRing: {
-        const t = themes.find(t => t.name === current);
-        return t ? t.ring : workshopPalette.panelInk;
-    }
 
     // tray icon: a single lamp in the current theme's colour
     component TrayLamp: MouseArea {
@@ -229,9 +150,6 @@ PlasmoidItem {
         Item { Layout.fillHeight: true }
     }
 
-    compactRepresentation: inTray ? trayLamp : lampRow
-    fullRepresentation: inTray ? themeList : lampRow
-    Component { id: trayLamp; TrayLamp {} }
-    Component { id: lampRow; LampRow {} }
-    Component { id: themeList; ThemeList {} }
+    compactRepresentation: TrayLamp {}
+    fullRepresentation: ThemeList {}
 }

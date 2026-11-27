@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- workshopStamp: written by workshop-theme / workshop-palette through Plasma scripting
+<!-- workshopStamp: written by workshop-theme through Plasma scripting
      whenever palette.json or the current theme changes, so widgets reload at once instead
      of waiting for their next poll. -->
 <kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"

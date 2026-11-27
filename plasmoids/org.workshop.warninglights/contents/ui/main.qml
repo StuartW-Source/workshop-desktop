@@ -123,9 +123,9 @@ PlasmoidItem {
         }
         Rectangle {
             anchors.fill: parent
-            radius: workshopPalette.minimal ? width / 2 : width * 0.22
+            radius: width / 2
             color: lamp.info.on ? Qt.darker(lamp.info.color, 1.35) : workshopPalette.well
-            border.color: lamp.info.on ? Qt.lighter(lamp.info.color, 1.2) : (workshopPalette.minimal ? workshopPalette.wellEdge : "#2a2d33")
+            border.color: lamp.info.on ? Qt.lighter(lamp.info.color, 1.2) : workshopPalette.wellEdge
             border.width: 1
         }
         Kirigami.Icon {

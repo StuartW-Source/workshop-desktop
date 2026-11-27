@@ -1,12 +1,9 @@
 // Shared palette for all Workshop widgets.
 //
-// Default look: "carbon" (carbon-racing dash). Carbon-fibre faces, white numerals,
-// racing-orange needles and LEDs. Themes override any role, and the style, in
-// ~/.config/workshop/palette.json, e.g.
-//   { "style": "metal", "needle": "#ff5a1f", "accent": "#ffb000" }
-// Keys: face, bezel, ink, dim, needle, accent,
-// warn, danger, ok, second, glow, led. The file is re-read every 10 minutes as a backup, and at once whenever
-// workshop-theme / workshop-palette bump the widget's workshopStamp config key.
+// Colours come from ~/.config/workshop/palette.json, written by workshop-theme from the theme's
+// "widgets" section. Keys: face, bezel, ink, dim, needle, accent, warn, danger, ok, second,
+// glow, led. Re-read at once when workshop-theme bumps the widget's workshopStamp config key,
+// and every 10 minutes as a backup.
 // panelInk follows the Plasma colour scheme so bar readouts match the rest of the bar.
 import QtQuick
 import org.kde.kirigami as Kirigami
@@ -28,18 +25,10 @@ Item {
         return v ? v : fallback;
     }
 
-    // one style now: minimal (flat, thin, rounded). The old carbon / outline / neon looks were
-    // removed with the themes that used them; the flags stay false for older code paths.
-    readonly property string style: "minimal"
-    readonly property bool carbon: false
-    readonly property bool outline: false
-    readonly property bool neon: false
-    readonly property bool minimal: true
 
     readonly property color ink: pick("ink", "#f2f3f5")
     readonly property color dim: pick("dim", "#8a9099")
-    readonly property color face: pick("face", outline ? "transparent" : "#141518")
-    readonly property color faceHi: Qt.lighter(face, 1.45)
+    readonly property color face: pick("face", "#141518")
     readonly property color bezel: pick("bezel", "#3a3e46")
     readonly property color accent: pick("accent", "#ff6a00")
     readonly property color needle: pick("needle", "#ff6a00")
@@ -51,9 +40,9 @@ Item {
     readonly property color led: pick("led", "#ff6a00")
     readonly property color panelInk: Kirigami.Theme.textColor
     // recessed areas (LED strips, unlit lamps, odometer drums) and their rims
-    readonly property color well: minimal ? Qt.rgba(ink.r, ink.g, ink.b, 0.07) : (outline ? "transparent" : "#0c0d0f")
-    readonly property color wellEdge: minimal ? Qt.rgba(ink.r, ink.g, ink.b, 0.14) : bezel
-    readonly property color wellInk: minimal ? Qt.rgba(ink.r, ink.g, ink.b, 0.32) : "#3b3f47"
+    readonly property color well: Qt.rgba(ink.r, ink.g, ink.b, 0.07)
+    readonly property color wellEdge: Qt.rgba(ink.r, ink.g, ink.b, 0.14)
+    readonly property color wellInk: Qt.rgba(ink.r, ink.g, ink.b, 0.32)
 
     readonly property string paletteFile: "$HOME/.config/workshop/palette.json"
 
