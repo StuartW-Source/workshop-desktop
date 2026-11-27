@@ -132,7 +132,10 @@ PlasmoidItem {
             anchors.centerIn: parent
             width: Kirigami.Units.iconSizes.smallMedium
             height: width
-            source: Plasmoid.icon
+            // a monochrome line icon in the bar's text colour, like the rest of the tray
+            source: "photo"
+            isMask: true
+            color: workshopPalette.panelInk
             active: parent.containsMouse
         }
     }

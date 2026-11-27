@@ -42,9 +42,9 @@ TRAY_ALWAYS = ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement",
                "org.workshop.themeswitcher", "org.workshop.wallpapers", "org.workshop.pitboard"]
 # Shown on the bar, in this order of preference; everything else goes in the ⌄ overflow.
 TRAY_SHOWN = ["org.workshop.pitboard", "org.workshop.themeswitcher", "org.workshop.wallpapers",
-              "org.kde.plasma.volume", "org.kde.plasma.networkmanagement"]
+              "org.kde.plasma.volume"]
 # Known items forced into the overflow (apps' own tray icons show unless listed here).
-TRAY_HIDDEN = ["Claude_status_icon_1", "MouseForge", "MicForge", "Nextcloud", "Cachy-Update",
+TRAY_HIDDEN = ["org.kde.plasma.networkmanagement", "Claude_status_icon_1", "MouseForge", "MicForge", "Nextcloud", "Cachy-Update",
                "Arch-Update", "kando_status_icon_1", "xdg-desktop-portal-kde", "plasmashell_microphone",
                "org.kde.kscreen", "org.kde.plasma.devicenotifier", "org.kde.kdeconnect",
                "org.kde.plasma.keyboardlayout", "org.kde.plasma.manage-inputmethod",
@@ -337,15 +337,20 @@ def restart_shell():
 
 
 def tray_fix_script():
-    """Re-add our tray entries to every system tray. Plasma drops a tray applet from the tray's
-    config when its package is updated while plasmashell runs (kpackagetool6 -u)."""
-    lists = {"extraItems": TRAY_ALWAYS, "knownItems": TRAY_ALWAYS, "shownItems": TRAY_SHOWN}
+    """Re-apply our tray entries and shown/hidden lists to every system tray. Plasma drops a tray
+    applet from the tray's config when its package is updated while plasmashell runs."""
+    lists = {"extraItems": TRAY_ALWAYS, "knownItems": TRAY_ALWAYS, "shownItems": TRAY_SHOWN,
+             "hiddenItems": TRAY_HIDDEN}
     return ("var n = 0; panels().forEach(function (p) { p.widgets('org.kde.plasma.systemtray').forEach(function (t) {"
             " t.currentConfigGroup = ['General'];"
             f" var want = {json.dumps(lists)};"
             " Object.keys(want).forEach(function (k) {"
             "  var cur = (t.readConfig(k) || '').toString().split(',').filter(function (x) { return x; });"
             "  want[k].forEach(function (x) { if (cur.indexOf(x) < 0) cur.push(x); });"
+            # shown = exactly TRAY_SHOWN (so items moved to the overflow leave it); hidden never
+            # holds a shown item
+            "  if (k === 'shownItems') cur = cur.filter(function (x) { return want.shownItems.indexOf(x) >= 0; });"
+            "  if (k === 'hiddenItems') cur = cur.filter(function (x) { return want.shownItems.indexOf(x) < 0; });"
             "  t.writeConfig(k, cur.join(',')); });"
             " n++; }); }); print(n + ' trays');")
 

@@ -133,7 +133,7 @@ PlasmoidItem {
         Kirigami.Icon {
             id: mouseIcon
             anchors.centerIn: parent
-            anchors.horizontalCenterOffset: root.mouseBattery >= 0 ? -Math.round(width * 0.14) : 0
+            anchors.horizontalCenterOffset: root.mouseBattery >= 0 ? -Math.round(width * 0.22) : 0
             width: Math.min(parent.width, parent.height)
             height: width
             source: "input-mouse"
@@ -144,9 +144,10 @@ PlasmoidItem {
         Rectangle { // battery
             visible: root.mouseBattery >= 0
             anchors.verticalCenter: parent.verticalCenter
+            // wide enough to read the level at a glance
             x: Math.round(mouseIcon.x + mouseIcon.width * 0.74)
-            width: Math.max(5, Math.round(mouseIcon.width * 0.24))
-            height: Math.round(mouseIcon.height * 0.78)
+            width: Math.max(8, Math.round(mouseIcon.width * 0.4))
+            height: Math.round(mouseIcon.height * 0.8)
             radius: 2
             color: "transparent"
             border.color: workshopPalette.panelInk
