@@ -7,6 +7,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../plasmoids"
 ids=("$@")
 [[ ${#ids[@]} -eq 0 ]] && ids=(org.workshop.*)
+tray_updated=0
 for id in "${ids[@]}"; do
   id=${id%/}
   if grep -rqs 'import "shared"' "$id/contents/ui"; then
@@ -17,8 +18,15 @@ for id in "${ids[@]}"; do
   if [[ -d "$HOME/.local/share/plasma/plasmoids/$id" ]]; then
     kpackagetool6 -t Plasma/Applet -u "$id" >/dev/null
     echo "updated   $id"
+    grep -qs '"X-Plasma-NotificationArea": "true"' "$id/metadata.json" && tray_updated=1
   else
     kpackagetool6 -t Plasma/Applet -i "$id" >/dev/null
     echo "installed $id"
   fi
 done
+
+# Updating a tray applet while plasmashell runs makes Plasma drop it from the tray's config:
+# put it back (and restart plasmashell).
+if [[ $tray_updated -eq 1 ]] && pgrep -x plasmashell >/dev/null; then
+  python3 "$(dirname "$0")/../scripts/workshop-bar.py" --tray-fix
+fi

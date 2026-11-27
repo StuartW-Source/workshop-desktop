@@ -55,12 +55,16 @@ def wallpaper_engine():
 def status():
     out = js("desktopsForActivity(currentActivity()).forEach(function (d) {"
              " d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];"
-             " print(d.screen + '\\t' + d.wallpaperPlugin + '\\t' + d.readConfig('Image') + '\\n'); });")
+             " var g = screenGeometry(d.screen);"
+             " print(d.screen + '\\t' + d.wallpaperPlugin + '\\t' + d.readConfig('Image') + '\\t'"
+             " + [g.x, g.y, g.width, g.height].join(',') + '\\n'); });")
     screens = []
     for line in out.splitlines():
         if line.strip():
-            s, plugin, img = (line.split("\t") + ["", ""])[:3]
-            screens.append({"screen": int(s), "plugin": plugin, "image": img})
+            s, plugin, img, geo = (line.split("\t") + ["", "", ""])[:4]
+            x, y, w, h = ([int(v) for v in geo.split(",")] + [0, 0, 0, 0])[:4] if geo else (0, 0, 0, 0)
+            screens.append({"screen": int(s), "plugin": plugin, "image": img,
+                            "geometry": {"x": x, "y": y, "width": w, "height": h}})
     return {"screens": screens, "wallpaperEngine": wallpaper_engine()}
 
 

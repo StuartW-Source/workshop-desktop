@@ -7,12 +7,16 @@ import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.components as PlasmaComponents
 import "shared"
 
 PlasmoidItem {
     id: root
 
-    preferredRepresentation: compactRepresentation
+    // In the system tray: one lamp (current theme) as the icon, the full switcher as its popup.
+    // Directly in a panel: the row of lamps.
+    readonly property bool inTray: (Plasmoid.containmentDisplayHints & PlasmaCore.Types.ContainmentDrawsPlasmoidHeading) !== 0
+    preferredRepresentation: inTray ? null : compactRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     toolTipMainText: i18n("Theme: %1", titleOf(current))
     toolTipSubText: busy ? i18n("Switching…") : i18n("Click a lamp to switch theme")
@@ -79,7 +83,7 @@ PlasmoidItem {
         run(tool + " " + name);
     }
 
-    compactRepresentation: Item {
+    component LampRow: Item {
         Layout.minimumWidth: row.implicitWidth
         Layout.preferredWidth: row.implicitWidth
         Layout.fillHeight: true
@@ -179,5 +183,85 @@ PlasmoidItem {
         }
     }
 
-    fullRepresentation: compactRepresentation
+    readonly property color currentColor: {
+        const t = themes.find(t => t.name === current);
+        return t ? t.color : workshopPalette.panelInk;
+    }
+
+    // tray icon: a single lamp in the current theme's colour
+    component TrayLamp: MouseArea {
+        hoverEnabled: true
+        onClicked: root.expanded = !root.expanded
+        Rectangle {
+            anchors.centerIn: parent
+            width: Math.round(Math.min(parent.width, parent.height) * 0.62)
+            height: width
+            radius: width / 2
+            color: root.current === "stock" ? "transparent" : root.currentColor
+            border.color: Qt.lighter(root.currentColor, 1.3)
+            border.width: Math.max(1, width * 0.12)
+            opacity: parent.containsMouse ? 1 : 0.9
+            SequentialAnimation on opacity {
+                running: root.busy
+                loops: Animation.Infinite
+                NumberAnimation { to: 0.3; duration: 300 }
+                NumberAnimation { to: 1; duration: 300 }
+            }
+        }
+    }
+
+    // tray popup: the lamps with names
+    component ThemeList: ColumnLayout {
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 14
+        spacing: Kirigami.Units.smallSpacing
+        Repeater {
+            model: root.themes
+            delegate: PlasmaComponents.ItemDelegate {
+                required property var modelData
+                Layout.fillWidth: true
+                highlighted: root.current === modelData.name
+                onClicked: root.switchTo(modelData.name)
+                contentItem: RowLayout {
+                    spacing: Kirigami.Units.largeSpacing
+                    Rectangle {
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                        Layout.preferredHeight: Layout.preferredWidth
+                        radius: width / 2
+                        color: modelData.color
+                        border.color: modelData.ring
+                        border.width: 2
+                    }
+                    PlasmaComponents.Label {
+                        Layout.fillWidth: true
+                        text: modelData.title + (root.current === modelData.name ? "  ·  " + i18n("current") : "")
+                    }
+                }
+            }
+        }
+        Kirigami.Separator { Layout.fillWidth: true }
+        PlasmaComponents.ItemDelegate {
+            Layout.fillWidth: true
+            icon.name: "edit-undo"
+            text: root.stockArmed ? i18n("Click again to restore the stock desktop") : i18n("Restore stock desktop…")
+            onClicked: {
+                if (root.busy)
+                    return;
+                if (!root.stockArmed) {
+                    root.stockArmed = true;
+                    disarm.restart();
+                } else {
+                    root.stockArmed = false;
+                    root.busy = true;
+                    root.current = "stock";
+                    root.run(root.tool + " stock");
+                }
+            }
+        }
+    }
+
+    compactRepresentation: inTray ? trayLamp : lampRow
+    fullRepresentation: inTray ? themeList : lampRow
+    Component { id: trayLamp; TrayLamp {} }
+    Component { id: lampRow; LampRow {} }
+    Component { id: themeList; ThemeList {} }
 }

@@ -1,7 +1,11 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Authors": [{ "Name": "Workshop desktop" }],
+        "Authors": [
+            {
+                "Name": "Workshop desktop"
+            }
+        ],
         "Category": "Utilities",
         "Description": "Pick a wallpaper from your theme folders; the desktop palette follows it.",
         "Icon": "preferences-desktop-wallpaper",
@@ -10,5 +14,7 @@
         "Name": "Workshop Wallpapers",
         "Version": "1.0"
     },
-    "X-Plasma-API-Minimum-Version": "6.0"
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "ApplicationStatus"
 }

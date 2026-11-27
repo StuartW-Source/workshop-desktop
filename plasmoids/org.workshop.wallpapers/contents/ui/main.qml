@@ -3,6 +3,7 @@
 // screen, or to all screens. The palette is then derived from the image and pushed to the
 // accent colour, the bar, the widgets and Konsole (workshop-wallpaper / workshop-palette).
 import QtQuick
+import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
 import Qt.labs.folderlistmodel
@@ -25,7 +26,16 @@ PlasmoidItem {
     WorkshopPalette { id: workshopPalette }
 
     readonly property string tool: "\"$HOME/.local/bin/workshop-wallpaper\""
-    readonly property int screen: Plasmoid.containment ? Plasmoid.containment.screen : 0
+    // Which Plasma screen this widget is on. In the system tray Plasmoid.containment is the
+    // tray's own containment, so instead match our window's screen position against the
+    // screen geometries `workshop-wallpaper status` reports.
+    property int screen: Plasmoid.containment && Plasmoid.containment.screen >= 0 ? Plasmoid.containment.screen : 0
+    function screenFrom(list) {
+        const x = root.Screen.virtualX + 1, y = root.Screen.virtualY + 1;
+        const hit = list.find(s => s.geometry && x >= s.geometry.x && x < s.geometry.x + s.geometry.width
+                                  && y >= s.geometry.y && y < s.geometry.y + s.geometry.height);
+        return hit ? hit.screen : screen;
+    }
 
     property var folders: []
     property var current: ({})        // screen -> image url
@@ -69,6 +79,7 @@ PlasmoidItem {
                     const st = JSON.parse(out);
                     const cur = {};
                     st.screens.forEach(s => cur[s.screen] = s.image);
+                    root.screen = root.screenFrom(st.screens);
                     root.current = cur;
                     root.weInstalled = st.wallpaperEngine.installed;
                 } catch (e) {

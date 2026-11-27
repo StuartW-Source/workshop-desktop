@@ -3,7 +3,8 @@
 //   DISK  amber  less than 10 % free disk space                (sensor, 30 s)
 //   UPD   amber  pending updates (`checkupdates`)               (every 30 min)
 //   SYS   red    failed systemd units, system or user          (every 60 s)
-// Unlit lamps stay faintly visible, like a real cluster. Click for details.
+// In the bar only lit lamps are shown, and the widget hides itself when all is clear (the
+// popup, opened by clicking a lamp, still lists all four). On the desktop all lamps show.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -48,6 +49,11 @@ PlasmoidItem {
           detail: failedUnits > 0 ? i18n("Failed units: %1", failedList) : i18n("No failed units") },
     ]
     readonly property int litCount: lamps.filter(l => l.on).length
+    readonly property var litLamps: lamps.filter(l => l.on)
+
+    // bar: hidden while nothing is lit (Plasma panels skip HiddenStatus widgets)
+    Plasmoid.status: inPanel && litCount === 0 && !expanded ? PlasmaCore.Types.HiddenStatus
+                                                             : PlasmaCore.Types.ActiveStatus
 
     // ---- helper commands -------------------------------------------------------------------
     // prints the exit code, then the count. checkupdates exits 0 = updates, 2 = none, 1 = error
@@ -141,7 +147,7 @@ PlasmoidItem {
             anchors.centerIn: parent
             spacing: Kirigami.Units.smallSpacing
             Repeater {
-                model: root.lamps
+                model: root.litLamps
                 Lamp {
                     required property var modelData
                     info: modelData

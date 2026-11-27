@@ -38,7 +38,19 @@ ISLANDS_PRESET = THEME_PRESET.read_text().strip() if THEME_PRESET.exists() else 
 
 # Always enabled in the tray. Kept in the tray (not standalone) so their icons match the
 # tray's size: standalone icon applets grow to the full bar height.
-TRAY_ALWAYS = ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement"]
+TRAY_ALWAYS = ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement",
+               "org.workshop.themeswitcher", "org.workshop.wallpapers"]
+# Shown on the bar, in this order of preference; everything else goes in the ⌄ overflow.
+TRAY_SHOWN = ["org.workshop.themeswitcher", "org.workshop.wallpapers",
+              "org.kde.plasma.volume", "org.kde.plasma.networkmanagement"]
+# Known items forced into the overflow (apps' own tray icons show unless listed here).
+TRAY_HIDDEN = ["Claude_status_icon_1", "MouseForge", "MicForge", "Nextcloud", "Cachy-Update",
+               "Arch-Update", "kando_status_icon_1", "xdg-desktop-portal-kde", "plasmashell_microphone",
+               "org.kde.kscreen", "org.kde.plasma.devicenotifier", "org.kde.kdeconnect",
+               "org.kde.plasma.keyboardlayout", "org.kde.plasma.manage-inputmethod",
+               "org.kde.plasma.weather", "org.kde.plasma.bluetooth", "org.kde.plasma.clipboard",
+               "org.kde.plasma.notifications", "steam", "vesktop", "discord_status_icon_1",
+               "chrome_status_icon_1", "Goose_status_icon_1"]
 
 # Fallback system monitor readouts if a screen had none before.
 DEFAULT_MONITORS = [
@@ -64,18 +76,14 @@ BAR_LAYOUT = [
     "plasmusic-toolbar",
     "luisbocanegra.audio.visualizer",
     "<>",
-    # right (warning lights go here in Phase 3)
-    "org.workshop.warninglights",    # TEMP / DISK / UPD / SYS lamps
-    "|",
+    # right: dash island (lit warning lamps, then the gauges), then the tray island
+    "org.workshop.warninglights",    # TEMP / DISK / UPD / SYS lamps, only while lit
     "org.workshop.tachometer",       # mini dials (Phase 3); click for the full gauge
     "org.workshop.gpu",              # GPU load (boost gauge)
     "org.workshop.coolant",
     "org.workshop.fuel",
     "|",
-    "org.workshop.themeswitcher",      # Garage / Neon / Blueprint / stock lamps
-    "|",
-    "org.workshop.wallpapers",         # wallpaper switcher, in the tray's island
-    "org.kde.plasma.systemtray",       # status island: tray incl. volume and network
+    "org.kde.plasma.systemtray",       # tray: theme + wallpaper popups, volume, network; rest in ⌄
 ]
 
 
@@ -98,7 +106,7 @@ WIDGET_OVERRIDES = {
 
 # Widgets that hide themselves (no media / silence). An island containing one gives every
 # widget full padding on both sides, so whichever is left showing still sits inside it.
-SELF_HIDING = {"plasmusic-toolbar", "luisbocanegra.audio.visualizer"}
+SELF_HIDING = {"plasmusic-toolbar", "luisbocanegra.audio.visualizer", "org.workshop.warninglights"}
 
 
 def read_old_panels():
@@ -207,6 +215,9 @@ def bar_js(screen, old):
             for key in ("extraItems", "knownItems"):
                 items = [x for x in gen.get(key, "").split(",") if x]
                 gen[key] = ",".join(items + [a for a in TRAY_ALWAYS if a not in items])
+            hidden = [x for x in gen.get("hiddenItems", "").split(",") if x and x not in TRAY_SHOWN]
+            gen["hiddenItems"] = ",".join(hidden + [x for x in TRAY_HIDDEN if x not in hidden])
+            gen["shownItems"] = ",".join(TRAY_SHOWN)
             g[("General",)] = gen
             lines += widget_js(var, item, g)
             islands[-1].append((var, item))
@@ -238,7 +249,13 @@ def island_overrides_js(colorizer_var, islands):
     lines = ["var assoc = [];"]
     for isl in filter(None, islands):
         if any(plugin in SELF_HIDING for _, plugin in isl):
-            ends = [(w, "solo") for w in isl]
+            # self-hiding widgets pad both sides; of the rest, the outermost pad the outer side
+            ends = [(w, "solo") for w in isl if w[1] in SELF_HIDING]
+            fixed = [w for w in isl if w[1] not in SELF_HIDING]
+            if len(fixed) == 1:
+                ends.append((fixed[0], "solo"))
+            elif fixed:
+                ends += [(fixed[0], "start"), (fixed[-1], "end")]
         else:
             ends = [(isl[0], "solo")] if len(isl) == 1 else [(isl[0], "start"), (isl[-1], "end")]
         for (var, plugin), kind in ends:
@@ -299,7 +316,29 @@ def restart_shell():
     subprocess.run(["systemctl", "--user", "restart", "plasma-plasmashell"], check=True)
 
 
+def tray_fix_script():
+    """Re-add our tray entries to every system tray. Plasma drops a tray applet from the tray's
+    config when its package is updated while plasmashell runs (kpackagetool6 -u)."""
+    lists = {"extraItems": TRAY_ALWAYS, "knownItems": TRAY_ALWAYS, "shownItems": TRAY_SHOWN}
+    return ("var n = 0; panels().forEach(function (p) { p.widgets('org.kde.plasma.systemtray').forEach(function (t) {"
+            " t.currentConfigGroup = ['General'];"
+            f" var want = {json.dumps(lists)};"
+            " Object.keys(want).forEach(function (k) {"
+            "  var cur = (t.readConfig(k) || '').toString().split(',').filter(function (x) { return x; });"
+            "  want[k].forEach(function (x) { if (cur.indexOf(x) < 0) cur.push(x); });"
+            "  t.writeConfig(k, cur.join(',')); });"
+            " n++; }); }); print(n + ' trays');")
+
+
 def main():
+    if "--tray-fix" in sys.argv:
+        r = subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
+                            "org.kde.PlasmaShell.evaluateScript", tray_fix_script()],
+                           capture_output=True, text=True)
+        print("tray fix:", r.stdout.strip(), r.stderr.strip())
+        time.sleep(2)
+        restart_shell()
+        return
     script = build_script()
     if "--dry-run" in sys.argv:
         print(script)

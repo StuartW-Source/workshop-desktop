@@ -1,7 +1,11 @@
 {
     "KPackageStructure": "Plasma/Applet",
     "KPlugin": {
-        "Authors": [{ "Name": "Workshop desktop" }],
+        "Authors": [
+            {
+                "Name": "Workshop desktop"
+            }
+        ],
         "Category": "Utilities",
         "Description": "One-click switch between the Garage, Neon Tokyo and Blueprint themes, or back to stock.",
         "Icon": "preferences-desktop-theme-global",
@@ -10,5 +14,7 @@
         "Name": "Workshop Theme Switcher",
         "Version": "1.0"
     },
-    "X-Plasma-API-Minimum-Version": "6.0"
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "ApplicationStatus"
 }
