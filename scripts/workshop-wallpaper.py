@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Workshop wallpaper tool (used by the wallpaper switcher widget too).
 
-    workshop-wallpaper set <image> [--screen N | --screen all] [--no-palette]
+    workshop-wallpaper set <image> [--screen N | --screen all] [--no-palette] [--no-remember]
     workshop-wallpaper folders          # JSON: wallpaper folders and image counts
     workshop-wallpaper status           # JSON: current wallpaper per screen, Wallpaper Engine
 
@@ -68,7 +68,42 @@ def status():
     return {"screens": screens, "wallpaperEngine": wallpaper_engine()}
 
 
-def set_wallpaper(image, screen="all", palette=True):
+MEMORY = Path.home() / ".config" / "workshop" / "theme-wallpapers.json"
+
+
+def current_theme():
+    f = Path.home() / ".config" / "workshop" / "theme"
+    return f.read_text().strip() if f.exists() else ""
+
+
+def load_memory():
+    try:
+        return json.loads(MEMORY.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def remember(theme, screen, path):
+    """Each theme remembers the wallpaper last picked while it was active: one for all screens
+    ("all"), plus any per-screen choices made after it."""
+    if not theme or theme == "stock":
+        return
+    mem = load_memory()
+    entry = {} if screen == "all" else mem.get(theme, {})
+    entry[str(screen)] = str(path)
+    mem[theme] = entry
+    MEMORY.parent.mkdir(parents=True, exist_ok=True)
+    MEMORY.write_text(json.dumps(mem, indent=1) + "\n")
+
+
+def remembered(theme):
+    """{screen: path} for a theme, keeping only files that still exist ("all" first)."""
+    entry = load_memory().get(theme, {})
+    keys = sorted(entry, key=lambda k: k != "all")
+    return [(k, entry[k]) for k in keys if Path(entry[k]).is_file()]
+
+
+def set_wallpaper(image, screen="all", palette=True, keep=True):
     path = Path(image.removeprefix("file://")).expanduser().resolve()
     if not path.is_file():
         sys.exit(f"no such image: {path}")
@@ -80,6 +115,8 @@ def set_wallpaper(image, screen="all", palette=True):
              f" d.writeConfig('Image', {json.dumps(path.as_uri())});"
              " n++; }); print(n);")
     print(f"set {path.name} on {out.strip()} screen(s)")
+    if keep:
+        remember(current_theme(), screen, path)
     if palette:
         subprocess.run([sys.executable, str(SCRIPTS / "workshop-palette.py"), str(path)], check=False)
 
@@ -96,7 +133,7 @@ def main():
         screen = "all"
         if "--screen" in a:
             screen = a[a.index("--screen") + 1]
-        set_wallpaper(a[1], screen, "--no-palette" not in a)
+        set_wallpaper(a[1], screen, "--no-palette" not in a, "--no-remember" not in a)
     else:
         sys.exit(__doc__)
 

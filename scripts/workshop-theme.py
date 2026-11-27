@@ -370,14 +370,23 @@ def apply_kando(t):
     cfg.write_text(json.dumps(data, indent=2) + "\n")  # Kando watches its config and reloads
 
 
+wl = load_module("wl", "workshop-wallpaper.py")
+
+
 def apply_wallpaper(t):
+    """The wallpaper last picked on this theme (per screen), else the folder's first image."""
+    saved = wl.remembered(t["name"])
+    if saved:
+        for screen, path in saved:
+            wl.set_wallpaper(path, screen, palette=False, keep=False)
+        return
     folder = HOME / "Pictures" / "Wallpapers" / t["wallpapers"]
     imgs = sorted(f for f in folder.glob("*") if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}) \
         if folder.is_dir() else []
     if not imgs:
         print(f"wallpaper: {folder} is empty, keeping the current wallpaper")
         return
-    sh(sys.executable, str(SCRIPTS / "workshop-wallpaper.py"), "set", str(imgs[0]), "--screen", "all", "--no-palette")
+    wl.set_wallpaper(str(imgs[0]), "all", palette=False, keep=False)
 
 
 def apply(name, fade=True, wallpaper=True):

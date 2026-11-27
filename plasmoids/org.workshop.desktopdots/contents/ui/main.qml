@@ -27,8 +27,8 @@ PlasmoidItem {
         id: vdi
     }
 
-    // Switch through KWin's D-Bus API (VirtualDesktopInfo.requestActivate didn't switch from
-    // this widget); requestActivate is kept as well, it does no harm if both land.
+    // Switch through KWin's D-Bus API. (VirtualDesktopInfo.requestActivate throws in this
+    // Plasma version, which silently aborted the click handler.)
     P5Support.DataSource {
         id: runner
         engine: "executable"
@@ -39,7 +39,6 @@ PlasmoidItem {
         const id = vdi.desktopIds[i];
         if (id === undefined || id === vdi.currentDesktop)
             return;
-        vdi.requestActivate(id);
         runner.connectSource("qdbus6 org.kde.KWin /VirtualDesktopManager org.freedesktop.DBus.Properties.Set "
                              + "org.kde.KWin.VirtualDesktopManager current " + id + " #" + Date.now());
     }

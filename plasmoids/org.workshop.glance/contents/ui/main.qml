@@ -154,7 +154,7 @@ PlasmoidItem {
                     Ring { Layout.fillWidth: true; Layout.fillHeight: true; label: "RAM"; value: ram.value || 0; text: Math.round(ram.value || 0) + "%" }
                     Ring {
                         Layout.fillWidth: true; Layout.fillHeight: true
-                        label: "Temp"
+                        label: "CPU °C"   // hottest CPU sensor (Tctl)
                         value: temp.value || 0
                         text: Math.round(temp.value || 0) + "°"
                         tint: (temp.value || 0) >= 90 ? pal.danger : ((temp.value || 0) >= 80 ? pal.warn : pal.accent)

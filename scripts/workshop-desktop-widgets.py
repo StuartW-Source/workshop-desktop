@@ -29,7 +29,7 @@ DASHBOARD = [
     ("org.workshop.gearclock", 1220, 80, 460, 460),
 ]
 GLANCE = [
-    ("org.workshop.glance", 80, 70, 600, 320),
+    ("org.workshop.glance", 80, 1030, 600, 320),   # bottom left (above the autohide dock)
 ]
 LAYOUTS = {"dashboard": DASHBOARD, "glance": GLANCE}
 
