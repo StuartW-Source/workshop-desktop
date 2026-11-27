@@ -9,7 +9,7 @@
      "sourceType": 0,
      "systemColor": "backgroundColor",
      "systemColorSet": "Window",
-     "custom": "#eceef1",
+     "custom": "#16171a",
      "alpha": 0
     },
     "foregroundColor": {
@@ -179,7 +179,7 @@
     "shadow": false
    },
    "floatingDialogs": true,
-   "floatingDialogsAllowOverride": false,
+   "floatingDialogsAllowOverride": true,
    "fillAreaOnDeFloat": true
   }
  }

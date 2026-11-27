@@ -126,7 +126,7 @@ def islands():
         "nativePanel": {
             "background": {"enabled": True, "opacity": 0, "shadow": False},
             "floatingDialogs": True,
-            "floatingDialogsAllowOverride": False,
+            "floatingDialogsAllowOverride": True,
             "fillAreaOnDeFloat": True,
         },
     }
@@ -159,7 +159,7 @@ def solid():
         "nativePanel": {
             "background": {"enabled": True, "opacity": 0, "shadow": False},
             "floatingDialogs": True,
-            "floatingDialogsAllowOverride": False,
+            "floatingDialogsAllowOverride": True,
             "fillAreaOnDeFloat": True,
         },
     }

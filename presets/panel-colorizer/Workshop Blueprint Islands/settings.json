@@ -179,7 +179,7 @@
     "shadow": false
    },
    "floatingDialogs": true,
-   "floatingDialogsAllowOverride": false,
+   "floatingDialogsAllowOverride": true,
    "fillAreaOnDeFloat": true
   }
  }

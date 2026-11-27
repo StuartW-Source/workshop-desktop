@@ -1,11 +1,11 @@
-// Pit board: a tray applet with core system information and the mouse battery.
+// Pit board: the tray's quick panel.
 //
 // Tray icon: a mouse with a battery bar beside it (green / amber below 30 % / red below 15 %).
-// Popup: CPU, GPU, memory, storage, network, devices and system sections.
-//
-// Cost: sensors only run while the popup is open (1 s). While closed, only the mouse battery
-// is read, every 5 minutes (`mouseforge battery`). CPU model, IP address and the update count
-// are read when the popup opens (updates at most every 10 minutes).
+// Popup (rounded, in the theme's colours):
+//   - your most-used apps (from the launcher's usage, `workshop-launcher top`)
+//   - shortcuts: Settings, Files, Terminal, All apps, Theme, Wallpaper, Screenshot, Lock
+//   - Theme: switch theme in place;  Wallpaper: pick from the current theme's folder
+// While closed it only reads the mouse battery, every 5 minutes.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -13,7 +13,6 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
-import org.kde.ksysguard.sensors as Sensors
 import "shared"
 
 PlasmoidItem {
@@ -29,27 +28,40 @@ PlasmoidItem {
         : mouseBattery < 15 ? workshopPalette.danger
         : mouseBattery < 30 ? workshopPalette.warn : workshopPalette.ok
 
-    toolTipMainText: i18n("Pit board")
+    toolTipMainText: i18n("Quick panel")
     toolTipSubText: mouseBattery >= 0
         ? i18n("%1: %2 %%3", mouseName, mouseBattery, mouseCharging ? " ⚡" : "")
-        : i18n("System information")
+        : i18n("Apps, settings, theme and wallpaper")
     Plasmoid.status: mouseBattery >= 0 && mouseBattery < 15 ? PlasmaCore.Types.NeedsAttentionStatus
                                                              : PlasmaCore.Types.ActiveStatus
 
     // ---- helper commands -------------------------------------------------------------------
-    readonly property string batteryCmd: "\"$HOME/.local/bin/mouseforge\" battery 2>/dev/null"
-    readonly property string infoCmd: "grep -m1 'model name' /proc/cpuinfo | cut -d: -f2; "
-        + "ip -4 -o route get 1.1.1.1 2>/dev/null | sed -n 's/.* dev \\([^ ]*\\).* src \\([^ ]*\\).*/\\1 \\2/p'; "
-        // mounted filesystems ksystemstats reports as disk/<uuid>
-        + "findmnt -rn -o UUID -t btrfs,ext4,xfs,f2fs | sort -u | tr '\\n' ' '"
-    readonly property string updatesCmd: "out=$(checkupdates 2>/dev/null); echo $?; printf '%s\\n' \"$out\" | grep -c ."
+    readonly property string bin: "\"$HOME/.local/bin/"
+    readonly property string batteryCmd: bin + "mouseforge\" battery 2>/dev/null"
+    readonly property string topCmd: bin + "workshop-launcher\" top 8"
+    readonly property string themeCmd: "cat \"$HOME/.config/workshop/theme\" 2>/dev/null"
 
-    property string cpuModel: ""
-    property string netIface: ""
-    property string netIp: ""
-    property int updates: -1
-    property double updatesAt: 0
+    property var topApps: []
+    property string theme: ""
+    property string page: "main"      // main | themes | wallpapers
+    property bool busy: false
 
+    readonly property var themes: [
+        { name: "graphite", title: "Graphite", color: "#2b2d31", ring: "#e6e7ea" },
+        { name: "mist", title: "Mist", color: "#eceef1", ring: "#5b5f66" },
+        { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7" },
+        { name: "crimson", title: "Crimson", color: "#5a0f1a", ring: "#ef3e55" },
+        { name: "forest", title: "Forest", color: "#1b3326", ring: "#5fbf8a" },
+        { name: "blueprint", title: "Blueprint", color: "#7fd4ff", ring: "#e8f1ff" },
+    ]
+    function titleOf(n) {
+        const t = themes.find(t => t.name === n);
+        return t ? t.title : n;
+    }
+
+    function shq(s) {
+        return "'" + String(s).replace(/'/g, "'\\''") + "'";
+    }
     // Plasma's executable engine is shared by every widget: each run gets a unique " #tag".
     function run(cmd) {
         runner.connectSource(cmd + " #" + Date.now() + Math.floor(Math.random() * 1e6));
@@ -72,26 +84,18 @@ PlasmoidItem {
                 } else {
                     root.mouseBattery = -1;
                 }
-            } else if (src === root.infoCmd) {
-                const lines = out.split("\n");
-                root.cpuModel = (lines[0] || "").trim();
-                const net = (lines[1] || "").split(" ");
-                root.netIface = net[0] || "";
-                root.netIp = net[1] || "";
-                const uuids = (lines[2] || "").split(" ").filter(u => /^[0-9a-f-]{36}$/.test(u));
-                if (uuids.length && JSON.stringify(uuids.map(u => "disk/" + u)) !== JSON.stringify(root.drives))
-                    root.drives = uuids.map(u => "disk/" + u);
-            } else if (src === root.updatesCmd) {
-                const [rc, n] = out.split("\n").map(x => parseInt(x));
-                if (rc === 0 || rc === 2) {
-                    root.updates = rc === 2 ? 0 : (n || 0);
-                    root.updatesAt = Date.now();
-                }
+            } else if (src === root.topCmd) {
+                try { root.topApps = JSON.parse(out); } catch (e) { root.topApps = []; }
+            } else if (src === root.themeCmd) {
+                root.theme = out;
+            } else if (src.indexOf("workshop-theme\" ") >= 0) {
+                root.busy = false;
+                root.run(root.themeCmd);
             }
         }
     }
-    Timer { // mouse battery: every 5 minutes, every 30 s while the popup is open
-        interval: root.expanded ? 30000 : 300000
+    Timer { // mouse battery: every 5 minutes
+        interval: 300000
         running: true
         repeat: true
         triggeredOnStart: true
@@ -100,52 +104,19 @@ PlasmoidItem {
     onExpandedChanged: {
         if (!expanded)
             return;
+        page = "main";
+        run(topCmd);
+        run(themeCmd);
         run(batteryCmd);
-        run(infoCmd);
-        if (Date.now() - updatesAt > 10 * 60 * 1000)
-            run(updatesCmd);
     }
 
-    // ---- sensors: only while the popup is open ------------------------------------------------
-    component S: Sensors.Sensor {
-        enabled: root.expanded
-        updateRateLimit: 1000
+    function launchApp(id) {
+        run(bin + "workshop-launcher\" launch " + shq(id));
+        root.expanded = false;
     }
-    S { id: cpuUse; sensorId: "cpu/all/usage" }
-    S { id: cpuTemp; sensorId: "cpu/all/maximumTemperature" }
-    S { id: cpuFreq; sensorId: "cpu/all/averageFrequency" }
-    S { id: cpuMaxFreq; sensorId: "cpu/all/maximumFrequency" }
-    S { id: gpuName; sensorId: "gpu/gpu0/name" }
-    S { id: gpuUse; sensorId: "gpu/gpu0/usage" }
-    S { id: gpuTemp; sensorId: "gpu/gpu0/temp2" }
-    S { id: gpuFreq; sensorId: "gpu/gpu0/coreFrequency" }
-    S { id: gpuPower; sensorId: "gpu/gpu0/power1" }
-    S { id: vramUsed; sensorId: "gpu/gpu0/usedVram" }
-    S { id: vramTotal; sensorId: "gpu/gpu0/totalVram" }
-    S { id: vramPct; sensorId: "gpu/gpu0/usedPercent" }
-    S { id: ramUsed; sensorId: "memory/physical/used" }
-    S { id: ramTotal; sensorId: "memory/physical/total" }
-    S { id: ramPct; sensorId: "memory/physical/usedPercent" }
-    S { id: swapUsed; sensorId: "memory/swap/used" }
-    S { id: swapTotal; sensorId: "memory/swap/total" }
-    S { id: swapPct; sensorId: "memory/swap/usedPercent" }
-    S { id: down; sensorId: "network/all/download" }
-    S { id: up; sensorId: "network/all/upload" }
-    S { id: kernel; sensorId: "os/kernel/prettyName" }
-    S { id: plasma; sensorId: "os/plasma/plasmaVersion" }
-    S { id: uptime; sensorId: "os/system/uptime"; updateRateLimit: 30000 }
-    S { id: host; sensorId: "os/system/hostname" }
-
-    // drives: disk/<uuid> for each mounted filesystem (filled in by infoCmd)
-    property var drives: []
-
-    function fmtUptime(s) {
-        s = Math.floor(s || 0);
-        const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
-        return (d ? d + "d " : "") + h + "h " + m + "m";
-    }
-    function ghz(mhz) {
-        return mhz ? (mhz / 1000).toFixed(2) + " GHz" : "—";
+    function runAndClose(cmd) {
+        run(cmd);
+        root.expanded = false;
     }
 
     // ---- tray icon -------------------------------------------------------------------------------
@@ -187,117 +158,196 @@ PlasmoidItem {
         }
     }
 
-    // ---- popup -----------------------------------------------------------------------------------
-    component Header: PlasmaComponents.Label {
-        Layout.fillWidth: true
-        Layout.topMargin: Kirigami.Units.smallSpacing
-        font.bold: true
-        font.capitalization: Font.AllUppercase
-        font.letterSpacing: 1.5
-        font.pixelSize: Kirigami.Theme.smallFont.pixelSize
-        color: workshopPalette.accent
-    }
-    component Row2: RowLayout {
+    // ---- popup pieces --------------------------------------------------------------------------
+    readonly property color ink: Kirigami.Theme.textColor
+    readonly property color tileBg: Qt.rgba(ink.r, ink.g, ink.b, 0.06)
+    readonly property color tileHover: Qt.rgba(ink.r, ink.g, ink.b, 0.12)
+
+    // a rounded tile: icon over a label
+    component Tile: Rectangle {
+        id: tile
+        property string icon
         property string label
-        property string value
-        property real pct: -1   // >= 0 draws a bar under the value
+        property bool mask: false
+        signal clicked
         Layout.fillWidth: true
-        spacing: Kirigami.Units.largeSpacing
-        PlasmaComponents.Label {
-            text: parent.label
-            opacity: 0.7
-            Layout.preferredWidth: Kirigami.Units.gridUnit * 6
-            elide: Text.ElideRight
-        }
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 4.2
+        radius: 14
+        color: tileMouse.containsMouse ? root.tileHover : root.tileBg
+        Behavior on color { ColorAnimation { duration: 90 } }
         ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 2
+            anchors.centerIn: parent
+            width: parent.width - 12
+            spacing: Kirigami.Units.smallSpacing
+            Kirigami.Icon {
+                Layout.alignment: Qt.AlignHCenter
+                // line icons at small-medium size (the theme's larger icons are full-colour discs)
+                Layout.preferredWidth: tile.mask ? Kirigami.Units.iconSizes.smallMedium : Kirigami.Units.iconSizes.medium
+                Layout.preferredHeight: Layout.preferredWidth
+                Layout.topMargin: tile.mask ? (Kirigami.Units.iconSizes.medium - Kirigami.Units.iconSizes.smallMedium) / 2 : 0
+                Layout.bottomMargin: Layout.topMargin
+                source: tile.icon
+                isMask: tile.mask
+                color: root.ink
+            }
             PlasmaComponents.Label {
                 Layout.fillWidth: true
-                text: parent.parent.value
-                horizontalAlignment: Text.AlignRight
-                font.features: { "tnum": 1 }
-                elide: Text.ElideLeft
+                horizontalAlignment: Text.AlignHCenter
+                text: tile.label
+                elide: Text.ElideRight
+                font: Kirigami.Theme.smallFont
             }
-            Rectangle {
-                visible: parent.parent.pct >= 0
-                Layout.fillWidth: true
-                Layout.preferredHeight: 3
-                radius: 1.5
-                color: Qt.rgba(workshopPalette.panelInk.r, workshopPalette.panelInk.g, workshopPalette.panelInk.b, 0.15)
-                Rectangle {
-                    width: parent.width * Math.max(0, Math.min(1, parent.parent.parent.pct / 100))
-                    height: parent.height
-                    radius: parent.radius
-                    color: parent.parent.parent.pct >= 90 ? workshopPalette.danger
-                         : parent.parent.parent.pct >= 75 ? workshopPalette.warn : workshopPalette.accent
-                    Behavior on width { NumberAnimation { duration: 300 } }
-                }
-            }
+        }
+        MouseArea {
+            id: tileMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: tile.clicked()
+        }
+    }
+    component Heading: RowLayout {
+        property alias text: lbl.text
+        property bool back: false
+        Layout.fillWidth: true
+        PlasmaComponents.ToolButton {
+            visible: parent.back
+            icon.name: "go-previous"
+            onClicked: root.page = "main"
+        }
+        PlasmaComponents.Label {
+            id: lbl
+            Layout.fillWidth: true
+            opacity: 0.65
+            font.capitalization: Font.AllUppercase
+            font.letterSpacing: 1.2
+            font.pixelSize: Kirigami.Theme.smallFont.pixelSize
         }
     }
 
-    fullRepresentation: PlasmaComponents.ScrollView {
+    fullRepresentation: Item {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-        Layout.preferredHeight: Math.min(body.implicitHeight + Kirigami.Units.largeSpacing * 2, Kirigami.Units.gridUnit * 34)
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 18
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 20
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 20
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 18
 
+        // ---- main page ----
         ColumnLayout {
-            id: body
-            width: parent.width
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            visible: root.page === "main"
             spacing: Kirigami.Units.smallSpacing
 
-            Header { text: i18n("CPU") }
-            Row2 { label: i18n("Model"); value: root.cpuModel.replace(/ \d+-Core Processor$/, "") || "—" }
-            Row2 { label: i18n("Load"); value: Math.round(cpuUse.value || 0) + " %"; pct: cpuUse.value || 0 }
-            Row2 { label: i18n("Temperature"); value: Math.round(cpuTemp.value || 0) + " °C" }
-            Row2 { label: i18n("Clock"); value: ghz(cpuFreq.value) + "  (max " + ghz(cpuMaxFreq.value) + ")" }
-
-            Header { text: i18n("GPU") }
-            Row2 { label: i18n("Model"); value: (gpuName.value || "—").toString().replace(/^Navi \d+ \[(.*)\]$/, "$1") }
-            Row2 { label: i18n("Load"); value: Math.round(gpuUse.value || 0) + " %"; pct: gpuUse.value || 0 }
-            Row2 { label: i18n("Junction"); value: Math.round(gpuTemp.value || 0) + " °C" }
-            Row2 { label: i18n("VRAM"); value: vramUsed.formattedValue + " / " + vramTotal.formattedValue; pct: vramPct.value || 0 }
-            Row2 { label: i18n("Clock · power"); value: (gpuFreq.value ? gpuFreq.formattedValue : "—") + "  ·  " + (gpuPower.value ? gpuPower.formattedValue : "—") }
-
-            Header { text: i18n("Memory") }
-            Row2 { label: i18n("RAM"); value: ramUsed.formattedValue + " / " + ramTotal.formattedValue; pct: ramPct.value || 0 }
-            Row2 { label: i18n("Swap"); value: swapUsed.formattedValue + " / " + swapTotal.formattedValue; pct: swapPct.value || 0 }
-
-            Header { text: i18n("Storage") }
-            Repeater {
-                model: root.drives
-                delegate: Row2 {
-                    required property string modelData
-                    Sensors.Sensor { id: dName; sensorId: modelData + "/name"; enabled: root.expanded; updateRateLimit: 30000 }
-                    Sensors.Sensor { id: dFree; sensorId: modelData + "/free"; enabled: root.expanded; updateRateLimit: 30000 }
-                    Sensors.Sensor { id: dTotal; sensorId: modelData + "/total"; enabled: root.expanded; updateRateLimit: 30000 }
-                    Sensors.Sensor { id: dPct; sensorId: modelData + "/usedPercent"; enabled: root.expanded; updateRateLimit: 30000 }
-                    label: dName.value || modelData.slice(5, 13)
-                    value: dFree.formattedValue + " " + i18n("free of") + " " + dTotal.formattedValue
-                    pct: dPct.value || 0
+            Heading { text: i18n("Most used") }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 4
+                columnSpacing: Kirigami.Units.smallSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
+                Repeater {
+                    model: root.topApps
+                    delegate: Tile {
+                        required property var modelData
+                        icon: modelData.icon
+                        label: modelData.name
+                        onClicked: root.launchApp(modelData.id)
+                    }
                 }
             }
 
-            Header { text: i18n("Network") }
-            Row2 { label: i18n("Down · up"); value: down.formattedValue + "  ·  " + up.formattedValue }
-            Row2 { label: root.netIface || i18n("Address"); value: root.netIp || "—" }
-
-            Header { text: i18n("Devices") }
-            Row2 {
-                label: i18n("Mouse")
-                value: root.mouseBattery >= 0
-                    ? root.mouseName + "  " + root.mouseBattery + " %" + (root.mouseCharging ? " ⚡" : "")
-                    : i18n("no wireless mouse found")
-                pct: root.mouseBattery
+            Heading { text: i18n("Shortcuts"); Layout.topMargin: Kirigami.Units.smallSpacing }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 4
+                columnSpacing: Kirigami.Units.smallSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
+                Tile { icon: "configure"; mask: true; label: i18n("Settings"); onClicked: root.launchApp("systemsettings.desktop") }
+                Tile { icon: "folder"; mask: true; label: i18n("Files"); onClicked: root.launchApp("org.kde.dolphin.desktop") }
+                Tile { icon: "utilities-terminal"; mask: true; label: i18n("Terminal"); onClicked: root.launchApp("com.mitchellh.ghostty.desktop") }
+                Tile { icon: "view-list-icons"; mask: true; label: i18n("All apps"); onClicked: root.runAndClose(root.bin + "workshop-launcher\" toggle") }
+                Tile { icon: "draw-brush"; mask: true; label: i18n("Theme"); onClicked: root.page = "themes" }
+                Tile { icon: "photo"; mask: true; label: i18n("Wallpaper"); onClicked: root.page = "wallpapers" }
+                Tile { icon: "camera-photo"; mask: true; label: i18n("Screenshot"); onClicked: root.runAndClose("spectacle -r") }
+                Tile { icon: "system-lock-screen"; mask: true; label: i18n("Lock"); onClicked: root.runAndClose("loginctl lock-session") }
             }
+            Item { Layout.fillHeight: true }
+        }
 
-            Header { text: i18n("System") }
-            Row2 { label: i18n("Host"); value: (host.value || "—").toString() }
-            Row2 { label: i18n("Uptime"); value: fmtUptime(uptime.value) }
-            Row2 { label: i18n("Kernel"); value: (kernel.value || "—").toString().replace(/^Linux /, "") }
-            Row2 { label: i18n("Plasma"); value: (plasma.value || "—").toString() }
-            Row2 { label: i18n("Updates"); value: root.updates < 0 ? i18n("checking…") : i18np("%1 pending", "%1 pending", root.updates) }
+        // ---- themes page ----
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            visible: root.page === "themes"
+            spacing: Kirigami.Units.smallSpacing
+            Heading { text: i18n("Theme"); back: true }
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 3
+                columnSpacing: Kirigami.Units.smallSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
+                Repeater {
+                    model: root.themes
+                    delegate: Rectangle {
+                        id: th
+                        required property var modelData
+                        readonly property bool current: root.theme === modelData.name
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 4.2
+                        radius: 14
+                        color: thMouse.containsMouse || current ? root.tileHover : root.tileBg
+                        border.color: current ? Kirigami.Theme.highlightColor : "transparent"
+                        border.width: 2
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            spacing: Kirigami.Units.smallSpacing
+                            Rectangle {
+                                Layout.alignment: Qt.AlignHCenter
+                                Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                                Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                                radius: width / 2
+                                color: th.modelData.color
+                                border.color: th.modelData.ring
+                                border.width: 2
+                                opacity: root.busy && th.current ? 0.5 : 1
+                            }
+                            PlasmaComponents.Label {
+                                Layout.alignment: Qt.AlignHCenter
+                                text: th.modelData.title
+                                font: Kirigami.Theme.smallFont
+                            }
+                        }
+                        MouseArea {
+                            id: thMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.busy || th.current)
+                                    return;
+                                root.busy = true;
+                                root.theme = th.modelData.name;
+                                root.run(root.bin + "workshop-theme\" " + th.modelData.name);
+                            }
+                        }
+                    }
+                }
+            }
+            Item { Layout.fillHeight: true }
+        }
+
+        // ---- wallpapers page: the current theme's folder ----
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            visible: root.page === "wallpapers"
+            spacing: Kirigami.Units.smallSpacing
+            Heading { text: i18n("%1 wallpapers", root.titleOf(root.theme)); back: true }
+            WallpaperGrid {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                theme: root.theme
+                onPicked: (path) => root.runAndClose(root.bin + "workshop-wallpaper\" set " + root.shq(path) + " --screen all --no-palette")
+            }
         }
     }
 }

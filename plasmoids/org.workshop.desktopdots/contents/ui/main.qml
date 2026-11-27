@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.kirigami as Kirigami
 import org.kde.taskmanager as TaskManager
+import org.kde.plasma.plasma5support as P5Support
 import "shared"
 
 PlasmoidItem {
@@ -26,6 +27,23 @@ PlasmoidItem {
         id: vdi
     }
 
+    // Switch through KWin's D-Bus API (VirtualDesktopInfo.requestActivate didn't switch from
+    // this widget); requestActivate is kept as well, it does no harm if both land.
+    P5Support.DataSource {
+        id: runner
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source) => disconnectSource(source)
+    }
+    function activate(i) {
+        const id = vdi.desktopIds[i];
+        if (id === undefined || id === vdi.currentDesktop)
+            return;
+        vdi.requestActivate(id);
+        runner.connectSource("qdbus6 org.kde.KWin /VirtualDesktopManager org.freedesktop.DBus.Properties.Set "
+                             + "org.kde.KWin.VirtualDesktopManager current " + id + " #" + Date.now());
+    }
+
     function step(delta) {
         const n = vdi.numberOfDesktops;
         let i = currentIndex + delta;
@@ -34,7 +52,7 @@ PlasmoidItem {
         else
             i = Math.max(0, Math.min(n - 1, i));
         if (i !== currentIndex)
-            vdi.requestActivate(vdi.desktopIds[i]);
+            root.activate(i);
     }
 
     fullRepresentation: Item {
@@ -55,12 +73,34 @@ PlasmoidItem {
             }
         }
 
+        MouseArea {
+            id: hover
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            property int index: -1
+            function nearest(px) {
+                let best = -1, bestD = 1e9;
+                for (let i = 0; i < dots.count; i++) {
+                    const it = dots.itemAt(i);
+                    const c = it.mapToItem(hover, it.width / 2, 0).x;
+                    const dist = Math.abs(px - c);
+                    if (dist < bestD) { bestD = dist; best = i; }
+                }
+                return best;
+            }
+            onPositionChanged: (m) => index = nearest(m.x)
+            onExited: index = -1
+            onClicked: (m) => root.activate(nearest(m.x))
+        }
+
         Row {
             id: row
             anchors.centerIn: parent
             spacing: Math.round(root.dot * 0.8)
 
             Repeater {
+                id: dots
                 model: vdi.desktopIds
 
                 delegate: Rectangle {
@@ -75,7 +115,7 @@ PlasmoidItem {
                     anchors.verticalCenter: parent.verticalCenter
                     color: active ? workshopPalette.accent : workshopPalette.panelInk
                     Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
-                    opacity: active ? 1 : (mouse.containsMouse ? 0.75 : 0.35)
+                    opacity: active ? 1 : (hovered ? 0.75 : 0.35)
 
                     Behavior on width {
                         NumberAnimation { duration: Kirigami.Units.shortDuration; easing.type: Easing.OutCubic }
@@ -87,14 +127,7 @@ PlasmoidItem {
                     Accessible.role: Accessible.Button
                     Accessible.name: vdi.desktopNames[index] ?? ""
 
-                    MouseArea {
-                        id: mouse
-                        anchors.fill: parent
-                        anchors.margins: -Math.round(root.dot * 0.4) // bigger hit area
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: vdi.requestActivate(d.modelData)
-                    }
+                    readonly property bool hovered: hover.hovered && hover.index === index
                 }
             }
         }

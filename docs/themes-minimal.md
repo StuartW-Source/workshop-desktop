@@ -44,3 +44,15 @@ needle:
 | Icons | Tela-circle-blue-dark | Tela-circle-red-dark | Tela-circle-green-dark |
 
 The old `workshop-garage` and `workshop-neon` konsave profiles were removed.
+
+## Rounded popups, Mist split, redder Crimson (later the same day)
+- **Popups:** `scripts/workshop-plasma-style.py` generates a small Plasma style per theme
+  (`workshop-<name>`, theme JSON `"plasmaStyle": "workshop"`): rounded popup and tooltip frames
+  (radius 16 / 12, faint hairline, soft shadow, blur mask that follows the corners) drawn in the
+  `ColorScheme-*` colours, so they match the theme. Everything else falls back to Breeze.
+  Blueprint keeps the stock style.
+- Popups now float just below the bar (all four corners rounded): Panel Colorizer's floating
+  dialogs need `floatingDialogsAllowOverride` on Plasma 6.4+, now set in the presets.
+- **Mist:** apps are dark (`colors`), while the bar and its popups are light
+  (`plasmaColors`, shipped as the Plasma style's own `colors` file).
+- **Crimson:** deeper red (window #22090d, accent #ef3e55).

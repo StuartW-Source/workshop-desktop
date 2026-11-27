@@ -27,7 +27,7 @@ PlasmoidItem {
         { name: "graphite", title: "Graphite", color: "#2b2d31", ring: "#e6e7ea" },
         { name: "mist", title: "Mist", color: "#eceef1", ring: "#5b5f66" },
         { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7" },
-        { name: "crimson", title: "Crimson", color: "#3a1a20", ring: "#e0566b" },
+        { name: "crimson", title: "Crimson", color: "#5a0f1a", ring: "#ef3e55" },
         { name: "forest", title: "Forest", color: "#1b3326", ring: "#5fbf8a" },
         { name: "blueprint", title: "Blueprint", color: "#7fd4ff", ring: "#e8f1ff" },
     ]

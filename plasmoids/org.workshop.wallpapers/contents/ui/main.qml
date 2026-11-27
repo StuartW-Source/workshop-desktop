@@ -1,8 +1,8 @@
-// Wallpaper switcher. Opens a thumbnail grid of one wallpaper folder per tab
-// (~/Pictures/Wallpapers/<theme>/ plus ~/Pictures/Wallpaper). Click to apply it to this
-// screen, or to all screens. The palette is then derived from the image and pushed to the
-// accent colour, the bar, the widgets and Konsole (workshop-wallpaper / workshop-palette).
+// Wallpaper picker for the current theme: rounded thumbnails of ~/Pictures/Wallpapers/<theme>.
+// Click one to set it on this screen (or all screens). Only the wallpaper changes: the theme and
+// its colours stay as they are (--no-palette).
 import QtQuick
+import QtCore
 import QtQuick.Window
 import QtQuick.Layouts
 import QtQuick.Controls as QQC2
@@ -19,7 +19,7 @@ PlasmoidItem {
 
     Plasmoid.icon: "preferences-desktop-wallpaper"
     toolTipMainText: i18n("Wallpapers")
-    toolTipSubText: i18n("Pick a wallpaper; colours follow it")
+    toolTipSubText: i18n("Wallpapers for the current theme")
     switchWidth: Kirigami.Units.gridUnit * 30
     switchHeight: Kirigami.Units.gridUnit * 22
 
@@ -92,6 +92,8 @@ PlasmoidItem {
                 } catch (e) {
                     root.swatches = [];
                 }
+            } else if (source === root.themeCmd) {
+                root.theme = out;
             } else if (source.indexOf(" set ") >= 0) {
                 root.busy = false;
                 root.refresh();
@@ -99,7 +101,13 @@ PlasmoidItem {
         }
     }
 
+    property string theme: ""
+    readonly property string themeTitle: theme ? theme.charAt(0).toUpperCase() + theme.slice(1) : ""
+    readonly property string home: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace("file://", "")
+    readonly property string themeCmd: "cat \"$HOME/.config/workshop/theme\" 2>/dev/null"
+
     function refresh() {
+        run(themeCmd);
         run(tool + " folders");
         run(tool + " status");
         run("cat \"$HOME/.config/workshop/wallpaper-palette.json\" 2>/dev/null");
@@ -108,7 +116,7 @@ PlasmoidItem {
         if (busy)
             return;
         busy = true;
-        run(tool + " set " + shq(path) + " --screen " + (allScreens ? "all" : screen));
+        run(tool + " set " + shq(path) + " --screen " + (allScreens ? "all" : screen) + " --no-palette");
     }
 
     onExpandedChanged: () => { if (expanded) refresh(); }
@@ -129,109 +137,21 @@ PlasmoidItem {
         }
     }
 
-    // ---- popup -------------------------------------------------------------------------------------
+    // ---- popup: the current theme's wallpapers --------------------------------------------------
     fullRepresentation: ColumnLayout {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 34
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 24
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 26
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 22
         spacing: Kirigami.Units.smallSpacing
 
         RowLayout {
             Layout.fillWidth: true
-            PlasmaComponents.TabBar {
-                id: tabs
-                Layout.fillWidth: true
-                currentIndex: root.tab
-                onCurrentIndexChanged: root.tab = currentIndex
-                Repeater {
-                    model: root.folders
-                    PlasmaComponents.TabButton {
-                        required property var modelData
-                        text: modelData.name + (modelData.count ? "  " + modelData.count : "")
-                    }
-                }
-            }
-            PlasmaComponents.Switch {
-                text: i18n("All screens")
-                checked: root.allScreens
-                onToggled: root.allScreens = checked
-            }
-        }
-
-        // thumbnails
-        PlasmaComponents.ScrollView {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            GridView {
-                id: grid
-                readonly property var folder: root.folders[root.tab]
-                cellWidth: Math.floor(width / 4)
-                cellHeight: Math.round(cellWidth * 0.62)
-                clip: true
-                model: FolderListModel {
-                    folder: grid.folder ? "file://" + grid.folder.path : ""
-                    nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.bmp", "*.avif", "*.jxl",
-                                  "*.JPG", "*.JPEG", "*.PNG", "*.WEBP"]
-                    showDirs: false
-                    sortField: FolderListModel.Name
-                }
-                delegate: Item {
-                    required property string filePath
-                    required property url fileUrl
-                    readonly property bool isCurrent: Object.values(root.current).indexOf(fileUrl.toString()) >= 0
-                    width: grid.cellWidth
-                    height: grid.cellHeight
-                    Rectangle {
-                        anchors.fill: parent
-                        anchors.margins: Kirigami.Units.smallSpacing
-                        radius: Kirigami.Units.smallSpacing * 2
-                        color: "#0c0d0f"
-                        border.width: parent.isCurrent || hover.hovered ? 2 : 1
-                        border.color: parent.isCurrent ? workshopPalette.accent
-                                      : hover.hovered ? Qt.lighter(workshopPalette.bezel, 1.6) : workshopPalette.bezel
-                        clip: true
-                        Image {
-                            anchors.fill: parent
-                            anchors.margins: parent.border.width
-                            source: parent.parent.fileUrl
-                            sourceSize.width: 320   // thumbnails only; decoded small, cached
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: true
-                        }
-                        HoverHandler { id: hover }
-                        TapHandler { onTapped: root.apply(parent.parent.filePath) }
-                    }
-                }
-                PlasmaComponents.Label {
-                    anchors.centerIn: parent
-                    width: parent.width * 0.8
-                    visible: grid.count === 0 && !!grid.folder
-                    horizontalAlignment: Text.AlignHCenter
-                    wrapMode: Text.Wrap
-                    text: grid.folder ? i18n("No images yet in %1", grid.folder.path) : ""
-                }
-            }
-        }
-
-        // footer: palette swatches, Wallpaper Engine status, open folder
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
             PlasmaComponents.Label {
-                text: i18n("Palette")
-                opacity: 0.7
-                visible: root.swatches.length > 0
-            }
-            Repeater {
-                model: root.swatches
-                Rectangle {
-                    required property var modelData
-                    width: Kirigami.Units.gridUnit
-                    height: width
-                    radius: width / 2
-                    color: modelData
-                    border.color: workshopPalette.bezel
-                }
+                Layout.fillWidth: true
+                text: i18n("%1 wallpapers", root.themeTitle)
+                opacity: 0.65
+                font.capitalization: Font.AllUppercase
+                font.letterSpacing: 1.2
+                font.pixelSize: Kirigami.Theme.smallFont.pixelSize
             }
             PlasmaComponents.BusyIndicator {
                 running: root.busy
@@ -239,17 +159,26 @@ PlasmoidItem {
                 Layout.preferredHeight: Kirigami.Units.gridUnit * 1.4
                 Layout.preferredWidth: Layout.preferredHeight
             }
-            Item { Layout.fillWidth: true }
-            PlasmaComponents.Label {
-                text: root.weInstalled ? i18n("Wallpaper Engine detected") : ""
-                opacity: 0.7
+            PlasmaComponents.Switch {
+                text: i18n("All screens")
+                checked: root.allScreens
+                onToggled: root.allScreens = checked
             }
             PlasmaComponents.ToolButton {
                 icon.name: "folder-open"
+                display: PlasmaComponents.AbstractButton.IconOnly
                 text: i18n("Open folder")
-                enabled: !!grid.folder
-                onClicked: Qt.openUrlExternally("file://" + grid.folder.path)
+                PlasmaComponents.ToolTip.text: text
+                PlasmaComponents.ToolTip.visible: hovered
+                onClicked: Qt.openUrlExternally("file://" + root.home + "/Pictures/Wallpapers/" + root.theme)
             }
+        }
+        WallpaperGrid {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            theme: root.theme
+            current: root.current[root.screen] || ""
+            onPicked: (path) => root.apply(path)
         }
     }
 }

@@ -183,7 +183,7 @@ def build_colorizer(t):
         "widgets": {"normal": colorizer_widget(t)},
         "trayWidgets": {"normal": {"enabled": False}},
         "nativePanel": {"background": {"enabled": True, "opacity": 0, "shadow": False},
-                        "floatingDialogs": True, "floatingDialogsAllowOverride": False, "fillAreaOnDeFloat": True},
+                        "floatingDialogs": True, "floatingDialogsAllowOverride": True, "fillAreaOnDeFloat": True},
     }
     name = f"Workshop {t['title']} Islands"
     d = REPO / "presets" / "panel-colorizer" / name
@@ -270,8 +270,24 @@ def ghostty_set_theme(theme):
     sh("pkill", "-USR2", "-x", "ghostty")
 
 
+ps = load_module("ps", "workshop-plasma-style.py")
+
+
+def build_plasma_style(t):
+    """`plasmaStyle: "workshop"` = generate rounded popups (workshop-<name>); with
+    `plasmaColors`, the bar and its popups get their own colours (Mist: light bar, dark apps)."""
+    if t["plasmaStyle"] != "workshop":
+        return t["plasmaStyle"]
+    colors = None
+    if t.get("plasmaColors"):
+        bar = dict(t, colors=t["plasmaColors"], title=t["title"] + " Bar")
+        colors = HOME / ".local" / "share" / "color-schemes" / (build_colorscheme(bar) + ".colors")
+    return ps.build(t["name"], t["title"], colors)
+
+
 def build(t):
     return {
+        "plasmaStyle": build_plasma_style(t),
         "ghostty": build_ghostty(t),
         "scheme": build_colorscheme(t),
         "klassy": build_klassy(t),
@@ -360,7 +376,7 @@ def apply(name, fade=True, wallpaper=True):
         ensure_workshop_bar()
         b = build(t)
         sh("plasma-apply-colorscheme", b["scheme"])
-        sh("plasma-apply-desktoptheme", t["plasmaStyle"])
+        sh("plasma-apply-desktoptheme", b["plasmaStyle"])
         sh("/usr/lib/plasma-changeicons", t["icons"])
         sh("plasma-apply-cursortheme", t["cursor"])
         apply_fonts(t)

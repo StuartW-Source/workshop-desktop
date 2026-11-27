@@ -4,6 +4,8 @@
     workshop-launcher            run the launcher (stays resident, hidden until toggled)
     workshop-launcher toggle     show/hide it (starts it first if needed)
     workshop-launcher reindex    rebuild the app list now
+    workshop-launcher top [N]    print the N most-used apps as JSON (id, name, icon)
+    workshop-launcher launch ID  start an app by desktop id and count it as used
 
 The resident process owns the D-Bus service org.workshop.Launcher (/Launcher, method
 toggle), which KWin calls when Meta is pressed on its own (kwinrc [ModifierOnlyShortcuts]).
@@ -229,6 +231,17 @@ def folders(apps):
             for k, n, i in FOLDERS if k in ("recent", "all") or counts.get(k)]
 
 
+def launch_app(did):
+    subprocess.Popen(["kstart", "--application", did], start_new_session=True,
+                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    usage = load_usage()
+    r = usage.setdefault(did, {"count": 0})
+    r["count"] = r.get("count", 0) + 1
+    r["last"] = time.time()
+    save_usage(usage)
+    return usage
+
+
 def search(apps, usage, text, folder="recent"):
     q = text.strip().lower()
     now = time.time()
@@ -331,17 +344,16 @@ def run_daemon():
 
         @pyqtSlot(str)
         def launch(self, did):
-            subprocess.Popen(["kstart", "--application", did], start_new_session=True,
-                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            r = self.usage.setdefault(did, {"count": 0})
-            r["count"] = r.get("count", 0) + 1
-            r["last"] = time.time()
-            save_usage(self.usage)
+            self.usage = launch_app(did)
 
         @pyqtSlot(str)
         def searchEverything(self, text):  # hand the query to KRunner
             subprocess.Popen(["qdbus6", "org.kde.krunner", "/App", "org.kde.krunner.App.query", text],
                              start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        @pyqtSlot()
+        def reloadUsage(self):
+            self.usage = load_usage()
 
         @pyqtSlot()
         def refreshTheme(self):
@@ -396,6 +408,13 @@ def main():
                              start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     elif cmd == "reindex":
         dbus_call("reindex")
+    elif cmd == "launch" and len(sys.argv) > 2:
+        launch_app(sys.argv[2])
+        dbus_call("reloadUsage")
+    elif cmd == "top":
+        n = int(sys.argv[2]) if len(sys.argv) > 2 else 8
+        top = search(index_apps(), load_usage(), "", "recent")[:n]
+        print(json.dumps([{k: a[k] for k in ("id", "name", "icon")} for a in top]))
     elif cmd == "run":
         run_daemon()
     else:

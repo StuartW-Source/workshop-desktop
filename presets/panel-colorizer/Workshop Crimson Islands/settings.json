@@ -9,7 +9,7 @@
      "sourceType": 0,
      "systemColor": "backgroundColor",
      "systemColorSet": "Window",
-     "custom": "#1a1113",
+     "custom": "#22090d",
      "alpha": 0
     },
     "foregroundColor": {
@@ -92,7 +92,7 @@
      "sourceType": 0,
      "systemColor": "backgroundColor",
      "systemColorSet": "Window",
-     "custom": "#120b0d",
+     "custom": "#1a0609",
      "alpha": 0.94
     },
     "foregroundColor": {
@@ -130,8 +130,8 @@
       "sourceType": 0,
       "systemColor": "backgroundColor",
       "systemColorSet": "Window",
-      "custom": "#e0566b",
-      "alpha": 0.12
+      "custom": "#ef3e55",
+      "alpha": 0.16
      },
      "customSides": false
     },
@@ -179,7 +179,7 @@
     "shadow": false
    },
    "floatingDialogs": true,
-   "floatingDialogsAllowOverride": false,
+   "floatingDialogsAllowOverride": true,
    "fillAreaOnDeFloat": true
   }
  }
