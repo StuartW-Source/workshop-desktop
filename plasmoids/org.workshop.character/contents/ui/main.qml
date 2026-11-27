@@ -46,16 +46,31 @@ PlasmoidItem {
     readonly property string spriteDir: Qt.resolvedUrl("file://" + homeDir + "/.local/share/workshop/character/")
     property string homeDir: ""
 
-    readonly property string pacmanCmd: "echo \"$HOME\"; tail -n 400 /var/log/pacman.log | grep 'transaction completed' | tail -n 1 | cut -c2-25"
+    // One helper call per minute: home dir, last pacman transaction, and which sprite files
+    // exist (so missing slots are never requested; that would log an error each time).
+    readonly property string pacmanCmd: "echo \"HOME=$HOME\"; echo \"TS=$(tail -n 400 /var/log/pacman.log | grep 'transaction completed' | tail -n 1 | cut -c2-25)\"; echo \"SPRITES=$(ls \"$HOME/.local/share/workshop/character\" 2>/dev/null | tr '\\n' ' ')\""
+    property var sprites: []
+    // Plasma's executable engine is shared by every widget in plasmashell: identical command
+    // strings share one result, which only the first widget to disconnect receives. Each run
+    // gets a unique " #tag" so every widget gets its own result.
+    function run(cmd) {
+        runner.connectSource(cmd + " #" + Date.now() + Math.floor(Math.random() * 1e6));
+    }
     P5Support.DataSource {
         id: runner
         engine: "executable"
         connectedSources: []
         onNewData: (source, data) => {
             disconnectSource(source);
-            const lines = (data["stdout"] || "").trim().split("\n");
-            root.homeDir = lines[0] || root.homeDir;
-            const ts = (lines[1] || "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"); // +0000 -> +00:00
+            const kv = {};
+            for (const line of (data["stdout"] || "").split("\n")) {
+                const i = line.indexOf("=");
+                if (i > 0)
+                    kv[line.slice(0, i)] = line.slice(i + 1).trim();
+            }
+            root.homeDir = kv.HOME || root.homeDir;
+            root.sprites = (kv.SPRITES || "").split(" ").filter(x => x);
+            const ts = (kv.TS || "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2"); // +0000 -> +00:00
             const ms = Date.parse(ts);
             if (!isNaN(ms))
                 root.lastUpdate = ms;
@@ -66,7 +81,7 @@ PlasmoidItem {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: runner.connectSource(root.pacmanCmd)
+        onTriggered: root.run(root.pacmanCmd)
     }
 
     fullRepresentation: Item {
@@ -81,7 +96,7 @@ PlasmoidItem {
             id: gif
             anchors.fill: parent
             fillMode: Image.PreserveAspectFit
-            source: root.homeDir ? root.spriteDir + root.mood + ".gif" : ""
+            source: root.sprites.indexOf(root.mood + ".gif") >= 0 ? root.spriteDir + root.mood + ".gif" : ""
             visible: status === Image.Ready
             playing: visible
             smooth: false   // pixel art stays crisp
@@ -90,7 +105,7 @@ PlasmoidItem {
             id: png
             anchors.fill: parent
             fillMode: Image.PreserveAspectFit
-            source: root.homeDir && gif.status !== Image.Ready ? root.spriteDir + root.mood + ".png" : ""
+            source: gif.status !== Image.Ready && root.sprites.indexOf(root.mood + ".png") >= 0 ? root.spriteDir + root.mood + ".png" : ""
             visible: gif.status !== Image.Ready && status === Image.Ready
             smooth: false
         }

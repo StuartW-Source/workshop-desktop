@@ -46,6 +46,17 @@ Volume and network live in the tray so all status icons are the same size.
 
 Edit the look in `scripts/workshop-colorizer-presets.py`, then re-run it.
 
+## Wallpapers and palette
+Put images in `~/Pictures/Wallpapers/<theme>/` (garage, neon-tokyo, blueprint, or any folder you
+add). Click the wallpaper button in the bar, or use the command line:
+
+```bash
+workshop-wallpaper set ~/Pictures/Wallpapers/garage/bike.jpg --screen all
+```
+
+The palette is derived from the image and pushed to the accent colour, bar, widgets and Konsole.
+`scripts/install-cli.sh` links the `workshop-*` commands into `~/.local/bin`.
+
 ## Switch themes
 _Added in Phase 5 (`workshop-theme garage|neon|blueprint|stock`)._
 

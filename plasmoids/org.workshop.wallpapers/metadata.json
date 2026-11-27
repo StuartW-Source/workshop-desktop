@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "Utilities",
+        "Description": "Pick a wallpaper from your theme folders; the desktop palette follows it.",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "org.workshop.wallpapers",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Wallpapers",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

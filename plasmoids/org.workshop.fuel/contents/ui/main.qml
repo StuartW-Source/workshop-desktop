@@ -21,7 +21,8 @@ PlasmoidItem {
 
     readonly property real lowFuel: 10
     readonly property real freePct: freePctSensor.value || 0
-    readonly property bool low: freePctSensor.value !== undefined && freePct < lowFuel
+    // status Ready = real data; before that value reads 0, which would light FUEL falsely
+    readonly property bool low: freePctSensor.status === 2 /* Sensor.Status.Ready */ && freePct < lowFuel
 
     WorkshopPalette { id: workshopPalette }
 

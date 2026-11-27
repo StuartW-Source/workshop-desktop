@@ -67,8 +67,11 @@ Item {
         }
     }
 
+    // Plasma's executable engine is shared by every widget in plasmashell: identical command
+    // strings share one result, which only the first widget to disconnect receives. Each read
+    // gets a unique " #tag" so every widget gets its own result.
     function reload() {
-        reader.connectSource("cat \"" + paletteFile + "\" 2>/dev/null");
+        reader.connectSource("cat \"" + paletteFile + "\" 2>/dev/null #" + Date.now() + Math.floor(Math.random() * 1e6));
     }
 
     Timer {

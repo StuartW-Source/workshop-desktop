@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Link the Workshop command-line tools into ~/.local/bin (on PATH).
+set -euo pipefail
+here="$(cd "$(dirname "$0")" && pwd)"
+mkdir -p "$HOME/.local/bin"
+for tool in workshop-wallpaper workshop-palette workshop-theme; do
+  src="$here/$tool.py"
+  [[ -f "$src" ]] || src="$here/$tool.sh"
+  [[ -f "$src" ]] || continue
+  ln -sf "$src" "$HOME/.local/bin/$tool"
+  echo "linked $tool -> $src"
+done

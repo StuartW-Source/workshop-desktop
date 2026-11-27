@@ -67,6 +67,7 @@ BAR_LAYOUT = [
     "org.workshop.coolant",
     "org.workshop.fuel",
     "|",
+    "org.workshop.wallpapers",         # wallpaper switcher, in the tray's island
     "org.kde.plasma.systemtray",       # status island: tray incl. volume and network
 ]
 

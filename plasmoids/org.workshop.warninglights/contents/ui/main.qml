@@ -38,7 +38,7 @@ PlasmoidItem {
           on: (cpuT.value || 0) >= 90 || (gpuT.value || 0) >= 100,
           detail: i18n("Temperature: CPU %1 °C, GPU %2 °C", Math.round(cpuT.value || 0), Math.round(gpuT.value || 0)) },
         { key: "DISK", icon: Qt.resolvedUrl("shared/lamp-fuel.svg"), color: workshopPalette.warn,
-          on: diskFree.value !== undefined && diskFree.value < 10,
+          on: diskFree.status === 2 /* Sensor.Status.Ready */ && diskFree.value < 10,
           detail: i18n("Disk: %1 % free", Math.round(diskFree.value || 0)) },
         { key: "UPD", icon: Qt.resolvedUrl("shared/lamp-service.svg"), color: workshopPalette.warn,
           on: updates > 0,
@@ -50,9 +50,17 @@ PlasmoidItem {
     readonly property int litCount: lamps.filter(l => l.on).length
 
     // ---- helper commands -------------------------------------------------------------------
-    readonly property string updatesCmd: "checkupdates 2>/dev/null | wc -l"
+    // prints the exit code, then the count. checkupdates exits 0 = updates, 2 = none, 1 = error
+    // (e.g. another instance holds its lock); on error the previous count is kept.
+    readonly property string updatesCmd: "out=$(checkupdates 2>/dev/null); echo $?; printf '%s\\n' \"$out\" | grep -c ."
     readonly property string failedCmd: "{ systemctl --failed --no-legend --plain; systemctl --user --failed --no-legend --plain; } 2>/dev/null | awk '{print $1}'"
 
+    // Plasma's executable engine is shared by every widget in plasmashell: identical command
+    // strings share one result, which only the first widget to disconnect receives. Each run
+    // gets a unique " #tag" so every widget gets its own result.
+    function run(cmd) {
+        runner.connectSource(cmd + " #" + Date.now() + Math.floor(Math.random() * 1e6));
+    }
     P5Support.DataSource {
         id: runner
         engine: "executable"
@@ -60,28 +68,35 @@ PlasmoidItem {
         onNewData: (source, data) => {
             disconnectSource(source);
             const out = (data["stdout"] || "").trim();
-            if (source === root.updatesCmd) {
-                root.updates = parseInt(out) || 0;
-            } else if (source === root.failedCmd) {
+            if (source.startsWith(root.updatesCmd + " #")) {
+                const [rc, n] = out.split("\n").map(x => parseInt(x));
+                if (rc === 0 || rc === 2)
+                    root.updates = rc === 2 ? 0 : (n || 0);
+            } else if (source.startsWith(root.failedCmd + " #")) {
                 const units = out ? out.split("\n") : [];
                 root.failedUnits = units.length;
                 root.failedList = units.join(", ");
             }
         }
     }
+    // Each bar (one per screen) has its own instance; a random start offset keeps them from
+    // running checkupdates at the same moment.
     Timer {
-        interval: 30 * 60 * 1000
+        id: updatesTimer
+        interval: 2000 + Math.random() * 20000
         running: true
         repeat: true
-        triggeredOnStart: true
-        onTriggered: runner.connectSource(root.updatesCmd)
+        onTriggered: {
+            interval = 30 * 60 * 1000;
+            root.run(root.updatesCmd);
+        }
     }
     Timer {
         interval: 60 * 1000
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: runner.connectSource(root.failedCmd)
+        onTriggered: root.run(root.failedCmd)
     }
 
     // ---- one lamp -----------------------------------------------------------------------------
