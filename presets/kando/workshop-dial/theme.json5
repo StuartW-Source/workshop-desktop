@@ -1,0 +1,31 @@
+// Workshop "selector dial": a machined dial with tick marks and a needle that swings to
+// the hovered item, like a rotary selector on a machine panel.
+// Built on the structure of Kando's bundled "Clean Circle" theme (CC0-1.0).
+{
+  name: 'Workshop Dial',
+  author: 'Workshop desktop',
+  license: 'CC0-1.0',
+  themeVersion: '1.0',
+  engineVersion: 1,
+
+  maxMenuRadius: 170,
+  centerTextWrapWidth: 90,
+  drawChildrenBelow: true,
+
+  // Recoloured by the theme presets (Phase 5) through Kando's menuThemeColors.
+  colors: {
+    'background-color': '#1b1f27',
+    'ring-color': '#3a4150',
+    'tick-color': 'rgba(230, 230, 230, 0.45)',
+    'accent-color': '#ffb000',
+    'icon-color': '#e6e6e6',
+    'text-color': '#e6e6e6',
+  },
+
+  layers: [
+    { class: 'dial-layer', content: 'none' },
+    { class: 'needle-layer', content: 'none' },
+    { class: 'icon-layer', content: 'icon' },
+    { class: 'quick-key', content: 'quick-select-key' },
+  ],
+}

@@ -1,0 +1,230 @@
+/* Workshop "selector dial" Kando theme.
+   Layout rules (child placement, zoom) follow Kando's bundled Clean Circle theme (CC0-1.0).
+   Only transform/opacity are animated, which keeps it GPU-friendly. */
+
+.menu-node {
+  --child-distance: 105px;
+  --grandchild-distance: 25px;
+  --center-size: 96px;
+  --dial-size: 168px;
+  --submenu-size: 50px;
+  --child-size: 54px;
+  --grandchild-size: 12px;
+  --connector-width: 6px;
+  --needle-length: 66px;
+  --menu-transition: all 180ms cubic-bezier(0.2, 0.9, 0.3, 1.15); /* slight overshoot, like a sprung needle */
+  transition: var(--menu-transition);
+
+  /* ---- placement (same as Clean Circle) ---------------------------------------- */
+  &.child.type-submenu {
+    transform: translate(calc(max(var(--child-distance), 10px * var(--sibling-count)) * var(--dir-x)),
+        calc(max(var(--child-distance), 10px * var(--sibling-count)) * var(--dir-y)));
+  }
+  &.child:not(.type-submenu) {
+    transform: translate(calc(max(var(--child-distance), 10px * var(--sibling-count)) * var(--dir-x)),
+        calc(max(var(--child-distance), 10px * var(--sibling-count)) * var(--dir-y))) !important;
+    &.hovered {
+      transform: scale(1.15) translate(calc(max(var(--child-distance), 10px * var(--sibling-count)) * var(--dir-x)),
+          calc(max(var(--child-distance), 10px * var(--sibling-count)) * var(--dir-y))) !important;
+    }
+  }
+  &.grandchild {
+    transform: translate(calc(var(--grandchild-distance) * var(--dir-x)),
+        calc(var(--grandchild-distance) * var(--dir-y)));
+  }
+  &.active:has(>.hovered)>.child.hovered {
+    transform: scale(1.15) translate(calc(max(var(--child-distance), 10px * var(--sibling-count)) * var(--dir-x)),
+        calc(max(var(--child-distance), 10px * var(--sibling-count)) * var(--dir-y)));
+  }
+
+  .dial-layer,
+  .needle-layer,
+  .icon-layer {
+    position: absolute;
+    transition: var(--menu-transition);
+  }
+
+  /* ---- the dial: tick ring around the centre, only on the active node ----------- */
+  .dial-layer {
+    opacity: 0;
+    pointer-events: none;
+  }
+  &.active>.dial-layer {
+    opacity: 1;
+    width: var(--dial-size);
+    height: var(--dial-size);
+    top: calc(-1 * var(--dial-size) / 2);
+    left: calc(-1 * var(--dial-size) / 2);
+    border-radius: 50%;
+    /* minor ticks every 7.5°, major ticks every 45°, cut to a thin ring by the mask */
+    background:
+      repeating-conic-gradient(var(--accent-color) 0deg 1.2deg, transparent 1.2deg 45deg),
+      repeating-conic-gradient(var(--tick-color) 0deg 0.6deg, transparent 0.6deg 7.5deg);
+    -webkit-mask: radial-gradient(circle, transparent 0 60%, #000 61% 68%, transparent 69%),
+                  radial-gradient(circle, transparent 0 64%, #000 65% 68%, transparent 69%);
+    -webkit-mask-composite: source-over;
+  }
+
+  /* ---- the needle: swings to the hovered item, rests on the pointer -------------- */
+  .needle-layer {
+    opacity: 0;
+    pointer-events: none;
+  }
+  &.active>.needle-layer {
+    opacity: 0.35;
+    width: 4px;
+    height: var(--needle-length);
+    left: -2px;
+    top: calc(-1 * var(--needle-length));
+    border-radius: 2px;
+    background: linear-gradient(to top, transparent 0 40%, var(--accent-color) 100%);
+    transform-origin: 50% 100%;
+    transform: rotate(var(--pointer-angle));
+  }
+  &.active:has(.hovered)>.needle-layer {
+    opacity: 1;
+    transform: rotate(var(--hovered-child-angle));
+    box-shadow: 0 0 8px var(--accent-color);
+  }
+  &.active:has(.clicked)>.needle-layer {
+    transform: rotate(var(--pointer-angle));
+  }
+
+  /* ---- icons ----------------------------------------------------------------------- */
+  .icon-container {
+    position: relative;
+    top: 0;
+    left: 0;
+    width: 100%;
+    opacity: 0;
+    color: var(--icon-color);
+    transition: var(--menu-transition);
+  }
+  .icon-layer {
+    border-radius: 50%;
+  }
+
+  /* centre hub and submenus: brushed-metal knob */
+  &.type-root>.icon-layer,
+  &.type-submenu>.icon-layer {
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ring-color) 80%, white), var(--background-color) 72%);
+    border: 2px solid var(--ring-color);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.15);
+    .icon-container {
+      margin: 18%;
+      width: 64% !important;
+      height: 64% !important;
+    }
+  }
+
+  /* action buttons: small round detents */
+  &.child:not(.type-submenu)>.icon-layer {
+    background: var(--background-color);
+    border: 2px solid var(--ring-color);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    .icon-container {
+      margin: 20%;
+      width: 60% !important;
+      height: 60% !important;
+    }
+  }
+  &.child.hovered>.icon-layer {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 12px color-mix(in srgb, var(--accent-color) 60%, transparent), 0 4px 10px rgba(0, 0, 0, 0.4);
+  }
+  &.child.hovered>.icon-layer>.icon-container {
+    color: var(--accent-color);
+  }
+
+  &.active>.icon-layer {
+    top: calc(-1 * var(--center-size) / 2);
+    left: calc(-1 * var(--center-size) / 2);
+    width: var(--center-size);
+    height: var(--center-size);
+  }
+  &.active:has(>.hovered)>.icon-layer>.icon-container {
+    opacity: 0; /* centre shows the hovered item's name instead */
+  }
+  &.active>.icon-layer>.icon-container,
+  &.parent>.icon-layer>.icon-container,
+  &.child>.icon-layer>.icon-container {
+    opacity: 1;
+  }
+  &.parent.hovered.clicked>.icon-layer,
+  &.child.hovered.clicked>.icon-layer,
+  &.active.hovered.clicked>.icon-layer {
+    transform: scale(0.85);
+  }
+  &.parent>.icon-layer,
+  &.child.type-submenu>.icon-layer {
+    top: calc(-1 * var(--submenu-size) / 2);
+    left: calc(-1 * var(--submenu-size) / 2);
+    width: var(--submenu-size);
+    height: var(--submenu-size);
+  }
+  &.child:not(.type-submenu)>.icon-layer {
+    top: calc(-1 * var(--child-size) / 2);
+    left: calc(-1 * var(--child-size) / 2);
+    width: var(--child-size);
+    height: var(--child-size);
+  }
+  &.grandchild>.icon-layer {
+    top: calc(-1 * var(--grandchild-size) / 2);
+    left: calc(-1 * var(--grandchild-size) / 2);
+    width: var(--grandchild-size);
+    height: var(--grandchild-size);
+    background: var(--tick-color);
+    opacity: 0.8;
+    .icon-container { opacity: 0 !important; }
+  }
+  &.dragged.type-submenu {
+    transition: none;
+  }
+
+  /* ---- connector between parent and open submenu --------------------------------- */
+  .connector {
+    transition: var(--menu-transition);
+    height: var(--connector-width);
+    top: calc(-1 * var(--connector-width) / 2);
+    background: var(--ring-color);
+    opacity: 0;
+  }
+  &:has(>.dragged)>.connector {
+    transition: none;
+  }
+  &:has(>.parent)>.connector,
+  &:has(>.active.type-submenu)>.connector,
+  &:has(>.clicked.type-submenu)>.connector,
+  &:has(>.dragged.type-submenu)>.connector {
+    opacity: 1;
+  }
+
+  /* ---- quick-select keys ----------------------------------------------------------- */
+  .quick-key {
+    position: absolute;
+    top: calc(-1 * var(--child-size) / 2);
+    left: calc(-1 * var(--child-size) / 2);
+    width: var(--child-size);
+    height: var(--child-size);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: bold;
+    text-transform: uppercase;
+    color: var(--accent-color);
+    pointer-events: none;
+    opacity: 0;
+    z-index: 10;
+  }
+}
+
+.center-text {
+  color: var(--text-color);
+  font-size: 14px;
+  line-height: 18px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  transition: var(--menu-transition);
+  overflow: visible;
+}

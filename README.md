@@ -26,7 +26,12 @@ tray choices, launchers) are carried over. Use `--dry-run` to see the Plasma scr
 running it.
 
 `scripts/workshop-desktops.sh` creates 6 virtual desktops named N 1 2 3 4 5.
-`scripts/workshop-kwin.sh` applies KWin settings (blur so far).
+`scripts/workshop-kwin.sh` applies KWin settings: Better Blur DX, cube, wobbly windows.
+`scripts/workshop-shortcuts.py` sets shortcuts: cube Meta+Shift+C, wobbly toggle Meta+Shift+W.
+`scripts/workshop-klassy.py` generates and applies the Klassy "Workshop" decoration preset.
+`scripts/workshop-kando.py` installs the Kando dial theme and menu (Meta+Space).
+
+Extra packages (AUR): `kwin-effects-better-blur-dx` (rebuild after Plasma updates), `klassy`, `kando-bin`.
 
 Custom widgets are installed with:
 
