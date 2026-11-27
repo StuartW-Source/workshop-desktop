@@ -10,14 +10,19 @@ Usage: workshop-desktop-widgets.py [--dry-run]
 import json
 import subprocess
 import sys
+import time
 
 CONNECTOR = "DP-2"  # left monitor
 
-# (plugin, x, y, width, height): the gauge cluster, tachometer in the middle
+# (plugin, x, y, width, height): gauge cluster (tachometer in the middle), odometer
+# under it, character bottom-left, gear clock to the right
 LAYOUT = [
     ("org.workshop.coolant", 70, 150, 240, 240),
     ("org.workshop.tachometer", 320, 90, 330, 330),
     ("org.workshop.fuel", 660, 150, 240, 240),
+    ("org.workshop.odometer", 300, 440, 370, 150),
+    ("org.workshop.character", 80, 420, 210, 210),
+    ("org.workshop.gearclock", 1000, 80, 460, 460),
 ]
 
 
@@ -45,17 +50,20 @@ def run_js(js):
 
 def main():
     screen = plasma_screen_for(CONNECTOR)
-    lines = [
-        f"var d = desktopsForActivity(currentActivity()).filter(function (c) {{ return c.screen === {screen}; }})[0];",
-        "d.widgets().forEach(function (w) { if (w.type.indexOf('org.workshop.') === 0) w.remove(); });",
-    ]
+    find = f"var d = desktopsForActivity(currentActivity()).filter(function (c) {{ return c.screen === {screen}; }})[0];"
+    # Remove first, in its own call: removal is deferred, and widgets added in the same call
+    # get pushed aside to avoid the ones still being removed.
+    remove_js = find + "\nd.widgets().forEach(function (w) { if (w.type.indexOf('org.workshop.') === 0) w.remove(); });"
+    lines = [find]
     for plugin, x, y, w, h in LAYOUT:
         lines.append(f"d.addWidget({json.dumps(plugin)}, {x}, {y}, {w}, {h});")
-    lines.append("print('ok ' + d.widgets().length);")
+    lines.append(f"print('placed {len(LAYOUT)} widgets');")
     js = "\n".join(lines)
     if "--dry-run" in sys.argv:
         print(f"// Plasma screen {screen} = {CONNECTOR}\n{js}")
         return
+    run_js(remove_js)
+    time.sleep(2)
     print(f"screen {screen} ({CONNECTOR}):", run_js(js).strip())
 
 

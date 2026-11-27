@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "Fun and Games",
+        "Description": "A small desktop character that reacts to the system. Uses your own sprite art.",
+        "Icon": "face-smile",
+        "Id": "org.workshop.character",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Character",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

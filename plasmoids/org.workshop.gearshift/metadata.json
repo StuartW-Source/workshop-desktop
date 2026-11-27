@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "Windows and Tasks",
+        "Description": "Virtual desktops as gear positions N-1-2-3-4-5 in a shift gate.",
+        "Icon": "virtual-desktops",
+        "Id": "org.workshop.gearshift",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Gear Shift",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

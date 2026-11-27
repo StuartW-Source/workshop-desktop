@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "Date and Time",
+        "Description": "A clock whose hands are driven by visibly meshing gears.",
+        "Icon": "clock",
+        "Id": "org.workshop.gearclock",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Gear Clock",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

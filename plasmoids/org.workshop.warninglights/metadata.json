@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "System Information",
+        "Description": "Dashboard warning lights: temperature, low disk, pending updates, failed systemd units.",
+        "Icon": "dialog-warning",
+        "Id": "org.workshop.warninglights",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Warning Lights",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

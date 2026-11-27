@@ -51,7 +51,7 @@ BAR_LAYOUT = [
     "luisbocanegra.panel.colorizer",
     # left
     "org.kde.plasma.kickoff",
-    "org.workshop.desktopdots",      # becomes the gear switcher in Phase 3
+    "org.workshop.gearshift",        # desktops as gears N-1-2-3-4-5
     "org.kde.windowtitle",
     "<>",
     # centre
@@ -61,6 +61,8 @@ BAR_LAYOUT = [
     "luisbocanegra.audio.visualizer",
     "<>",
     # right (warning lights go here in Phase 3)
+    "org.workshop.warninglights",    # TEMP / DISK / UPD / SYS lamps
+    "|",
     "org.workshop.tachometer",       # mini dials (Phase 3); click for the full gauge
     "org.workshop.coolant",
     "org.workshop.fuel",

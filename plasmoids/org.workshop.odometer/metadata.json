@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "System Information",
+        "Description": "Rolling-digit counters for uptime and network data used since boot.",
+        "Icon": "chronometer",
+        "Id": "org.workshop.odometer",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Odometer",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
