@@ -5,10 +5,12 @@
 // ~/.config/workshop/palette.json, e.g.
 //   { "style": "metal", "needle": "#ff5a1f", "accent": "#ffb000" }
 // Keys: style (carbon | metal | neon | outline), face, bezel, ink, dim, needle, accent,
-// warn, danger, ok, second, glow, led. The file is re-read once a minute (one tiny `cat`).
+// warn, danger, ok, second, glow, led. The file is re-read once a minute (one tiny `cat`), and at once whenever
+// workshop-theme / workshop-palette bump the widget's workshopStamp config key.
 // panelInk follows the Plasma colour scheme so bar readouts match the rest of the bar.
 import QtQuick
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasmoid
 import org.kde.plasma.plasma5support as P5Support
 
 Item {
@@ -73,6 +75,10 @@ Item {
     function reload() {
         reader.connectSource("cat \"" + paletteFile + "\" 2>/dev/null #" + Date.now() + Math.floor(Math.random() * 1e6));
     }
+
+    // bumped through Plasma scripting when palette.json changes: reload now
+    readonly property string stamp: Plasmoid.configuration.workshopStamp || ""
+    onStampChanged: reload()
 
     Timer {
         interval: 60000

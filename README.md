@@ -58,7 +58,25 @@ The palette is derived from the image and pushed to the accent colour, bar, widg
 `scripts/install-cli.sh` links the `workshop-*` commands into `~/.local/bin`.
 
 ## Switch themes
-_Added in Phase 5 (`workshop-theme garage|neon|blueprint|stock`)._
+Three presets, each defined in one file under `presets/themes/`:
+
+| Theme | Look | Icons / cursor / font |
+|---|---|---|
+| `garage` | warm dark, amber; carbon widgets | Papirus-Dark, Bibata-Modern-Amber, Chakra Petch |
+| `neon` | deep violet, hot pink and cyan; neon widgets, glassy blur | Tela-circle-pink-dark, Bibata-Modern-Ice, Exo 2 |
+| `blueprint` | deep blue, white line art; outlined widgets | Breeze Dark, Bibata-Modern-Ice, IBM Plex Mono |
+
+Switch from the lamp buttons in the bar, or from a terminal:
+
+```bash
+workshop-theme garage
+```
+
+Also: `workshop-theme stock` (restore the original desktop), `list`, `current`, `build`
+(regenerate the colour schemes, Klassy and Colorizer presets without applying) and `snapshot`
+(save each theme as a konsave profile `workshop-<name>`). Switching from `stock` back to a
+theme rebuilds the Workshop bar and desktop widgets. Put images in
+`~/Pictures/Wallpapers/<theme folder>` to have a theme change the wallpaper too.
 
 ## Restore the stock desktop
 The original desktop is saved as the konsave profile `stock`. An exported copy is in

@@ -102,6 +102,19 @@ def push_accent(p, dry):
         subprocess.run(cmd, check=False, capture_output=True)
 
 
+def notify_widgets():
+    """Bump workshopStamp on every Workshop widget so it re-reads palette.json / the theme now."""
+    stamp = str(int(__import__("time").time() * 1000))
+    script = ("var all = desktops().concat(panels());"
+              " all.forEach(function (c) { c.widgets().forEach(function (w) {"
+              " if (w.type.indexOf('org.workshop.') !== 0) return;"
+              " w.currentConfigGroup = ['General'];"
+              f" w.writeConfig('workshopStamp', '{stamp}');"
+              " }); });")
+    subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
+                    "org.kde.PlasmaShell.evaluateScript", script], capture_output=True, text=True)
+
+
 def push_widgets(p, dry):
     f = WORKSHOP / "palette.json"
     data = json.loads(f.read_text()) if f.exists() else {}
@@ -110,6 +123,7 @@ def push_widgets(p, dry):
     print("widgets:", f, {k: data[k] for k in ("accent", "needle", "second")})
     if not dry:
         f.write_text(json.dumps(data, indent=2) + "\n")
+        notify_widgets()
 
 
 def hex_to_rgb(h):

@@ -325,6 +325,7 @@ def apply(name, fade=True, wallpaper=True):
         if wallpaper:
             apply_wallpaper(t)
         (WORKSHOP / "theme").write_text(name + "\n")
+        wp.notify_widgets()  # widgets re-read palette.json and the theme now
         print(f"theme: {t['title']}")
     finally:
         if fader:

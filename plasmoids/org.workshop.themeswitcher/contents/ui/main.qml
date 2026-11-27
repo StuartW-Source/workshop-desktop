@@ -55,8 +55,11 @@ PlasmoidItem {
             }
         }
     }
-    Timer { // pick up switches made from the command line or the other screen's bar
-        interval: 15000
+    // bumped by workshop-theme through Plasma scripting after every switch
+    readonly property string stamp: Plasmoid.configuration.workshopStamp || ""
+    onStampChanged: run(readCmd)
+    Timer { // fallback: pick up switches if a stamp was missed
+        interval: 60000
         running: true
         repeat: true
         triggeredOnStart: true
