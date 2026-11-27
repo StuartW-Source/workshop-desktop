@@ -3,7 +3,7 @@
     "KPlugin": {
         "Authors": [{ "Name": "Workshop desktop" }],
         "Category": "System Information",
-        "Description": "Free disk space as an E-F fuel gauge with a low-fuel light.",
+        "Description": "Memory in use as a fuel-style gauge, with a RAM light above 90%.",
         "Icon": "drive-harddisk",
         "Id": "org.workshop.fuel",
         "License": "GPL-2.0-or-later",

@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "Windows and Tasks",
+        "Description": "Panel spacer that keeps the middle island centred, counting Panel Colorizer's island margins.",
+        "Icon": "distribute-horizontal-x",
+        "Id": "org.workshop.spacer",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Spacer",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": false
+}

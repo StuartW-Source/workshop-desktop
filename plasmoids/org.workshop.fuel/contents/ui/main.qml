@@ -1,6 +1,5 @@
-// Fuel gauge: free disk space as an E-F sweep (full tank = lots of free space), with a
-// FUEL light below 10 % free. Disk usage changes slowly, so the sensor is polled every 30 s.
-// This machine has no battery; a battery mode can be added later for laptops.
+// Fuel gauge, now for memory: RAM in use as a 120° sweep (0-100 %), red zone and an amber RAM
+// light from 90 %. Polled every 2 s. (Disk space is still watched by the DISK warning lamp.)
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -16,39 +15,43 @@ PlasmoidItem {
                                     || Plasmoid.formFactor === PlasmaCore.Types.Vertical
     preferredRepresentation: inPanel ? compactRepresentation : fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
-    toolTipMainText: i18n("Disk space")
-    toolTipSubText: freeSensor.formattedValue + " " + i18n("free") + " (" + Math.round(freePct) + " %)"
+    toolTipMainText: i18n("Memory")
+    toolTipSubText: usedSensor.formattedValue + " / " + totalSensor.formattedValue + " (" + Math.round(usedPct) + " %)"
 
-    readonly property real lowFuel: 10
-    readonly property real freePct: freePctSensor.value || 0
-    // status Ready = real data; before that value reads 0, which would light FUEL falsely
-    readonly property bool low: freePctSensor.status === 2 /* Sensor.Status.Ready */ && freePct < lowFuel
+    readonly property real highUse: 90
+    readonly property real usedPct: usedPctSensor.value || 0
+    // status Ready = real data; before that the value reads 0
+    readonly property bool high: usedPctSensor.status === 2 /* Sensor.Status.Ready */ && usedPct >= highUse
 
     WorkshopPalette { id: workshopPalette }
 
     Sensors.Sensor {
-        id: freePctSensor
-        sensorId: "disk/all/freePercent"
-        updateRateLimit: 30000
+        id: usedPctSensor
+        sensorId: "memory/physical/usedPercent"
+        updateRateLimit: 2000
     }
     Sensors.Sensor {
-        id: freeSensor
-        sensorId: "disk/all/free"
-        updateRateLimit: 30000
+        id: usedSensor
+        sensorId: "memory/physical/used"
+        updateRateLimit: 2000
+    }
+    Sensors.Sensor {
+        id: totalSensor
+        sensorId: "memory/physical/total"
+        updateRateLimit: 60000
     }
 
     compactRepresentation: CompactGauge {
         pal: workshopPalette
         plasmoidItem: root
-        text: Math.round(root.freePct) + "%"
+        text: Math.round(root.usedPct) + "%"
         widestText: "100%"
         dial.startAngle: -60
         dial.sweep: 120
         dial.majorCount: 2
-        dial.value: root.freePct
-        dial.zoneFrom: 0
-        dial.zoneTo: root.lowFuel
-        dial.lightOn: root.low
+        dial.value: root.usedPct
+        dial.zoneFrom: root.highUse
+        dial.lightOn: root.high
         dial.lightColor: workshopPalette.warn
     }
 
@@ -66,14 +69,15 @@ PlasmoidItem {
             sweep: 120
             majorCount: 4
             minorPerMajor: 2
-            labels: ["E", "", "½", "", "F"]
-            value: root.freePct
-            zoneFrom: 0
-            zoneTo: root.lowFuel
-            title: "FUEL"
-            readout: freeSensor.formattedValue
-            lightText: "FUEL"
-            lightOn: root.low
+            labels: ["0", "", "50", "", "100"]
+            value: root.usedPct
+            zoneFrom: root.highUse
+            zone2From: 75
+            zone2To: root.highUse
+            title: "RAM %"
+            readout: usedSensor.formattedValue + " / " + totalSensor.formattedValue
+            lightText: "RAM"
+            lightOn: root.high
             lightColor: workshopPalette.warn
         }
     }

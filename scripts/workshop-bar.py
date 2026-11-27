@@ -151,10 +151,15 @@ def widget_js(var, plugin, groups):
     return out
 
 
+# Workshop spacer: like Plasma's, but counts Colorizer's island margins so the clock island is
+# truly centred. Colorizer is told to use it as the island separator (see colorizer setup).
+SPACER = "org.workshop.spacer"
+
+
 def spacer_js(var, expanding):
     groups = {("General",): {"expanding": "true" if expanding else "false",
                              **({} if expanding else {"length": str(ISLAND_GAP)})}}
-    return widget_js(var, "org.kde.plasma.panelspacer", groups)
+    return widget_js(var, SPACER, groups)
 
 
 def take(old, plugin):
@@ -211,7 +216,7 @@ def bar_js(screen, old):
             lines += widget_js(var, item, {("General",): {
                 "hideWidget": "true",
                 "islandsEnabled": "true",
-                "islandSeparatorWidget": "org.kde.plasma.panelspacer",
+                "islandSeparatorWidget": SPACER,
                 "blacklistIslandSeparator": "true",
                 "presetAutoloading": json.dumps(auto),
             }})
