@@ -507,6 +507,12 @@ def set_bar_blur(level):
     print(f"bar blur: {level}")
 
 
+# ---- cross-fade ------------------------------------------------------------------------------
+# Screenshot all screens, cover them with it, apply the theme underneath, then fade the
+# screenshot out. A sentinel file tells the overlay when to fade.
+FADE_QML = SCRIPTS / "workshop-fade.qml"
+
+
 def start_fade():
     if not FADE_QML.exists() or not shutil.which("qml6"):
         return None
