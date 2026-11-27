@@ -5,7 +5,7 @@
 // ~/.config/workshop/palette.json, e.g.
 //   { "style": "metal", "needle": "#ff5a1f", "accent": "#ffb000" }
 // Keys: face, bezel, ink, dim, needle, accent,
-// warn, danger, ok, second, glow, led. The file is re-read once a minute (one tiny `cat`), and at once whenever
+// warn, danger, ok, second, glow, led. The file is re-read every 10 minutes as a backup, and at once whenever
 // workshop-theme / workshop-palette bump the widget's workshopStamp config key.
 // panelInk follows the Plasma colour scheme so bar readouts match the rest of the bar.
 import QtQuick
@@ -88,7 +88,7 @@ Item {
     onStampChanged: reload()
 
     Timer {
-        interval: 60000
+        interval: 600000   // backup only: theme changes arrive at once through workshopStamp
         running: true
         repeat: true
         triggeredOnStart: true

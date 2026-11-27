@@ -86,14 +86,14 @@
   "widgets": {
    "normal": {
     "enabled": true,
-    "blurBehind": false,
+    "blurBehind": true,
     "backgroundColor": {
      "enabled": true,
      "sourceType": 0,
      "systemColor": "backgroundColor",
      "systemColorSet": "Window",
      "custom": "#f6f7f9",
-     "alpha": 0.94
+     "alpha": 0.517
     },
     "foregroundColor": {
      "enabled": false,

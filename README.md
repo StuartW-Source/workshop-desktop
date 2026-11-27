@@ -45,6 +45,7 @@ scripts/workshop-shortcuts.py           # cube Meta+Shift+C, wobbly toggle Meta+
 scripts/workshop-kando.py               # Kando dial theme and menu (Meta+Space)
 scripts/workshop-bar.py                 # rebuild all panels (backs up first, restarts plasmashell)
 scripts/workshop-launcher-setup.py      # launcher on Meta and Alt+F1, autostart
+scripts/workshop-patch-visualizer.sh    # visualizer: check cava's version once, not every second
 workshop-wallpaper folders              # ~/Pictures/Wallpapers/<theme> folders
 workshop-theme graphite                 # apply a theme (also places the desktop card)
 workshop-theme snapshot                 # optional: save every theme as a konsave profile
@@ -69,7 +70,7 @@ Put images in `~/Pictures/Wallpapers/<theme>/` (graphite, mist, midnight, crimso
 add). Click the wallpaper button in the bar, or use the command line:
 
 ```bash
-workshop-wallpaper set ~/Pictures/Wallpapers/garage/bike.jpg --screen all
+workshop-wallpaper set ~/Pictures/Wallpapers/crimson/Crimson-2-Wallpaper.jpg --screen all --no-palette
 ```
 
 The palette is derived from the image and pushed to the accent colour, bar, widgets and Konsole.
@@ -116,9 +117,23 @@ scripts/workshop-launcher-setup.py
 Undo with `scripts/workshop-launcher-setup.py --undo`. Details: `docs/launcher.md`.
 
 ## Performance
-Measured idle (Garage, nothing playing): plasmashell about 1.7 % of one core, KWin about 2 %
-(stock: 0.5 % and 1.2 %). Sensors update every 1–2 s; needles only move when a reading changes
-by more than 1 % of the scale. See `docs/phase6-polish.md`.
+Measured 27 Nov 2026 on Graphite, idle, nothing playing (Ryzen 7 9800X3D, RX 9070, two 1440p
+144 Hz screens):
+
+| | Workshop | Stock desktop |
+|---|---|---|
+| plasmashell CPU (one core) | 0.9 % | 0.5 % |
+| KWin CPU (one core) | 1.8 % (incl. blur and rounded corners) | 1.2 % |
+| plasmashell memory | 510 MiB | 450 MiB |
+| Workshop launcher (resident) | 185 MiB, no measurable CPU | — |
+| Theme switch, with cross-fade | about 2.2 s | — |
+| Bar blur change | 0.1 s | — |
+
+How it stays light: sensors update every 1–2 s and needles/rings only move when a reading
+changes by 1 % or more; desktop dots, quick panel and wallpaper picker spawn nothing while idle;
+widgets get theme changes pushed to them (a config stamp) instead of polling; the visualizer
+sleeps when there's no audio (`scripts/workshop-patch-visualizer.sh` stops it checking the cava
+version every second; re-run after the package updates). Details: `docs/audit-2026-11-27.md`.
 
 ## Restore the stock desktop
 The original desktop is saved as the konsave profile `stock`. An exported copy is in
