@@ -8,7 +8,9 @@ Built in phases; see `docs/` for the notes from each phase.
 | ![Graphite](docs/screenshots/graphite-widgets.jpg) | ![Mist](docs/screenshots/mist-widgets.jpg) | ![Blueprint](docs/screenshots/blueprint-widgets.jpg) |
 
 Full desktops (both screens): [Graphite](docs/screenshots/graphite.jpg),
-[Mist](docs/screenshots/mist.jpg), [Blueprint](docs/screenshots/blueprint.jpg).
+[Mist](docs/screenshots/mist.jpg), [Midnight](docs/screenshots/midnight.jpg),
+[Crimson](docs/screenshots/crimson.jpg), [Forest](docs/screenshots/forest.jpg),
+[Blueprint](docs/screenshots/blueprint.jpg).
 
 ## Layout
 - `plasmoids/` — custom widgets (Plasma 6 QML)
@@ -71,6 +73,9 @@ Three presets, each defined in one file under `presets/themes/`:
 |---|---|---|
 | `graphite` | near-black monochrome; pill bar, 14 px rounded windows, flat thin gauges | Tela-circle-grey-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
 | `mist` | pale-grey monochrome, same shapes as Graphite | Tela-circle-grey-light, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
+| `midnight` | dark navy, periwinkle accent, same shapes as Graphite | Tela-circle-blue-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
+| `crimson` | deep wine, rose-red accent, same shapes as Graphite | Tela-circle-red-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
+| `forest` | deep green, jade accent, same shapes as Graphite | Tela-circle-green-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
 | `blueprint` | deep blue, white line art; outlined widgets | Breeze Dark, Bibata-Modern-Ice, IBM Plex Mono |
 
 Garage and Neon Tokyo were retired (their definitions are kept in `presets/themes/retired/`).

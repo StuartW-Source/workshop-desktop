@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Switch the whole desktop between the Workshop themes.
 
-    workshop-theme graphite|mist|blueprint [--no-fade] [--no-wallpaper]
+    workshop-theme graphite|mist|midnight|crimson|forest|blueprint [--no-fade] [--no-wallpaper]
     workshop-theme stock            # restore the `stock` konsave snapshot (original desktop)
     workshop-theme current | list
     workshop-theme build            # only (re)generate theme files, apply nothing

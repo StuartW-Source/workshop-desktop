@@ -30,3 +30,17 @@ that matches the launcher. Blueprint is unchanged. The old definitions are in
 ## Wallpapers
 `~/Pictures/Wallpapers/graphite` and `.../mist` are created empty; until they have images a
 switch keeps the current wallpaper.
+
+## Midnight, Crimson, Forest
+Dark colour variants in the same style, generated from Graphite with their own window, pill,
+face and accent colours, Tela-circle icons in the matching colour, and a contrasting second
+needle:
+
+| | Midnight | Crimson | Forest |
+|---|---|---|---|
+| Window / view | #0f1522 / #0b111c | #1a1113 / #140d0f | #101814 / #0b120e |
+| Accent | #7aa2f7 periwinkle | #e0566b rose red | #5fbf8a jade |
+| Second needle | #f5a97f peach | #ff8a9a rose | #7ee0a8 mint |
+| Icons | Tela-circle-blue-dark | Tela-circle-red-dark | Tela-circle-green-dark |
+
+The old `workshop-garage` and `workshop-neon` konsave profiles were removed.
