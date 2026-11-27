@@ -13,7 +13,7 @@ Full desktops (both screens): [Graphite](docs/screenshots/graphite.jpg),
 
 ## Layout
 - `plasmoids/` — custom widgets (Plasma 6 QML)
-- `presets/` — theme presets (Garage, Neon Tokyo, Blueprint)
+- `presets/` — theme presets (Graphite, Mist, Midnight, Crimson, Forest)
 - `scripts/` — helper and CLI scripts
 - `wallpapers/` — wallpaper config
 - `docs/` — notes from each phase
@@ -64,7 +64,7 @@ Volume and network live in the tray so all status icons are the same size.
 Edit the look in `scripts/workshop-colorizer-presets.py`, then re-run it.
 
 ## Wallpapers and palette
-Put images in `~/Pictures/Wallpapers/<theme>/` (garage, neon-tokyo, blueprint, or any folder you
+Put images in `~/Pictures/Wallpapers/<theme>/` (graphite, mist, midnight, crimson, forest, or any folder you
 add). Click the wallpaper button in the bar, or use the command line:
 
 ```bash
