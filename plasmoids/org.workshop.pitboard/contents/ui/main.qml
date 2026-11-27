@@ -232,9 +232,9 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 22.5
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 26
         Layout.minimumWidth: Kirigami.Units.gridUnit * 20
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 18
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 24
 
         // ---- main page ----
         ColumnLayout {
@@ -277,17 +277,17 @@ PlasmoidItem {
             }
 
             // bar blur: 0 = solid pills, up to 15 = strong blur behind see-through pills
+            Heading { text: i18n("Bar"); Layout.topMargin: Kirigami.Units.smallSpacing }
             Rectangle {
                 Layout.fillWidth: true
-                Layout.topMargin: Kirigami.Units.smallSpacing
-                Layout.preferredHeight: blurRow.implicitHeight + Kirigami.Units.largeSpacing * 2
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 3.2
                 radius: 14
                 color: root.tileBg
                 RowLayout {
                     id: blurRow
                     anchors.fill: parent
-                    anchors.leftMargin: Kirigami.Units.largeSpacing
-                    anchors.rightMargin: Kirigami.Units.largeSpacing
+                    anchors.leftMargin: Kirigami.Units.largeSpacing * 1.5
+                    anchors.rightMargin: Kirigami.Units.largeSpacing * 1.5
                     spacing: Kirigami.Units.largeSpacing
                     Kirigami.Icon {
                         source: "blurfx"

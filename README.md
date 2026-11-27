@@ -27,10 +27,11 @@ sudo pacman -S --needed python-pyqt6 python-dbus python-pillow ttf-ibm-plex ttf-
 ```
 
 ```bash
-paru -S --needed plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasma6-applets-window-title plasma6-applets-plasmusic-toolbar kwin-effects-better-blur-dx klassy kando-bin konsave tela-circle-icon-theme-git bibata-cursor-theme-bin
+paru -S --needed plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasma6-applets-window-title plasma6-applets-plasmusic-toolbar kwin-effects-better-blur-dx kwin-effect-rounded-corners-git klassy kando-bin konsave tela-circle-icon-theme-git bibata-cursor-theme-bin
 ```
 
-`kwin-effects-better-blur-dx` needs rebuilding after Plasma updates.
+`kwin-effects-better-blur-dx` and `kwin-effect-rounded-corners-git` need rebuilding after Plasma
+updates (KWin only loads effects built for its exact version; `paru -S` them again).
 
 Then, in this order (each step is safe to re-run):
 
@@ -39,7 +40,7 @@ scripts/install-cli.sh                  # workshop-theme, -wallpaper, -palette, 
 scripts/workshop-plasmoids.sh           # build and install the Workshop widgets
 scripts/workshop-colorizer-presets.py   # base Panel Colorizer preset and island overrides
 scripts/workshop-desktops.sh            # four virtual desktops, 1-4
-scripts/workshop-kwin.sh                # Better Blur DX, cube, wobbly windows
+scripts/workshop-kwin.sh                # Better Blur DX, cube, wobbly windows, rounded corners
 scripts/workshop-shortcuts.py           # cube Meta+Shift+C, wobbly toggle Meta+Shift+W
 scripts/workshop-kando.py               # Kando dial theme and menu (Meta+Space)
 scripts/workshop-bar.py                 # rebuild all panels (backs up first, restarts plasmashell)
