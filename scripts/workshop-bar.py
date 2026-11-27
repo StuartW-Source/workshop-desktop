@@ -311,8 +311,29 @@ def backup():
     return d
 
 
+# The tray remembers one popup size (popupWidth/Height on the tray applet, written when
+# plasmashell exits). Make sure it's big enough for the quick panel (bar blur slider included);
+# a bigger size you set by resizing is kept.
+TRAY_POPUP_MIN = (480, 590)
+
+
 def restart_shell():
-    subprocess.run(["systemctl", "--user", "restart", "plasma-plasmashell"], check=True)
+    subprocess.run(["systemctl", "--user", "stop", "plasma-plasmashell"], check=True)
+    c = configparser.RawConfigParser(strict=False, interpolation=None)
+    c.optionxform = str
+    c.read(APPLETSRC)
+    for sec in c.sections():
+        if c.get(sec, "plugin", fallback="") != "org.kde.plasma.systemtray":
+            continue
+        groups = [g for g in sec.split("][")]
+        for key, want in zip(("popupWidth", "popupHeight"), TRAY_POPUP_MIN):
+            have = c.getint(sec, key, fallback=0)
+            if have < want:
+                args = ["kwriteconfig6", "--file", str(APPLETSRC)]
+                for g in groups:
+                    args += ["--group", g]
+                subprocess.run(args + ["--key", key, str(want)], check=True)
+    subprocess.run(["systemctl", "--user", "start", "plasma-plasmashell"], check=True)
 
 
 def tray_fix_script():

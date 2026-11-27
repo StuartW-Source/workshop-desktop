@@ -163,12 +163,14 @@ def bar_blur():
 def colorizer_widget(t):
     i = t["islands"]
     blur = bar_blur()
-    # With bar blur on, the pills blur what's behind them (Colorizer then masks the blur to the
-    # islands, which is what pills want) and get more see-through as the blur goes up.
+    # Better Blur DX blurs the whole plasmashell window unless Colorizer hands KWin a mask.
+    # Blur 0: the islands ask for blur, which shrinks the mask to the (solid) islands, so the
+    # gaps between them stay clear. Blur > 0: islands don't, the panel does (build_colorizer),
+    # so the whole strip is blurred, gaps included, and the pills turn see-through over it.
     alpha = i["bgAlpha"] * (1 - 0.45 * blur / 15) if blur else i["bgAlpha"]
     return {
         "enabled": True,
-        "blurBehind": blur > 0,
+        "blurBehind": blur == 0,
         "backgroundColor": cz.color(custom=i["bg"], alpha=round(alpha, 3)),
         "foregroundColor": cz.color("textColor", "Window", enabled=False),
         "radius": cz.corners(i["radius"]),
@@ -187,9 +189,11 @@ def build_colorizer(t):
     i = t["islands"]
     preset = {
         "panel": {"normal": {
-            # pill themes: no frosted band, just the islands on the wallpaper
-            "enabled": True, "blurBehind": i.get("panelBlur", True),
-            "backgroundColor": cz.color(custom=t["colors"]["window"], alpha=i["panelAlpha"]),
+            # pill themes: no frosted band unless bar blur is on, then the whole strip (gaps
+            # included) is blurred with a faint tint so the band reads as glass
+            "enabled": True, "blurBehind": i.get("panelBlur", True) or bar_blur() > 0,
+            "backgroundColor": cz.color(custom=t["colors"]["window"],
+                                        alpha=max(i["panelAlpha"], round(0.10 * bar_blur() / 15, 3))),
             "foregroundColor": cz.color("textColor", "Window", enabled=False),
             "radius": cz.corners(0), "border": cz.border(0, cz.color("highlightColor", "View")),
             "shadow": cz.shadow(0, 0),
@@ -374,6 +378,15 @@ def apply_desktop(t):
 
 def apply_colorizer(preset_dir, overrides):
     WORKSHOP.mkdir(parents=True, exist_ok=True)
+    # Colorizer ignores a request for the preset path it last loaded (it remembers it in memory),
+    # so a changed preset in the same folder never shows. Alternate with a copy (" ~") whenever
+    # the path would be the same as last time.
+    cur_file = WORKSHOP / "islands-preset"
+    current = cur_file.read_text().strip() if cur_file.exists() else ""
+    if str(preset_dir) == current:
+        alt = Path(str(preset_dir) + " ~")
+        shutil.copytree(preset_dir, alt, dirs_exist_ok=True)
+        preset_dir = alt
     (WORKSHOP / "island-overrides.json").write_text(json.dumps(overrides) + "\n")
     (WORKSHOP / "islands-preset").write_text(str(preset_dir) + "\n")
     # swap the override contents (associations stay) and the autoload preset, live
@@ -386,7 +399,6 @@ def apply_colorizer(preset_dir, overrides):
        " if (!cur.associations) cur.associations = [];"
        " w.writeConfig('configurationOverrides', JSON.stringify(cur));"
        f" w.writeConfig('presetAutoloading', {json.dumps(auto)});"
-       " w.writeConfig('lastPreset', '');"  # Colorizer skips reloading a preset it thinks is current
        " }); });")
     services = [s for s in sh("qdbus6").stdout.split() if s.startswith("luisbocanegra.panel.colorizer.")]
     for s in services:
