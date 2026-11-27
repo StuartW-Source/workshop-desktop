@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "System Information",
+        "Description": "CPU load as an analogue rev counter with a red line above 85%.",
+        "Icon": "speedometer",
+        "Id": "org.workshop.tachometer",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Tachometer",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

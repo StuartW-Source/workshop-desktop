@@ -61,7 +61,9 @@ BAR_LAYOUT = [
     "luisbocanegra.audio.visualizer",
     "<>",
     # right (warning lights go here in Phase 3)
-    "org.kde.plasma.systemmonitor*",  # all of the screen's existing readouts
+    "org.workshop.tachometer",       # mini dials (Phase 3); click for the full gauge
+    "org.workshop.coolant",
+    "org.workshop.fuel",
     "|",
     "org.kde.plasma.systemtray",       # status island: tray incl. volume and network
 ]

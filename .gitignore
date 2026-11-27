@@ -1,3 +1,4 @@
 backups/
 *.knsv
 __pycache__/
+plasmoids/*/contents/ui/shared/

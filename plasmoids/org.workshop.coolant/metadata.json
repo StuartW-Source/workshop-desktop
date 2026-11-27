@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "System Information",
+        "Description": "CPU and GPU temperature dial with a warning light.",
+        "Icon": "temperature-normal",
+        "Id": "org.workshop.coolant",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Coolant Gauge",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}
