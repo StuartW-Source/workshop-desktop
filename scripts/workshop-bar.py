@@ -87,11 +87,13 @@ WIDGET_OVERRIDES = {
     "org.kde.windowtitle": {("Appearance",): {"lengthKind": "2", "fixedLength": "360", "elidePos": "3"}},
     "plasmusic-toolbar": {("General",): {"useSongTextFixedWidth": "true", "songTextFixedWidth": "220",
                                          "showWhenNoMedia": "false"}},
-    # Hidden after 5 s of silence (cava sleeps too); bars grow from the middle, so they sit
-    # centred in the island instead of along its bottom edge.
+    # Bars (style 0; the default is a wave line), growing from the middle so they sit centred
+    # in the island. Hidden after 2 s of silence; lighter noise reduction so the bars fall to
+    # zero (and the idle timer starts) sooner after a player stops.
     "luisbocanegra.audio.visualizer": {("General",): {
-        "hideWhenIdle": "true", "idleTimer": "5", "centeredBars": "true", "roundedBars": "true",
-        "fillPanel": "false", "length": "140", "barWidth": "3", "barGap": "3", "barCount": "24"}},
+        "visualizerStyle": "0", "hideWhenIdle": "true", "idleTimer": "2", "noiseReduction": "55",
+        "centeredBars": "true", "roundedBars": "true", "fillPanel": "false", "length": "140",
+        "barWidth": "3", "barGap": "3", "barCount": "24"}},
 }
 
 # Widgets that hide themselves (no media / silence). An island containing one gives every
