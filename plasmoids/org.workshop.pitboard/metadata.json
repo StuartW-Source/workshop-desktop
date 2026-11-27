@@ -1,0 +1,16 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "System Information",
+        "Description": "Pit board: core system information and the mouse battery, in the system tray.",
+        "Icon": "input-mouse",
+        "Id": "org.workshop.pitboard",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Pit Board",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": "true",
+    "X-Plasma-NotificationAreaCategory": "Hardware"
+}

@@ -4,7 +4,8 @@
 # gitignored), then installs with kpackagetool6 (-i the first time, -u after).
 # Usage: workshop-plasmoids.sh [id ...]     (default: all org.workshop.* widgets)
 set -euo pipefail
-cd "$(dirname "$0")/../plasmoids"
+scripts="$(cd "$(dirname "$0")" && pwd)"
+cd "$scripts/../plasmoids"
 ids=("$@")
 [[ ${#ids[@]} -eq 0 ]] && ids=(org.workshop.*)
 tray_updated=0
@@ -28,5 +29,5 @@ done
 # Updating a tray applet while plasmashell runs makes Plasma drop it from the tray's config:
 # put it back (and restart plasmashell).
 if [[ $tray_updated -eq 1 ]] && pgrep -x plasmashell >/dev/null; then
-  python3 "$(dirname "$0")/../scripts/workshop-bar.py" --tray-fix
+  python3 "$scripts/workshop-bar.py" --tray-fix
 fi

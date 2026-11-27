@@ -39,9 +39,9 @@ ISLANDS_PRESET = THEME_PRESET.read_text().strip() if THEME_PRESET.exists() else 
 # Always enabled in the tray. Kept in the tray (not standalone) so their icons match the
 # tray's size: standalone icon applets grow to the full bar height.
 TRAY_ALWAYS = ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement",
-               "org.workshop.themeswitcher", "org.workshop.wallpapers"]
+               "org.workshop.themeswitcher", "org.workshop.wallpapers", "org.workshop.pitboard"]
 # Shown on the bar, in this order of preference; everything else goes in the ⌄ overflow.
-TRAY_SHOWN = ["org.workshop.themeswitcher", "org.workshop.wallpapers",
+TRAY_SHOWN = ["org.workshop.pitboard", "org.workshop.themeswitcher", "org.workshop.wallpapers",
               "org.kde.plasma.volume", "org.kde.plasma.networkmanagement"]
 # Known items forced into the overflow (apps' own tray icons show unless listed here).
 TRAY_HIDDEN = ["Claude_status_icon_1", "MouseForge", "MicForge", "Nextcloud", "Cachy-Update",
