@@ -188,6 +188,7 @@ Item {
     Text {
         visible: !dial.compact && dial.title !== ""
         text: dial.title
+        textFormat: Text.StyledText   // a title can carry a colour legend for dual needles
         color: dial.pal.dim
         font.pixelSize: Math.max(7, dial.r * 0.085)
         font.letterSpacing: dial.r * 0.02
@@ -200,6 +201,7 @@ Item {
     Text {
         visible: !dial.compact && dial.readout !== ""
         text: dial.readout
+        textFormat: Text.StyledText   // lets a readout colour each value like its needle
         color: dial.pal.ink
         font.pixelSize: Math.max(9, dial.r * 0.15)
         font.bold: true
@@ -252,7 +254,7 @@ Item {
             SpringAnimation { spring: 2.5; damping: 0.32; epsilon: 0.25 }
         }
         Rectangle {
-            width: dial.compact ? Math.max(2, dial.r * 0.09) : Math.max(1, dial.r * 0.025)
+            width: dial.compact ? Math.max(2, dial.r * 0.09) : Math.max(2, dial.r * 0.035)
             height: dial.fr * (dial.compact ? 0.78 : 0.82)
             radius: width / 2
             x: dial.cx - width / 2

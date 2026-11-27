@@ -6,9 +6,13 @@ monospace font, the selected row highlighted.
 ## How it works
 - `scripts/workshop-launcher.py` stays resident (PyQt6; started at login from
   `~/.config/autostart`). It owns the D-Bus service `org.workshop.Launcher` (`/Launcher`,
-  `toggle`, `reindex`). KWin calls `toggle` when Meta is pressed and released on its own:
-  `kwinrc [ModifierOnlyShortcuts] Meta=org.workshop.Launcher,/Launcher,org.workshop.Launcher,toggle`.
-  Staying resident makes it open instantly.
+  `toggle`, `reindex`). Staying resident makes it open instantly.
+- Meta: in Plasma 6, Meta on its own is an ordinary kglobalaccel shortcut owned by plasmashell's
+  "Activate Application Launcher" (KWin's `[ModifierOnlyShortcuts]` is not used for it). Setup
+  sets that action to Alt+F1 only and gives Meta (`0x01000022`) to a command shortcut,
+  `workshop-launcher-toggle.desktop`, which calls `toggle` over D-Bus (or starts the launcher).
+- Look: soft and minimal: a rounded card (radius 24) with a faint hairline and a soft shadow, a
+  pill search field, rounded selection rows tinted with the theme accent.
 - The window (`scripts/workshop-launcher.qml`) is a wlr-layer-shell overlay (LayerShellQt), full
   screen and transparent, with the card centred. It sits above panels, takes the keyboard while
   open, opens on the screen you're working on, and closes on a click outside the card.
@@ -25,8 +29,9 @@ monospace font, the selected row highlighted.
   from `palette.json`, so the card matches each theme. The font is the theme's monospace font.
 
 ## Setup / undo
-`scripts/workshop-launcher-setup.sh` links the CLI, adds the app entry and autostart, and binds
+`scripts/workshop-launcher-setup.py` links the CLI, adds the app entry and autostart, and binds
 Meta. `--undo` puts Meta back on Plasma's launcher and removes the autostart.
 
 ## Not yet tested
-Typing into the open launcher and launching an app (needs a real key press).
+Typing into the open launcher and launching an app (needs a real key press). Meta was tested
+through kglobalaccel's invokeShortcut.

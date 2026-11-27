@@ -93,10 +93,10 @@ type to filter, Up/Down/Tab to move, Enter to launch, Esc or click outside to cl
 match, Enter hands the text to KRunner. Kickoff stays on Alt+F1.
 
 ```bash
-scripts/workshop-launcher-setup.sh
+scripts/workshop-launcher-setup.py
 ```
 
-Undo with `scripts/workshop-launcher-setup.sh --undo`. Details: `docs/launcher.md`.
+Undo with `scripts/workshop-launcher-setup.py --undo`. Details: `docs/launcher.md`.
 
 ## Performance
 Measured idle (Garage, nothing playing): plasmashell about 1.7 % of one core, KWin about 2 %

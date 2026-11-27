@@ -41,11 +41,11 @@ PlasmoidItem {
     compactRepresentation: CompactGauge {
         pal: workshopPalette
         plasmoidItem: root
-        text: Math.round(root.cpuT) + "°"
-        widestText: "100°"
+        text: fmt(root.cpuT, "°")
+        widestText: "88°"
         textColor: workshopPalette.needle   // CPU = main needle
-        text2: Math.round(root.gpuT) + "°"  // GPU = second needle, in its colour
-        widestText2: "100°"
+        text2: fmt(root.gpuT, "°")  // GPU = second needle, in its colour
+        widestText2: "88°"
         dial.from: 30
         dial.to: 110
         dial.startAngle: -90
@@ -79,7 +79,9 @@ PlasmoidItem {
             zone2From: 80
             zone2To: root.cpuWarn
             title: "COOLANT"
-            readout: "CPU " + Math.round(root.cpuT) + "°  GPU " + Math.round(root.gpuT) + "°"
+            // values coloured like their needles: CPU = main needle, GPU = second needle
+            readout: "<font color='" + workshopPalette.needle + "'>CPU " + Math.round(root.cpuT) + "°</font>  "
+                     + "<font color='" + workshopPalette.second + "'>GPU " + Math.round(root.gpuT) + "°</font>"
             lightText: "TEMP"
             lightOn: root.hot
         }

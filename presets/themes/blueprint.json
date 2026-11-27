@@ -17,7 +17,7 @@
   "islands": { "bg": "#0b2a5b", "bgAlpha": 0.4, "border": "#cfe0ff", "borderAlpha": 0.85, "radius": 2,
                "shadow": "#000000", "shadowAlpha": 0.0, "shadowSize": 0, "panelAlpha": 0.15 },
   "widgets": { "style": "outline", "face": "#0a2350", "ink": "#e8f1ff", "dim": "#9fb8e0", "bezel": "#cfe0ff",
-               "accent": "#7fd4ff", "needle": "#ffffff", "led": "#7fd4ff", "glow": "#7fd4ff", "second": "#7fd4ff",
+               "accent": "#7fd4ff", "needle": "#ffffff", "led": "#7fd4ff", "glow": "#7fd4ff", "second": "#ff9f43",
                "warn": "#ffd166", "danger": "#ff6b6b", "ok": "#7be3a7" },
   "kando": { "background-color": "#0a2350", "ring-color": "#cfe0ff", "tick-color": "rgba(232,241,255,0.6)",
              "accent-color": "#7fd4ff", "icon-color": "#e8f1ff", "text-color": "#e8f1ff" },

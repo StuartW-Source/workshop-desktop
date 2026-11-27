@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Set up the Workshop launcher and put it on the Meta key.
+
+    workshop-launcher-setup.py          install
+    workshop-launcher-setup.py --undo   Meta back to Plasma's launcher, autostart removed
+
+In Plasma 6 the Meta key on its own is an ordinary global shortcut (kglobalaccel), owned by
+plasmashell's "Activate Application Launcher" (Meta, Alt+F1). This moves Meta to a command
+shortcut that toggles the Workshop launcher over D-Bus; Alt+F1 stays on Kickoff.
+"""
+import subprocess
+import sys
+from pathlib import Path
+
+import dbus
+
+HOME = Path.home()
+HERE = Path(__file__).resolve().parent
+APPS = HOME / ".local" / "share" / "applications"
+AUTOSTART = HOME / ".config" / "autostart"
+BIN = HOME / ".local" / "bin" / "workshop-launcher"
+
+KEY_META = 0x01000022            # Meta pressed and released on its own
+KEY_ALT_F1 = 0x08000000 | 0x01000030
+
+PLASMA_LAUNCHER = ["plasmashell", "activate application launcher", "Plasma", "Activate Application Launcher"]
+TOGGLE_FILE = "workshop-launcher-toggle.desktop"
+TOGGLE_ID = [TOGGLE_FILE, "_launch", "Workshop Launcher", "Workshop Launcher"]
+# fast path through D-Bus; starts the launcher if it isn't running
+TOGGLE_CMD = (f"sh -c 'qdbus6 org.workshop.Launcher /Launcher org.workshop.Launcher.toggle "
+              f"|| {BIN} toggle'")
+
+
+def kga():
+    return dbus.Interface(dbus.SessionBus().get_object("org.kde.kglobalaccel", "/kglobalaccel"),
+                          "org.kde.KGlobalAccel")
+
+
+def keys(*ks):
+    return dbus.Array([dbus.Struct([dbus.Array([dbus.Int32(k), 0, 0, 0], signature="i")]) for k in ks],
+                      signature="(ai)")
+
+
+def entry(name, exec_, extra=""):
+    return ("[Desktop Entry]\nType=Application\n"
+            f"Name={name}\nExec={exec_}\nIcon=search\nNoDisplay=true\nX-KDE-StartupNotify=false\n{extra}")
+
+
+def install():
+    BIN.parent.mkdir(parents=True, exist_ok=True)
+    if BIN.is_symlink() or BIN.exists():
+        BIN.unlink()
+    BIN.symlink_to(HERE / "workshop-launcher.py")
+    APPS.mkdir(parents=True, exist_ok=True)
+    AUTOSTART.mkdir(parents=True, exist_ok=True)
+    (APPS / "workshop-launcher.desktop").write_text(entry("Workshop Launcher", BIN))
+    (AUTOSTART / "workshop-launcher.desktop").write_text(entry("Workshop Launcher", BIN))
+    (APPS / TOGGLE_FILE).write_text(entry("Workshop Launcher", TOGGLE_CMD,
+                                          "X-KDE-GlobalAccel-CommandShortcut=true\n"))
+    # the old KWin modifier-only route (not used by Plasma 6 for Meta): clear it
+    subprocess.run(["kwriteconfig6", "--file", "kwinrc", "--group", "ModifierOnlyShortcuts",
+                    "--key", "Meta", "--delete"])
+    acc = kga()
+    acc.setForeignShortcutKeys(PLASMA_LAUNCHER, keys(KEY_ALT_F1))
+    acc.doRegister(TOGGLE_ID)
+    acc.setShortcutKeys(TOGGLE_ID, keys(KEY_META), dbus.UInt32(0x2))
+    got = [hex(int(s[0][0])) for s in acc.shortcutKeys(TOGGLE_ID)]
+    print("Meta opens the Workshop launcher", got, "(Alt+F1 still opens Kickoff)")
+
+
+def undo():
+    acc = kga()
+    acc.setForeignShortcutKeys(PLASMA_LAUNCHER, keys(KEY_META, KEY_ALT_F1))
+    try:
+        acc.setShortcutKeys(TOGGLE_ID, keys(), dbus.UInt32(0x2))
+        acc.unregister(TOGGLE_ID[0], TOGGLE_ID[1])
+    except dbus.DBusException:
+        pass
+    for f in (AUTOSTART / "workshop-launcher.desktop", APPS / TOGGLE_FILE):
+        f.unlink(missing_ok=True)
+    print("Meta opens Plasma's launcher again; the Workshop launcher no longer autostarts")
+
+
+if __name__ == "__main__":
+    undo() if "--undo" in sys.argv else install()

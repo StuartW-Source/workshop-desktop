@@ -44,8 +44,7 @@ PlasmoidItem {
     compactRepresentation: CompactGauge {
         pal: workshopPalette
         plasmoidItem: root
-        text: Math.round(root.usedPct) + "%"
-        widestText: "100%"
+        text: fmt(root.usedPct, "%")
         dial.startAngle: -60
         dial.sweep: 120
         dial.majorCount: 2

@@ -5,7 +5,7 @@
 import QtQuick
 import QtQuick.Window
 import QtQuick.Layouts
-import QtQuick.Controls as QQC
+import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
 
@@ -19,15 +19,16 @@ Window {
     readonly property color base: c.bg
     readonly property color ink: c.fg
     readonly property color accent: c.accent
-    readonly property color cardBg: Qt.darker(base, 1.55)
-    readonly property color fieldBg: Qt.darker(base, 1.25)
+    // soft, rounded, minimal: no hard frame, a faint hairline and a soft shadow
+    readonly property color cardBg: Qt.rgba(Qt.darker(base, 1.45).r, Qt.darker(base, 1.45).g, Qt.darker(base, 1.45).b, 0.94)
+    readonly property color fieldBg: Qt.rgba(ink.r, ink.g, ink.b, 0.06)
     readonly property color dim: Qt.rgba(ink.r, ink.g, ink.b, 0.55)
-    readonly property color edge: Qt.rgba(ink.r, ink.g, ink.b, 0.75)
-    readonly property color pick: Qt.tint(cardBg, Qt.rgba(accent.r, accent.g, accent.b, 0.45))
+    readonly property color edge: Qt.rgba(ink.r, ink.g, ink.b, 0.10)
+    readonly property color pick: Qt.rgba(accent.r, accent.g, accent.b, 0.22)
 
     property var results: []
     property int current: 0
-    readonly property int rowH: 60
+    readonly property int rowH: 54
 
     color: "transparent"
     visible: false
@@ -84,16 +85,30 @@ Window {
         onClicked: win.close()
     }
 
+    // soft shadow under the card
+    MultiEffect {
+        source: card
+        anchors.fill: card
+        scale: card.scale
+        opacity: card.opacity
+        shadowEnabled: true
+        shadowColor: "#000000"
+        shadowOpacity: 0.45
+        shadowBlur: 1.0
+        shadowVerticalOffset: 10
+        blurMax: 48
+    }
+
     Rectangle {
         id: card
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -parent.height * 0.04
-        width: Math.min(parent.width - 64, 940)
-        height: col.implicitHeight + 40
-        radius: 14
+        width: Math.min(parent.width - 64, 860)
+        height: col.implicitHeight + 26
+        radius: 24
         color: win.cardBg
         border.color: win.edge
-        border.width: 2
+        border.width: 1
         Behavior on height { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
         ParallelAnimation {
@@ -109,17 +124,15 @@ Window {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: parent.top
-            anchors.margins: 20
+            anchors.margins: 16
             spacing: 0
 
             // ---- search field ----
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 66
-                radius: 10
+                Layout.preferredHeight: 58
+                radius: height / 2   // pill
                 color: win.fieldBg
-                border.color: Qt.rgba(win.ink.r, win.ink.g, win.ink.b, 0.16)
-                border.width: 1
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 18
@@ -170,7 +183,7 @@ Window {
                 }
             }
 
-            Item { Layout.preferredHeight: 26 }
+            Item { Layout.preferredHeight: 16 }
 
             // ---- results ----
             Repeater {
@@ -185,7 +198,7 @@ Window {
                     Layout.bottomMargin: 6
                     Layout.leftMargin: 14
                     Layout.rightMargin: 14
-                    radius: 8
+                    radius: 14
                     color: sel ? win.pick : "transparent"
                     Behavior on color { ColorAnimation { duration: 90 } }
                     RowLayout {
@@ -205,8 +218,8 @@ Window {
                             text: row.modelData.name
                             color: win.ink
                             font.family: win.c.font
-                            font.pixelSize: 21
-                            font.letterSpacing: 0.5
+                            font.pixelSize: 19
+                            font.letterSpacing: 0.3
                             elide: Text.ElideRight
                         }
                         Text { // generic name, on the selected row only

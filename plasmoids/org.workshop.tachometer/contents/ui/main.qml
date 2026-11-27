@@ -32,8 +32,7 @@ PlasmoidItem {
     compactRepresentation: CompactGauge {
         pal: workshopPalette
         plasmoidItem: root
-        text: Math.round(root.load) + "%"
-        widestText: "100%"
+        text: fmt(root.load, "%")
         dial.value: root.load
         dial.zoneFrom: root.redLine
         dial.lightOn: root.load >= root.redLine

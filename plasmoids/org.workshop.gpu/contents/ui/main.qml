@@ -38,8 +38,7 @@ PlasmoidItem {
     compactRepresentation: CompactGauge {
         pal: workshopPalette
         plasmoidItem: root
-        text: Math.round(root.load) + "%"
-        widestText: "100%"
+        text: fmt(root.load, "%")
         dial.value: root.load
         dial.secondValue: root.vram
         dial.zoneFrom: root.boostLine
@@ -64,8 +63,10 @@ PlasmoidItem {
             zoneFrom: root.boostLine
             zone2From: 80
             zone2To: root.boostLine
-            title: "GPU · VRAM"
-            readout: "GPU " + Math.round(root.load) + " %"   // VRAM: second needle and tooltip
+            title: "<font color='" + workshopPalette.needle + "'>GPU</font> · <font color='" + workshopPalette.second + "'>VRAM</font>"
+            // coloured like the needles: load = main needle, VRAM = second needle
+            readout: "<font color='" + workshopPalette.needle + "'>" + Math.round(root.load) + "%</font>  "
+                     + "<font color='" + workshopPalette.second + "'>" + Math.round(root.vram) + "%</font>"
             lightText: "BOOST"
             lightOn: root.load >= root.boostLine
         }

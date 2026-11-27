@@ -158,7 +158,7 @@ def colorizer_widget(t):
         "foregroundColor": cz.color("textColor", "Window", enabled=False),
         "radius": cz.corners(i["radius"]),
         "margin": cz.sides(top=4, bottom=4),
-        "spacing": 6,
+        "spacing": 3,
         "border": cz.border(1, cz.color(custom=i["border"], alpha=i["borderAlpha"])),
         "shadow": {
             "background": {"enabled": i["shadowAlpha"] > 0, "color": cz.color(custom=i["shadow"], alpha=i["shadowAlpha"]),

@@ -11,11 +11,17 @@ Item {
     required property var plasmoidItem     // the PlasmoidItem, for expanded
     property alias dial: d
     property string text: ""
-    property string widestText: "100%"     // sizes the readout so it never changes width
+    // Readouts are sized for two digits and a unit ("88%"); three-digit values drop the unit
+    // ("100"), so they fit the same width. Use fmt() to build the text.
+    property string widestText: "88%"      // sizes the readout so it never changes width
     property color textColor: pal.panelInk
     // optional second readout (e.g. GPU temp), drawn in the second needle's colour
     property string text2: ""
     property string widestText2: widestText
+    function fmt(v, unit) {
+        const n = Math.round(v || 0);
+        return n >= 100 ? String(n) : n + unit;
+    }
 
     Layout.minimumWidth: row.implicitWidth
     Layout.preferredWidth: row.implicitWidth

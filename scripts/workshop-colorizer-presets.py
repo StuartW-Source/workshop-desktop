@@ -70,7 +70,7 @@ def islands_widget():
         "foregroundColor": color("textColor", "Window", enabled=False),
         "radius": corners(12),
         "margin": sides(top=4, bottom=4),
-        "spacing": 6,
+        "spacing": 3,
         "border": border(1, color("highlightColor", "View", 0.35)),
         "shadow": shadow(0.45, 8, 1),
     }
@@ -151,7 +151,7 @@ def solid():
             "radius": corners(8),
             "margin": sides(top=5, bottom=5),
             "padding": sides(left=4, right=4),
-            "spacing": 6,
+            "spacing": 3,
             "border": border(0, color("highlightColor", "View")),
             "shadow": shadow(0, 0),
         }},

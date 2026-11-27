@@ -118,9 +118,9 @@ def notify_widgets():
 def push_widgets(p, dry):
     f = WORKSHOP / "palette.json"
     data = json.loads(f.read_text()) if f.exists() else {}
-    data.update({"accent": p["accent"], "needle": p["accent"], "led": p["accent"],
-                 "glow": p["accent"], "second": hex_(mix((200, 206, 214), hex_to_rgb(p["accent2"]), 0.35))})
-    print("widgets:", f, {k: data[k] for k in ("accent", "needle", "second")})
+    # the second needle keeps the theme's contrasting colour, so dual needles stay distinct
+    data.update({"accent": p["accent"], "needle": p["accent"], "led": p["accent"], "glow": p["accent"]})
+    print("widgets:", f, {k: data.get(k) for k in ("accent", "needle", "second")})
     if not dry:
         f.write_text(json.dumps(data, indent=2) + "\n")
         notify_widgets()
