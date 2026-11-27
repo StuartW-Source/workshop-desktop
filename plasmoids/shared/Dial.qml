@@ -47,6 +47,20 @@ Item {
     readonly property real bezelW: r * (compact ? 0.12 : 0.07)
     readonly property real fr: r - bezelW       // face radius
 
+    // Deadband: sensors jitter a little every update, which would keep the spring animation
+    // (and a 144 Hz repaint) running almost non-stop. Needles only move when the value has
+    // changed by more than `deadband` of the scale.
+    property real deadband: 0.01
+    property real shownValue: value
+    property real shownSecond: secondValue
+    function settle(cur, next) {
+        if (isNaN(next) || isNaN(cur) || Math.abs(next - cur) > Math.abs(to - from) * deadband)
+            return next;
+        return cur;
+    }
+    onValueChanged: shownValue = settle(shownValue, value)
+    onSecondValueChanged: shownSecond = settle(shownSecond, secondValue)
+
     function angleFor(v) {
         if (isNaN(v))
             return startAngle;
@@ -233,9 +247,9 @@ Item {
     Item {
         anchors.fill: parent
         visible: !isNaN(dial.secondValue)
-        rotation: dial.angleFor(dial.secondValue)
+        rotation: dial.angleFor(dial.shownSecond)
         Behavior on rotation {
-            SpringAnimation { spring: 2.5; damping: 0.32; epsilon: 0.05 }
+            SpringAnimation { spring: 2.5; damping: 0.32; epsilon: 0.25 }
         }
         Rectangle {
             width: Math.max(1, dial.r * 0.025)
@@ -250,9 +264,9 @@ Item {
 
     Item {
         anchors.fill: parent
-        rotation: dial.angleFor(dial.value)
+        rotation: dial.angleFor(dial.shownValue)
         Behavior on rotation {
-            SpringAnimation { spring: 2.5; damping: 0.32; epsilon: 0.05 }
+            SpringAnimation { spring: 2.5; damping: 0.32; epsilon: 0.25 }
         }
         readonly property real nw: Math.max(2, dial.r * (dial.compact ? 0.1 : 0.04))
         readonly property real nlen: dial.fr * (dial.compact ? 0.86 : 0.9)

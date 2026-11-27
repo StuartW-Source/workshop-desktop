@@ -26,13 +26,12 @@ Rejected: letting widgets read files in-process with XMLHttpRequest. That needs
 `QML_XHR_ALLOW_FILE_READ=1` for the whole session, which loosens a Qt default for every QML app.
 
 ## Timings (measured)
-Theme to theme: about 20–25 s end to end, mostly Panel Colorizer and plasmashell repainting
-under the fade. Stock: about 7 s plus a plasmashell restart. Stock back to a theme: about 20 s,
-including rebuilding the bar.
+Theme to theme: about 3.6 s end to end, including the fade (it was 20–25 s before the
+Phase 6 needle fix, while a busy plasmashell answered D-Bus slowly). Stock: about 7 s plus a
+plasmashell restart. Stock back to a theme: about 20 s, including rebuilding the bar.
 
 ## Known limits
-- On Wayland the fade windows can't be kept above the panels, so the bar may change visibly
-  during the fade.
+- (Fixed in Phase 6: the fade is now a layer-shell overlay, above the panels.)
 - The theme wallpaper folders are empty, so switching keeps the current wallpaper for now.
 - Some settings restored by `stock` (window decorations, KWin effects) are only fully back after
   logging out and in.

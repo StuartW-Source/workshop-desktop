@@ -1,11 +1,14 @@
 // Cross-fade overlay for workshop-theme.
 //   qml6 workshop-fade.qml -- <screenshot.png> <done-file>
 // Covers every screen with its part of the screenshot (taken just before the theme change),
+// as a layer-shell overlay surface, so it sits above panels too (run with
+// QT_WAYLAND_SHELL_INTEGRATION=layer-shell; without it, it falls back to a normal window),
 // waits until <done-file> exists, fades out over 700 ms, then quits. Needs
 // QML_XHR_ALLOW_FILE_READ=1 to poll the done file. Gives up after 20 s.
 import QtQuick
 import QtQuick.Window
 import QtQml
+import org.kde.layershell as LayerShell
 
 QtObject {
     id: app
@@ -52,6 +55,11 @@ QtObject {
         delegate: Window {
             required property var modelData
             screen: modelData
+            LayerShell.Window.layer: LayerShell.Window.LayerOverlay
+            LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorLeft | LayerShell.Window.AnchorRight
+            LayerShell.Window.exclusionZone: -1
+            LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityNone
+            LayerShell.Window.scope: "workshop-fade"
             x: modelData.virtualX
             y: modelData.virtualY
             width: modelData.width

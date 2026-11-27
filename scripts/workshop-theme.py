@@ -378,7 +378,8 @@ def start_fade():
         time.sleep(0.1)
     if not shot.exists():
         return None
-    env = dict(__import__("os").environ, QML_XHR_ALLOW_FILE_READ="1")
+    env = dict(__import__("os").environ, QML_XHR_ALLOW_FILE_READ="1",  # this process only
+               QT_WAYLAND_SHELL_INTEGRATION="layer-shell")  # overlay layer: above the panels
     proc = subprocess.Popen(["qml6", str(FADE_QML), "--", str(shot), str(done)], env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     time.sleep(0.6)  # let the overlay map before changing anything

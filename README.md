@@ -3,6 +3,13 @@
 A custom KDE Plasma 6 desktop for CachyOS on Wayland, themed around gauges, gears and anime.
 Built in phases; see `docs/` for the notes from each phase.
 
+| Garage | Neon Tokyo | Blueprint |
+|---|---|---|
+| ![Garage](docs/screenshots/garage-widgets.jpg) | ![Neon Tokyo](docs/screenshots/neon-widgets.jpg) | ![Blueprint](docs/screenshots/blueprint-widgets.jpg) |
+
+Full desktops (both screens): [Garage](docs/screenshots/garage.jpg),
+[Neon Tokyo](docs/screenshots/neon.jpg), [Blueprint](docs/screenshots/blueprint.jpg).
+
 ## Layout
 - `plasmoids/` — custom widgets (Plasma 6 QML)
 - `presets/` — theme presets (Garage, Neon Tokyo, Blueprint)
@@ -77,6 +84,12 @@ Also: `workshop-theme stock` (restore the original desktop), `list`, `current`, 
 (save each theme as a konsave profile `workshop-<name>`). Switching from `stock` back to a
 theme rebuilds the Workshop bar and desktop widgets. Put images in
 `~/Pictures/Wallpapers/<theme folder>` to have a theme change the wallpaper too.
+A switch takes about 4 s, under a cross-fade.
+
+## Performance
+Measured idle (Garage, nothing playing): plasmashell about 1.7 % of one core, KWin about 2 %
+(stock: 0.5 % and 1.2 %). Sensors update every 1–2 s; needles only move when a reading changes
+by more than 1 % of the scale. See `docs/phase6-polish.md`.
 
 ## Restore the stock desktop
 The original desktop is saved as the konsave profile `stock`. An exported copy is in
