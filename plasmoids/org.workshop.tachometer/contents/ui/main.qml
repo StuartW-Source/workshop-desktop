@@ -62,8 +62,8 @@ PlasmoidItem {
             width: leds.implicitWidth + full.ledSize * 0.8
             height: full.ledSize * 1.6
             radius: height / 2
-            color: "#0c0d0f"
-            border.color: workshopPalette.bezel
+            color: workshopPalette.minimal ? workshopPalette.well : "#0c0d0f"
+            border.color: workshopPalette.wellEdge
             border.width: 1
             Row {
                 id: leds

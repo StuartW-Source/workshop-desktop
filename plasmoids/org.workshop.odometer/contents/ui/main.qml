@@ -46,8 +46,8 @@ PlasmoidItem {
         implicitWidth: row.implicitWidth + drum * 0.3
         implicitHeight: drum * 1.35
         radius: drum * 0.18
-        color: workshopPalette.outline ? "transparent" : "#0c0d0f"
-        border.color: workshopPalette.outline ? workshopPalette.ink : workshopPalette.bezel
+        color: workshopPalette.well
+        border.color: workshopPalette.outline ? workshopPalette.ink : workshopPalette.wellEdge
         border.width: Math.max(1, drum * 0.06)
         CarbonFace {
             anchors.fill: parent

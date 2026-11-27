@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Switch the whole desktop between the Workshop themes.
 
-    workshop-theme garage|neon|blueprint [--no-fade] [--no-wallpaper]
+    workshop-theme graphite|mist|blueprint [--no-fade] [--no-wallpaper]
     workshop-theme stock            # restore the `stock` konsave snapshot (original desktop)
     workshop-theme current | list
     workshop-theme build            # only (re)generate theme files, apply nothing
@@ -157,7 +157,7 @@ def colorizer_widget(t):
         "backgroundColor": cz.color(custom=i["bg"], alpha=i["bgAlpha"]),
         "foregroundColor": cz.color("textColor", "Window", enabled=False),
         "radius": cz.corners(i["radius"]),
-        "margin": cz.sides(top=4, bottom=4),
+        "margin": cz.sides(top=i.get("vMargin", 4), bottom=i.get("vMargin", 4)),
         "spacing": 3,
         "border": cz.border(1, cz.color(custom=i["border"], alpha=i["borderAlpha"])),
         "shadow": {
@@ -172,7 +172,8 @@ def build_colorizer(t):
     i = t["islands"]
     preset = {
         "panel": {"normal": {
-            "enabled": True, "blurBehind": True,
+            # pill themes: no frosted band, just the islands on the wallpaper
+            "enabled": True, "blurBehind": i.get("panelBlur", True),
             "backgroundColor": cz.color(custom=t["colors"]["window"], alpha=i["panelAlpha"]),
             "foregroundColor": cz.color("textColor", "Window", enabled=False),
             "radius": cz.corners(0), "border": cz.border(0, cz.color("highlightColor", "View")),
@@ -195,7 +196,7 @@ def build_colorizer(t):
     for kind, (left, right) in {"start": (cz.ISLAND_PAD, 0), "end": (0, cz.ISLAND_PAD),
                                 "solo": (cz.ISLAND_PAD, cz.ISLAND_PAD)}.items():
         normal = copy.deepcopy(base)
-        normal["margin"] = cz.sides(top=4, bottom=4, left=left, right=right)
+        normal["margin"] = cz.sides(top=i.get("vMargin", 4), bottom=i.get("vMargin", 4), left=left, right=right)
         overrides[f"Workshop island {kind}"] = {"disabledFallback": True, "normal": normal}
     return COLORIZER_PRESETS / name, overrides
 
@@ -363,6 +364,9 @@ def apply(name, fade=True, wallpaper=True):
         sh("/usr/lib/plasma-changeicons", t["icons"])
         sh("plasma-apply-cursortheme", t["cursor"])
         apply_fonts(t)
+        # decoration: Klassy (a `stock` restore puts Breeze back, so set it every time)
+        kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.klassy")
+        kw("kwinrc", "org.kde.kdecoration2", "theme", "Klassy")
         sh("klassy-settings", "-i", str(b["klassy"]))
         sh("klassy-settings", "-w", tag(t))
         kw("kwinrc", "Effect-better-blur-dx", "BlurStrength", t["blurStrength"])
@@ -472,7 +476,7 @@ def main():
     elif cmd == "stock":
         stock()
     elif cmd == "snapshot":
-        cur = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else "garage"
+        cur = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else "graphite"
         for f in sorted(THEMES.glob("*.json")):
             apply(f.stem, fade=False)
             time.sleep(2)

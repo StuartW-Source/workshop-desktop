@@ -42,3 +42,5 @@ plasmashell restart. Stock back to a theme: about 20 s, including rebuilding the
 - Gear clock: a property and a function were both called `outline`, which broke gear drawing
   (function renamed `toothPath`).
 - Character outline disappeared in Blueprint (outline drawn in the face colour).
+
+> Update: Garage and Neon Tokyo were later replaced by Graphite and Mist; see `docs/themes-minimal.md`.

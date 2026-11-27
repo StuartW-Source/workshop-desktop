@@ -1,4 +1,4 @@
-// Theme switcher: three lamp buttons (Garage, Neon Tokyo, Blueprint) and a restore-stock
+// Theme switcher: three lamp buttons (Graphite, Mist, Blueprint) and a restore-stock
 // button. Runs `workshop-theme <name>`, which cross-fades the whole desktop into the new
 // theme. Stock needs a second click within 4 s, because it also removes the Workshop bar.
 import QtQuick
@@ -24,8 +24,8 @@ PlasmoidItem {
     WorkshopPalette { id: workshopPalette }
 
     readonly property var themes: [
-        { name: "garage", title: "Garage", color: "#ffb000", ring: "#4a4640" },
-        { name: "neon", title: "Neon Tokyo", color: "#ff2e97", ring: "#00e5ff" },
+        { name: "graphite", title: "Graphite", color: "#2b2d31", ring: "#e6e7ea" },
+        { name: "mist", title: "Mist", color: "#eceef1", ring: "#5b5f66" },
         { name: "blueprint", title: "Blueprint", color: "#7fd4ff", ring: "#e8f1ff" },
     ]
     function titleOf(n) {
@@ -187,6 +187,10 @@ PlasmoidItem {
         const t = themes.find(t => t.name === current);
         return t ? t.color : workshopPalette.panelInk;
     }
+    readonly property color currentRing: {
+        const t = themes.find(t => t.name === current);
+        return t ? t.ring : workshopPalette.panelInk;
+    }
 
     // tray icon: a single lamp in the current theme's colour
     component TrayLamp: MouseArea {
@@ -198,7 +202,7 @@ PlasmoidItem {
             height: width
             radius: width / 2
             color: root.current === "stock" ? "transparent" : root.currentColor
-            border.color: Qt.lighter(root.currentColor, 1.3)
+            border.color: root.currentRing
             border.width: Math.max(1, width * 0.12)
             opacity: parent.containsMouse ? 1 : 0.9
             SequentialAnimation on opacity {

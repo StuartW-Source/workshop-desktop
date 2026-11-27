@@ -75,7 +75,7 @@ Item {
         height: width
         radius: width / 2
         antialiasing: true
-        visible: !dial.pal.outline
+        visible: !dial.pal.outline && !dial.pal.minimal
         gradient: Gradient {
             GradientStop { position: 0.0; color: Qt.lighter(dial.pal.bezel, 1.7) }
             GradientStop { position: 0.5; color: dial.pal.bezel }
@@ -97,9 +97,11 @@ Item {
         height: width
         radius: width / 2
         color: dial.pal.face
-        border.color: dial.pal.neon ? dial.pal.glow : (dial.pal.outline ? dial.pal.ink : "transparent")
-        border.width: dial.pal.outline || dial.pal.neon ? Math.max(1, dial.r * 0.03) : 0
-        gradient: dial.pal.outline ? null : faceGradient
+        border.color: dial.pal.neon ? dial.pal.glow : (dial.pal.outline ? dial.pal.ink
+                      : (dial.pal.minimal ? Qt.rgba(dial.pal.ink.r, dial.pal.ink.g, dial.pal.ink.b, 0.16) : "transparent"))
+        border.width: dial.pal.outline || dial.pal.neon ? Math.max(1, dial.r * 0.03)
+                      : (dial.pal.minimal ? Math.max(1, dial.r * 0.012) : 0)
+        gradient: dial.pal.outline || dial.pal.minimal ? null : faceGradient
         Gradient {
             id: faceGradient
             GradientStop { position: 0.0; color: dial.pal.faceHi }
@@ -108,6 +110,7 @@ Item {
     }
     // thin dark lip where face meets bezel
     Rectangle {
+        visible: !dial.pal.minimal
         anchors.centerIn: parent
         width: dial.fr * 2 + 2
         height: width
@@ -178,7 +181,7 @@ Item {
             color: !isNaN(dial.zoneFrom) && v >= dial.zoneFrom && v <= dial.zoneTo ? dial.pal.danger : dial.pal.ink
             font.pixelSize: Math.max(8, dial.r * 0.15)
             font.weight: Font.Light
-            font.italic: true
+            font.italic: !dial.pal.minimal
             font.features: { "tnum": 1 }
             x: dial.cx + Math.cos(a) * dial.fr * 0.68 - width / 2
             y: dial.cy + Math.sin(a) * dial.fr * 0.68 - height / 2
@@ -204,8 +207,8 @@ Item {
         textFormat: Text.StyledText   // lets a readout colour each value like its needle
         color: dial.pal.ink
         font.pixelSize: Math.max(9, dial.r * 0.15)
-        font.bold: true
-        font.italic: true
+        font.weight: dial.pal.minimal ? Font.Medium : Font.Bold
+        font.italic: !dial.pal.minimal
         font.features: { "tnum": 1 }
         anchors.horizontalCenter: parent.horizontalCenter
         y: dial.cy + dial.r * 0.28
@@ -229,14 +232,14 @@ Item {
         }
         Rectangle {
             anchors.fill: parent
-            radius: height * 0.3
-            color: dial.lightOn ? dial.lightColor : "#101113"
-            border.color: dial.lightOn ? Qt.lighter(dial.lightColor, 1.3) : "#2a2d33"
+            radius: dial.pal.minimal ? height / 2 : height * 0.3
+            color: dial.lightOn ? dial.lightColor : (dial.pal.minimal ? dial.pal.well : "#101113")
+            border.color: dial.lightOn ? Qt.lighter(dial.lightColor, 1.3) : (dial.pal.minimal ? dial.pal.wellEdge : "#2a2d33")
             border.width: 1
             Text {
                 anchors.centerIn: parent
                 text: dial.lightText
-                color: dial.lightOn ? "#111" : "#3b3f47"
+                color: dial.lightOn ? "#111" : dial.pal.wellInk
                 font.pixelSize: Math.max(7, parent.height * 0.62)
                 font.bold: true
                 font.letterSpacing: 1
@@ -274,7 +277,7 @@ Item {
         readonly property real nlen: dial.fr * (dial.compact ? 0.86 : 0.9)
         // glow: a soft, wider copy under the needle (cheaper than a blur effect)
         Rectangle {
-            visible: !dial.compact
+            visible: !dial.compact && !dial.pal.minimal
             width: parent.nw * 3.2
             height: parent.nlen * 0.92
             radius: width / 2
@@ -296,7 +299,7 @@ Item {
             }
         }
         Rectangle { // counterweight tail
-            visible: !dial.compact
+            visible: !dial.compact && !dial.pal.minimal
             width: parent.nw * 1.8
             height: dial.r * 0.2
             radius: width / 2
@@ -313,8 +316,8 @@ Item {
         height: width
         radius: width / 2
         anchors.centerIn: parent
-        color: dial.hubLit ? dial.lightColor : "#1d1f23"
+        color: dial.hubLit ? dial.lightColor : (dial.pal.minimal ? dial.pal.needle : "#1d1f23")
         border.color: dial.pal.needle
-        border.width: Math.max(1, width * 0.14)
+        border.width: dial.pal.minimal ? 0 : Math.max(1, width * 0.14)
     }
 }

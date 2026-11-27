@@ -123,9 +123,9 @@ PlasmoidItem {
         }
         Rectangle {
             anchors.fill: parent
-            radius: width * 0.22
-            color: lamp.info.on ? Qt.darker(lamp.info.color, 1.35) : (workshopPalette.outline ? "transparent" : "#0e0f11")
-            border.color: lamp.info.on ? Qt.lighter(lamp.info.color, 1.2) : "#2a2d33"
+            radius: workshopPalette.minimal ? width / 2 : width * 0.22
+            color: lamp.info.on ? Qt.darker(lamp.info.color, 1.35) : workshopPalette.well
+            border.color: lamp.info.on ? Qt.lighter(lamp.info.color, 1.2) : (workshopPalette.minimal ? workshopPalette.wellEdge : "#2a2d33")
             border.width: 1
         }
         Kirigami.Icon {
@@ -134,7 +134,7 @@ PlasmoidItem {
             height: width
             source: lamp.info.icon
             isMask: true
-            color: lamp.info.on ? "#ffffff" : "#3b3f47"
+            color: lamp.info.on ? "#ffffff" : workshopPalette.wellInk
         }
     }
 

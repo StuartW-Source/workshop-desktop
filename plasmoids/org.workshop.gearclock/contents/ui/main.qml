@@ -74,11 +74,13 @@ PlasmoidItem {
         // gear colours per style: carbon = aluminium/titanium, neon = pink/violet/cyan,
         // outline = blueprint line art, metal = brass/steel
         readonly property bool lineArt: workshopPalette.outline
-        readonly property color brass: workshopPalette.carbon ? "#b9bec6" : workshopPalette.neon ? Qt.darker(workshopPalette.accent, 1.25)
+        // minimal: flat greys tinted from the face toward the ink, one gear in the needle colour
+        function tone(t) { return Qt.tint(workshopPalette.face, Qt.rgba(workshopPalette.ink.r, workshopPalette.ink.g, workshopPalette.ink.b, t)); }
+        readonly property color brass: workshopPalette.minimal ? tone(0.5) : workshopPalette.carbon ? "#b9bec6" : workshopPalette.neon ? Qt.darker(workshopPalette.accent, 1.25)
                                        : lineArt ? workshopPalette.ink : Qt.darker(workshopPalette.warn, 1.35)
-        readonly property color brassDark: workshopPalette.carbon ? "#4a4f57" : workshopPalette.neon ? workshopPalette.bezel
+        readonly property color brassDark: workshopPalette.minimal ? tone(0.14) : workshopPalette.carbon ? "#4a4f57" : workshopPalette.neon ? workshopPalette.bezel
                                            : lineArt ? workshopPalette.dim : Qt.darker(workshopPalette.warn, 1.9)
-        readonly property color steel: workshopPalette.carbon ? "#868c95" : workshopPalette.neon ? Qt.darker(workshopPalette.second, 1.3)
+        readonly property color steel: workshopPalette.minimal ? tone(0.3) : workshopPalette.carbon ? "#868c95" : workshopPalette.neon ? Qt.darker(workshopPalette.second, 1.3)
                                        : lineArt ? workshopPalette.ink : Qt.lighter(workshopPalette.bezel, 1.5)
         readonly property color anodised: lineArt ? workshopPalette.accent : Qt.darker(workshopPalette.needle, 1.1)
 
@@ -102,6 +104,7 @@ PlasmoidItem {
 
         // ---- bezel and plate -------------------------------------------------------------------
         Rectangle {
+            visible: !workshopPalette.minimal
             anchors.centerIn: parent
             width: clock.rad * 2
             height: width
@@ -118,8 +121,18 @@ PlasmoidItem {
             width: clock.rad * 1.88
             height: width
         }
+        Rectangle { // minimal: a flat face with a hairline rim
+            visible: workshopPalette.minimal
+            anchors.centerIn: parent
+            width: clock.rad * 2
+            height: width
+            radius: width / 2
+            color: workshopPalette.face
+            border.color: Qt.rgba(workshopPalette.ink.r, workshopPalette.ink.g, workshopPalette.ink.b, 0.16)
+            border.width: Math.max(1, clock.rad * 0.008)
+        }
         Rectangle {
-            visible: !workshopPalette.carbon
+            visible: !workshopPalette.carbon && !workshopPalette.minimal
             anchors.centerIn: parent
             width: clock.rad * 1.88
             height: width

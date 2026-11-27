@@ -1,0 +1,210 @@
+# SPDX-FileCopyrightText: Andrew Lake <jamboarder@gmail.com>
+# SPDX-FileCopyrightText: Marco Martin <notmart@gmail.com>
+# SPDX-FileCopyrightText: Nate Graham <nate@kde.org>
+# SPDX-FileCopyrightText: Noah Davis <noahadvs@gmail.com>
+# SPDX-FileCopyrightText: Neal Gompa <ngompa@kde.org>
+# SPDX-FileCopyrightText: David Redondo <kde@david-redondo.de>
+# SPDX-FileCopyrightText: Thomas Duckworth <tduck973564@gmail.com>
+# SPDX-License-Identifier: LGPL-2.0-or-later
+
+[ColorEffects:Disabled]
+Color=56,56,56
+ColorAmount=0
+ColorEffect=0
+ContrastAmount=0.65
+ContrastEffect=1
+IntensityAmount=0.1
+IntensityEffect=2
+
+[ColorEffects:Inactive]
+ChangeSelectionColor=true
+Color=112,111,110
+ColorAmount=0.025
+ColorEffect=2
+ContrastAmount=0.1
+ContrastEffect=2
+Enable=false
+IntensityAmount=0
+IntensityEffect=0
+
+[Colors:Button]
+BackgroundAlternate=230,232,236
+BackgroundNormal=226,228,232
+DecorationFocus=43,46,52
+DecorationHover=43,46,52
+ForegroundActive=43,46,52
+ForegroundInactive=107,111,119
+ForegroundLink=43,46,52
+ForegroundNegative=210,60,60
+ForegroundNeutral=183,130,31
+ForegroundNormal=29,31,35
+ForegroundPositive=47,143,78
+ForegroundVisited=138,143,152
+
+[Colors:Complementary]
+BackgroundAlternate=230,232,236
+BackgroundNormal=246,247,249
+DecorationFocus=43,46,52
+DecorationHover=43,46,52
+ForegroundActive=43,46,52
+ForegroundInactive=107,111,119
+ForegroundLink=43,46,52
+ForegroundNegative=210,60,60
+ForegroundNeutral=183,130,31
+ForegroundNormal=29,31,35
+ForegroundPositive=47,143,78
+ForegroundVisited=138,143,152
+
+[Colors:Header]
+BackgroundAlternate=230,232,236
+BackgroundNormal=233,235,239
+DecorationFocus=43,46,52
+DecorationHover=43,46,52
+ForegroundActive=43,46,52
+ForegroundInactive=107,111,119
+ForegroundLink=43,46,52
+ForegroundNegative=210,60,60
+ForegroundNeutral=183,130,31
+ForegroundNormal=29,31,35
+ForegroundPositive=47,143,78
+ForegroundVisited=138,143,152
+
+[Colors:Header][Inactive]
+BackgroundAlternate=230,232,236
+BackgroundNormal=236,238,241
+DecorationFocus=43,46,52
+DecorationHover=43,46,52
+ForegroundActive=43,46,52
+ForegroundInactive=107,111,119
+ForegroundLink=43,46,52
+ForegroundNegative=210,60,60
+ForegroundNeutral=183,130,31
+ForegroundNormal=29,31,35
+ForegroundPositive=47,143,78
+ForegroundVisited=138,143,152
+
+[Colors:Selection]
+BackgroundAlternate=43,46,52
+BackgroundNormal=43,46,52
+DecorationFocus=43,46,52
+DecorationHover=43,46,52
+ForegroundActive=246,247,249
+ForegroundInactive=246,247,249
+ForegroundLink=246,247,249
+ForegroundNegative=210,60,60
+ForegroundNeutral=183,130,31
+ForegroundNormal=246,247,249
+ForegroundPositive=47,143,78
+ForegroundVisited=246,247,249
+
+[Colors:Tooltip]
+BackgroundAlternate=230,232,236
+BackgroundNormal=236,238,241
+DecorationFocus=43,46,52
+DecorationHover=43,46,52
+ForegroundActive=43,46,52
+ForegroundInactive=107,111,119
+ForegroundLink=43,46,52
+ForegroundNegative=210,60,60
+ForegroundNeutral=183,130,31
+ForegroundNormal=29,31,35
+ForegroundPositive=47,143,78
+ForegroundVisited=138,143,152
+
+[Colors:View]
+BackgroundAlternate=230,232,236
+BackgroundNormal=246,247,249
+DecorationFocus=43,46,52
+DecorationHover=43,46,52
+ForegroundActive=43,46,52
+ForegroundInactive=107,111,119
+ForegroundLink=43,46,52
+ForegroundNegative=210,60,60
+ForegroundNeutral=183,130,31
+ForegroundNormal=29,31,35
+ForegroundPositive=47,143,78
+ForegroundVisited=138,143,152
+
+[Colors:Window]
+BackgroundAlternate=230,232,236
+BackgroundNormal=236,238,241
+DecorationFocus=43,46,52
+DecorationHover=43,46,52
+ForegroundActive=43,46,52
+ForegroundInactive=107,111,119
+ForegroundLink=43,46,52
+ForegroundNegative=210,60,60
+ForegroundNeutral=183,130,31
+ForegroundNormal=29,31,35
+ForegroundPositive=47,143,78
+ForegroundVisited=138,143,152
+
+[General]
+ColorScheme=WorkshopMist
+Name=Workshop Mist
+Name[ar]=نسيم داكن
+Name[az]=Breeze - Tünd
+Name[bg]=Breeze Тъмен
+Name[bs]=Breeze tamna
+Name[ca]=Brisa fosca
+Name[ca@valencia]=Brisa fosca
+Name[cs]=Breeze Tmavé
+Name[da]=Breeze Dark
+Name[de]=Breeze Dunkel
+Name[el]=Breeze σκούρο
+Name[en_GB]=Breeze Dark
+Name[eo]=Breeze Dark
+Name[es]=Brisa oscuro
+Name[et]=Breeze tume
+Name[eu]=Breeze iluna
+Name[fi]=Tumma Breeze
+Name[fr]=Brise sombre
+Name[gl]=Brisa escura
+Name[he]=בריזה כהה
+Name[hi]=ब्रीज़ गहरा
+Name[hu]=Breeze Dark
+Name[ia]=Brisa obscure
+Name[id]=Breeze Gelap
+Name[is]=Breeze dökkt
+Name[it]=Brezza scuro
+Name[ja]=Breeze Dark
+Name[ka]=Breeze მუქი
+Name[ko]=어두운 Breeze
+Name[lt]=Breeze tamsus
+Name[lv]=„Breeze“ tumšais
+Name[nb]=Breeze mørk
+Name[nl]=Breeze Dark
+Name[nn]=Breeze mørk
+Name[pa]=ਬਰੀਜ਼ ਗੂੜ੍ਹਾ
+Name[pl]=Ciemna Bryza
+Name[pt]=Brisa Escuro
+Name[pt_BR]=Breeze Dark
+Name[ro]=Briză, întunecat
+Name[ru]=Breeze, тёмный вариант
+Name[sa]=वायुः अन्धकारः
+Name[sk]=Tmavý vánok
+Name[sl]=Sapica, temna
+Name[sr]=Поветарац тамни
+Name[sr@ijekavian]=Поветарац тамни
+Name[sr@ijekavianlatin]=Povetarac tamni
+Name[sr@latin]=Povetarac tamni
+Name[sv]=Breeze mörk
+Name[ta]=கரும் பிரீஸ்
+Name[tg]=Насими торик
+Name[tr]=Esinti Koyu
+Name[ug]=مەيىن شامال قاراڭغۇ
+Name[uk]=Темна Breeze
+Name[zh_CN]=Breeze 微风深色
+Name[zh_TW]=Breeze Dark
+shadeSortColumn=true
+
+[KDE]
+contrast=4
+
+[WM]
+activeBackground=233,235,239
+activeBlend=233,235,239
+activeForeground=29,31,35
+inactiveBackground=236,238,241
+inactiveBlend=236,238,241
+inactiveForeground=107,111,119

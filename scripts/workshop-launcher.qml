@@ -20,7 +20,9 @@ Window {
     readonly property color ink: c.fg
     readonly property color accent: c.accent
     // soft, rounded, minimal: no hard frame, a faint hairline and a soft shadow
-    readonly property color cardBg: Qt.rgba(Qt.darker(base, 1.45).r, Qt.darker(base, 1.45).g, Qt.darker(base, 1.45).b, 0.94)
+    readonly property bool lightTheme: base.hslLightness > 0.5
+    readonly property color cardSolid: lightTheme ? Qt.lighter(base, 1.03) : Qt.darker(base, 1.45)
+    readonly property color cardBg: Qt.rgba(cardSolid.r, cardSolid.g, cardSolid.b, 0.95)
     readonly property color fieldBg: Qt.rgba(ink.r, ink.g, ink.b, 0.06)
     readonly property color dim: Qt.rgba(ink.r, ink.g, ink.b, 0.55)
     readonly property color edge: Qt.rgba(ink.r, ink.g, ink.b, 0.10)
@@ -93,7 +95,7 @@ Window {
         opacity: card.opacity
         shadowEnabled: true
         shadowColor: "#000000"
-        shadowOpacity: 0.45
+        shadowOpacity: win.lightTheme ? 0.18 : 0.45
         shadowBlur: 1.0
         shadowVerticalOffset: 10
         blurMax: 48

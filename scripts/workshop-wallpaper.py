@@ -5,7 +5,7 @@
     workshop-wallpaper folders          # JSON: wallpaper folders and image counts
     workshop-wallpaper status           # JSON: current wallpaper per screen, Wallpaper Engine
 
-Folders: every subfolder of ~/Pictures/Wallpapers (one per theme: garage, neon-tokyo,
+Folders: every subfolder of ~/Pictures/Wallpapers (one per theme: graphite, mist,
 blueprint, ...) plus ~/Pictures/Wallpaper if it exists.
 
 `set` changes only the given Plasma screen (default: all screens) through Plasma's
@@ -20,7 +20,7 @@ from pathlib import Path
 HOME = Path.home()
 ROOT = HOME / "Pictures" / "Wallpapers"
 EXTRA = [HOME / "Pictures" / "Wallpaper"]
-THEMES = ["garage", "neon-tokyo", "blueprint"]
+THEMES = ["graphite", "mist", "blueprint"]
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".avif", ".jxl"}
 SCRIPTS = Path(__file__).resolve().parent
 WE_PLUGIN = "com.github.catsout.wallpaperEngineKde"

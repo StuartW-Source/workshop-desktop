@@ -64,6 +64,9 @@ def install():
     acc.setForeignShortcutKeys(PLASMA_LAUNCHER, keys(KEY_ALT_F1))
     acc.doRegister(TOGGLE_ID)
     acc.setShortcutKeys(TOGGLE_ID, keys(KEY_META), dbus.UInt32(0x2))
+    # restart a running launcher so it picks up QML/script changes
+    subprocess.run(["pkill", "-f", r"^python3 .*workshop-launcher( |$)"])
+    subprocess.Popen([str(BIN)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     got = [hex(int(s[0][0])) for s in acc.shortcutKeys(TOGGLE_ID)]
     print("Meta opens the Workshop launcher", got, "(Alt+F1 still opens Kickoff)")
 

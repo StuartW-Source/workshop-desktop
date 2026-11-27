@@ -32,6 +32,7 @@ Item {
     readonly property bool carbon: style === "carbon"
     readonly property bool outline: style === "outline"
     readonly property bool neon: style === "neon"
+    readonly property bool minimal: style === "minimal"   // flat, thin, rounded (Graphite, Mist)
 
     readonly property color ink: pick("ink", "#f2f3f5")
     readonly property color dim: pick("dim", "#8a9099")
@@ -47,6 +48,10 @@ Item {
     readonly property color glow: pick("glow", needle)
     readonly property color led: pick("led", "#ff6a00")
     readonly property color panelInk: Kirigami.Theme.textColor
+    // recessed areas (LED strips, unlit lamps, odometer drums) and their rims
+    readonly property color well: minimal ? Qt.rgba(ink.r, ink.g, ink.b, 0.07) : (outline ? "transparent" : "#0c0d0f")
+    readonly property color wellEdge: minimal ? Qt.rgba(ink.r, ink.g, ink.b, 0.14) : bezel
+    readonly property color wellInk: minimal ? Qt.rgba(ink.r, ink.g, ink.b, 0.32) : "#3b3f47"
 
     readonly property string paletteFile: "$HOME/.config/workshop/palette.json"
 

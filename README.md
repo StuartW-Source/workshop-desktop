@@ -3,12 +3,12 @@
 A custom KDE Plasma 6 desktop for CachyOS on Wayland, themed around gauges, gears and anime.
 Built in phases; see `docs/` for the notes from each phase.
 
-| Garage | Neon Tokyo | Blueprint |
+| Graphite | Mist | Blueprint |
 |---|---|---|
-| ![Garage](docs/screenshots/garage-widgets.jpg) | ![Neon Tokyo](docs/screenshots/neon-widgets.jpg) | ![Blueprint](docs/screenshots/blueprint-widgets.jpg) |
+| ![Graphite](docs/screenshots/graphite-widgets.jpg) | ![Mist](docs/screenshots/mist-widgets.jpg) | ![Blueprint](docs/screenshots/blueprint-widgets.jpg) |
 
-Full desktops (both screens): [Garage](docs/screenshots/garage.jpg),
-[Neon Tokyo](docs/screenshots/neon.jpg), [Blueprint](docs/screenshots/blueprint.jpg).
+Full desktops (both screens): [Graphite](docs/screenshots/graphite.jpg),
+[Mist](docs/screenshots/mist.jpg), [Blueprint](docs/screenshots/blueprint.jpg).
 
 ## Layout
 - `plasmoids/` — custom widgets (Plasma 6 QML)
@@ -69,14 +69,16 @@ Three presets, each defined in one file under `presets/themes/`:
 
 | Theme | Look | Icons / cursor / font |
 |---|---|---|
-| `garage` | warm dark, amber; carbon widgets | Papirus-Dark, Bibata-Modern-Amber, Chakra Petch |
-| `neon` | deep violet, hot pink and cyan; neon widgets, glassy blur | Tela-circle-pink-dark, Bibata-Modern-Ice, Exo 2 |
+| `graphite` | near-black monochrome; pill bar, 14 px rounded windows, flat thin gauges | Tela-circle-grey-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
+| `mist` | pale-grey monochrome, same shapes as Graphite | Tela-circle-grey-light, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
 | `blueprint` | deep blue, white line art; outlined widgets | Breeze Dark, Bibata-Modern-Ice, IBM Plex Mono |
+
+Garage and Neon Tokyo were retired (their definitions are kept in `presets/themes/retired/`).
 
 Switch from the lamp buttons in the bar, or from a terminal:
 
 ```bash
-workshop-theme garage
+workshop-theme graphite
 ```
 
 Also: `workshop-theme stock` (restore the original desktop), `list`, `current`, `build`
