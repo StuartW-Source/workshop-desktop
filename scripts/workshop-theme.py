@@ -3,7 +3,6 @@
 
     workshop-theme graphite|mist|midnight|crimson|forest [--no-fade] [--no-wallpaper]
     workshop-theme blur [0-15]        bar blur (no number: print it)
-    workshop-theme stock            # restore the `stock` konsave snapshot (original desktop)
     workshop-theme current | list
     workshop-theme build            # only (re)generate theme files, apply nothing
     workshop-theme snapshot         # apply each theme in turn and save it as konsave profile
@@ -352,7 +351,7 @@ def clear_app_schemes():
 
 
 def ensure_workshop_bar():
-    """After `stock` the Workshop bar is gone; rebuild it before applying a theme."""
+    """If the Workshop bar is missing (e.g. after restoring an old konsave profile), rebuild it."""
     out = js("var n = 0; panels().forEach(function (p) { p.widgets().forEach(function (w) {"
              " if (w.type === 'org.workshop.desktopdots') n++; }); }); print(n);")
     if out.strip() in ("", "0"):
@@ -438,7 +437,7 @@ def apply(name, fade=True, wallpaper=True):
         b = build(t)
         # Config writes that share a file stay in one sequence; independent ones run side by
         # side. kwinrc keys are written first, before Klassy and KWin reload.
-        kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.klassy")  # `stock` puts Breeze back
+        kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.klassy")  # an old profile may have Breeze
         kw("kwinrc", "org.kde.kdecoration2", "theme", "Klassy")
         kw("kwinrc", "Effect-better-blur-dx", "BlurStrength", bar_blur() or t["blurStrength"])
 
@@ -493,38 +492,6 @@ def set_bar_blur(level):
     kw("kwinrc", "Effect-better-blur-dx", "BlurStrength", level or t["blurStrength"])
     sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "better_blur_dx")
     print(f"bar blur: {level}")
-
-
-def stock():
-    fader = start_fade()
-    try:
-        r = sh("konsave", "-a", "stock")
-        if r.returncode != 0:
-            sys.exit("konsave -a stock failed: " + r.stderr)
-        rd = lambda f, g, k: sh("kreadconfig6", "--file", f, "--group", g, "--key", k).stdout.strip()
-        if s := rd("kdeglobals", "General", "ColorScheme"):
-            sh("plasma-apply-colorscheme", s)
-        if s := rd("plasmarc", "Theme", "name"):
-            sh("plasma-apply-desktoptheme", s)
-        if s := rd("kcminputrc", "Mouse", "cursorTheme"):
-            sh("plasma-apply-cursortheme", s)
-        sh("/usr/lib/plasma-changeicons", rd("kdeglobals", "Icons", "Theme") or "breeze-dark")
-        sh("dbus-send", "--session", "--type=signal", "/KDEPlatformTheme", "org.kde.KDEPlatformTheme.refreshFonts")
-        sh("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
-        ghostty_set_theme(None)  # the user's own Ghostty theme
-        sh("systemctl", "--user", "restart", "plasma-plasmashell")
-        WORKSHOP.mkdir(parents=True, exist_ok=True)
-        (WORKSHOP / "theme").write_text("stock\n")
-        print("theme: stock (original desktop restored)")
-    finally:
-        time.sleep(4)
-        end_fade(fader)
-
-
-# ---- cross-fade ------------------------------------------------------------------------------
-# Screenshot all screens, cover them with it, apply the theme underneath, then fade the
-# screenshot out. A sentinel file tells the overlay when to fade.
-FADE_QML = SCRIPTS / "workshop-fade.qml"
 
 
 def start_fade():
@@ -587,8 +554,6 @@ def main():
         for f in sorted(THEMES.glob("*.json")):
             build(json.loads(f.read_text()))
             print("built", f.stem)
-    elif cmd == "stock":
-        stock()
     elif cmd == "blur":
         if len(args) > 1:
             set_bar_blur(args[1])

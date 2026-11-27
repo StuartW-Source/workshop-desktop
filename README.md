@@ -96,13 +96,12 @@ workshop-theme graphite
 ```
 
 `workshop-theme blur 0-15` sets the bar blur (also a slider in the quick panel; 0 = solid
-pills). Also: `workshop-theme stock` (restore the original desktop), `list`, `current`, `build`
+pills). Also: `list`, `current`, `build`
 (regenerate the colour schemes, Klassy and Colorizer presets without applying) and `snapshot`
-(save each theme as a konsave profile `workshop-<name>`). Switching from `stock` back to a
-theme rebuilds the Workshop bar and desktop widgets. Put images in
+(save each theme as a konsave profile `workshop-<name>`). If the Workshop bar is missing, a
+theme switch rebuilds it. Put images in
 `~/Pictures/Wallpapers/<theme folder>` to have a theme change the wallpaper too.
-A switch takes about 4 s, under a cross-fade. Konsole and Ghostty follow the theme too; `stock`
-puts Ghostty back on your own theme (saved in `~/.config/workshop/ghostty-theme.orig`).
+A switch takes about 2 s, under a cross-fade. Konsole and Ghostty follow the theme too.
 
 ## Launcher
 Press **Meta** on its own (or Alt+F1): a centred search card (layer-shell overlay) with folder
@@ -135,23 +134,15 @@ widgets get theme changes pushed to them (a config stamp) instead of polling; th
 sleeps when there's no audio (`scripts/workshop-patch-visualizer.sh` stops it checking the cava
 version every second; re-run after the package updates). Details: `docs/audit-2026-11-27.md`.
 
-## Restore the stock desktop
-The original desktop is saved as the konsave profile `stock`. An exported copy is in
-`backups/stock.knsv`.
+## Original desktop archive
+The Workshop is the only desktop now: the "restore stock" option and `workshop-theme stock` were
+removed, along with the konsave `stock` profile. One archive of the original CachyOS desktop is
+kept in `backups/stock.knsv` (not tracked by git). To go back to it, by hand:
 
 ```bash
+konsave -i ~/workshop-desktop/backups/stock.knsv
 konsave -a stock
 systemctl --user restart plasma-plasmashell
 ```
 
-Some settings (window decorations, KWin effects) only take effect after you log out and back in.
-
-If the konsave profile is missing, import it from the backup first:
-
-```bash
-konsave -i ~/workshop-desktop/backups/stock.knsv
-```
-
-Raw copies of `plasma-org.kde.plasma.desktop-appletsrc`, `plasmashellrc`, `kdeglobals` and
-`kwinrc` from before any change are in `backups/<timestamp>/`. To restore them by hand, copy them
-back to `~/.config/` and restart plasmashell.
+Then log out and back in. `workshop-theme <name>` brings the Workshop back (it rebuilds the bar).

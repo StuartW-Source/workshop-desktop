@@ -1,6 +1,5 @@
-// Theme switcher: three lamp buttons (Graphite, Mist, Midnight, Crimson, Forest) and a restore-stock
-// button. Runs `workshop-theme <name>`, which cross-fades the whole desktop into the new
-// theme. Stock needs a second click within 4 s, because it also removes the Workshop bar.
+// Theme switcher: a lamp per theme (Graphite, Mist, Midnight, Crimson, Forest).
+// Runs `workshop-theme <name>`, which cross-fades the whole desktop into the new theme.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -32,12 +31,11 @@ PlasmoidItem {
     ]
     function titleOf(n) {
         const t = themes.find(t => t.name === n);
-        return t ? t.title : (n === "stock" ? i18n("Stock") : n);
+        return t ? t.title : n;
     }
 
     property string current: ""
     property bool busy: false
-    property bool stockArmed: false
 
     readonly property string tool: "\"$HOME/.local/bin/workshop-theme\""
     readonly property string readCmd: "cat \"$HOME/.config/workshop/theme\" 2>/dev/null"
@@ -70,11 +68,6 @@ PlasmoidItem {
         repeat: true
         triggeredOnStart: true
         onTriggered: root.run(root.readCmd)
-    }
-    Timer {
-        id: disarm
-        interval: 4000
-        onTriggered: root.stockArmed = false
     }
 
     function switchTo(name) {
@@ -149,39 +142,6 @@ PlasmoidItem {
                 }
             }
 
-            // restore stock: click twice
-            Item {
-                width: row.parent.lamp
-                height: width
-                Kirigami.Icon {
-                    anchors.fill: parent
-                    source: "edit-undo"
-                    color: root.stockArmed ? workshopPalette.danger : workshopPalette.panelInk
-                    isMask: true
-                    opacity: root.stockArmed || stockHover.hovered ? 1 : 0.55
-                }
-                HoverHandler { id: stockHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler {
-                    onTapped: {
-                        if (root.busy)
-                            return;
-                        if (!root.stockArmed) {
-                            root.stockArmed = true;
-                            disarm.restart();
-                        } else {
-                            root.stockArmed = false;
-                            root.busy = true;
-                            root.current = "stock";
-                            root.run(root.tool + " stock");
-                        }
-                    }
-                }
-                PlasmaCore.ToolTipArea {
-                    anchors.fill: parent
-                    mainText: root.stockArmed ? i18n("Click again to restore stock") : i18n("Restore stock desktop")
-                    subText: i18n("Brings back the original panels and look (konsave profile 'stock')")
-                }
-            }
         }
     }
 
@@ -203,7 +163,7 @@ PlasmoidItem {
             width: Math.round(Math.min(parent.width, parent.height) * 0.62)
             height: width
             radius: width / 2
-            color: root.current === "stock" ? "transparent" : root.currentColor
+            color: root.currentColor
             border.color: root.currentRing
             border.width: Math.max(1, width * 0.12)
             opacity: parent.containsMouse ? 1 : 0.9
@@ -241,25 +201,6 @@ PlasmoidItem {
                         Layout.fillWidth: true
                         text: modelData.title + (root.current === modelData.name ? "  ·  " + i18n("current") : "")
                     }
-                }
-            }
-        }
-        Kirigami.Separator { Layout.fillWidth: true }
-        PlasmaComponents.ItemDelegate {
-            Layout.fillWidth: true
-            icon.name: "edit-undo"
-            text: root.stockArmed ? i18n("Click again to restore the stock desktop") : i18n("Restore stock desktop…")
-            onClicked: {
-                if (root.busy)
-                    return;
-                if (!root.stockArmed) {
-                    root.stockArmed = true;
-                    disarm.restart();
-                } else {
-                    root.stockArmed = false;
-                    root.busy = true;
-                    root.current = "stock";
-                    root.run(root.tool + " stock");
                 }
             }
         }
