@@ -27,3 +27,12 @@
   and active, the result is the same under the Breeze Plasma style, and nudging the panel size to
   refresh Colorizer's mask changes nothing. Measured by comparing edge energy inside the bar and
   below it (equal = no blur). Next step: Better Blur DX in Phase 2, which can force blur by window class.
+- Island padding: each island's first/last widget gets a per-widget Colorizer override
+  ("Workshop island start/end/solo") that extends its background by `ISLAND_PAD` (10 px). Overrides
+  replace a widget's settings rather than merging with them, so `workshop-colorizer-presets.py`
+  builds them as full configs from Colorizer's own `globals.js` defaults (needs `node`).
+  `workshop-bar.py` ties them to widget ids. The bar has 14 px side padding so the outer islands
+  clear the screen edge.
+- Lead for the blur issue: on startup Colorizer logs
+  `main.qml:434: TypeError: Cannot read property 'cfg' of null`. That's the binding that hands the
+  blur mask to the panel (`panelBgItem` is null when it first evaluates).

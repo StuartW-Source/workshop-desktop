@@ -27,7 +27,10 @@ PRESETS = HOME / ".config" / "panel-colorizer" / "presets"
 
 BAR_HEIGHT = 40
 DOCK_HEIGHT = 52
-ISLAND_GAP = 8  # px of empty space between neighbouring islands
+# Spacer length between neighbouring islands. Island ends are widened by ISLAND_PAD (see
+# workshop-colorizer-presets.py), so the visible gap is about ISLAND_GAP - 8 px.
+ISLAND_GAP = 18
+ISLAND_OVERRIDES = REPO / "presets" / "panel-colorizer" / "island-overrides.json"
 
 # Always enabled in the tray. Kept in the tray (not standalone) so their icons match the
 # tray's size: standalone icon applets grow to the full bar height.
@@ -148,11 +151,13 @@ def bar_js(screen, old):
         "p.hiding = 'none';",
     ]
     n = 0
+    islands = [[]]  # [(var, plugin), ...] per island, for the edge overrides
     for item in BAR_LAYOUT:
         n += 1
         var = f"w{n}"
         if item in ("|", "<>"):
             lines += spacer_js(var, item == "<>")
+            islands.append([])
         elif item == "org.kde.plasma.systemmonitor*":
             mons = [g for (p, g) in old if p == "org.kde.plasma.systemmonitor"]
             if not mons:
@@ -162,6 +167,7 @@ def bar_js(screen, old):
                         for t, s in DEFAULT_MONITORS]
             for j, g in enumerate(mons):
                 lines += widget_js(f"{var}_{j}", "org.kde.plasma.systemmonitor", g)
+                islands[-1].append((f"{var}_{j}", "org.kde.plasma.systemmonitor"))
         elif item == "org.kde.plasma.systemtray":
             g = take(old, item)
             gen = dict(g.get(("General",), {}))
@@ -170,6 +176,7 @@ def bar_js(screen, old):
                 gen[key] = ",".join(items + [a for a in TRAY_ALWAYS if a not in items])
             g[("General",)] = gen
             lines += widget_js(var, item, g)
+            islands[-1].append((var, item))
         elif item == "luisbocanegra.panel.colorizer":
             auto = {
                 "enabled": True,
@@ -187,6 +194,25 @@ def bar_js(screen, old):
             for path, kv in WIDGET_OVERRIDES.get(item, {}).items():
                 g[path] = {**g.get(path, {}), **kv}
             lines += widget_js(var, item, g)
+            islands[-1].append((var, item))
+    lines += island_overrides_js("w1", islands)
+    return lines
+
+
+def island_overrides_js(colorizer_var, islands):
+    """Give each island's first/last widget an override that widens its background."""
+    overrides = json.loads(ISLAND_OVERRIDES.read_text())
+    lines = ["var assoc = [];"]
+    for isl in filter(None, islands):
+        ends = [(isl[0], "solo")] if len(isl) == 1 else [(isl[0], "start"), (isl[-1], "end")]
+        for (var, plugin), kind in ends:
+            lines.append(f"assoc.push({{id: {var}.id, name: {js_str(plugin)}, "
+                         f"presets: [{js_str('Workshop island ' + kind)}]}});")
+    lines += [
+        f"{colorizer_var}.currentConfigGroup = ['General'];",
+        f"{colorizer_var}.writeConfig('configurationOverrides', "
+        f"JSON.stringify({{overrides: {json.dumps(overrides)}, associations: assoc}}));",
+    ]
     return lines
 
 
