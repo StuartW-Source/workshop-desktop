@@ -95,8 +95,8 @@ Switch from the lamp buttons in the bar, or from a terminal:
 workshop-theme graphite
 ```
 
-`workshop-theme blur 0-15` sets the bar blur (also a slider in the quick panel; 0 = solid
-pills). Also: `list`, `current`, `build`
+`workshop-theme blur 0-15` blurs the bar between the pills (also a slider in the quick panel;
+0 = off; the pills themselves stay solid). Also: `list`, `current`, `build`
 (regenerate the colour schemes, Klassy and Colorizer presets without applying) and `snapshot`
 (save each theme as a konsave profile `workshop-<name>`). If the Workshop bar is missing, a
 theme switch rebuilds it. Put images in

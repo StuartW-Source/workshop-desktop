@@ -166,8 +166,9 @@ def colorizer_widget(t):
     # Better Blur DX blurs the whole plasmashell window unless Colorizer hands KWin a mask.
     # Blur 0: the islands ask for blur, which shrinks the mask to the (solid) islands, so the
     # gaps between them stay clear. Blur > 0: islands don't, the panel does (build_colorizer),
-    # so the whole strip is blurred, gaps included, and the pills turn see-through over it.
-    alpha = i["bgAlpha"] * (1 - 0.45 * blur / 15) if blur else i["bgAlpha"]
+    # so the strip is blurred; the pills keep their normal, near-opaque colour, so the blur only
+    # shows in the gaps between them.
+    alpha = i["bgAlpha"]
     return {
         "enabled": True,
         "blurBehind": blur == 0,
