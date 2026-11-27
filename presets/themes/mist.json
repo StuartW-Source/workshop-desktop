@@ -85,5 +85,6 @@
     "negative": "#d23c3c",
     "neutral": "#b7821f",
     "positive": "#2f8f4e"
-  }
+  },
+  "desktop": "glance"
 }

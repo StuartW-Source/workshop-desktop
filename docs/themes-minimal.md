@@ -56,3 +56,12 @@ The old `workshop-garage` and `workshop-neon` konsave profiles were removed.
 - **Mist:** apps are dark (`colors`), while the bar and its popups are light
   (`plasmaColors`, shipped as the Plasma style's own `colors` file).
 - **Crimson:** deeper red (window #22090d, accent #ef3e55).
+
+## Desktop: glance card
+The instrument cluster didn't suit the minimalist themes, so each theme now picks a desktop
+layout (`"desktop"` in its JSON): Graphite, Mist, Midnight, Crimson and Forest use
+`org.workshop.glance`, one rounded card with a large clock, the date, and thin ring meters for
+CPU, GPU (second-needle colour), RAM and CPU temperature (amber from 80 °C, red from 90 °C).
+Blueprint keeps the full dashboard. `workshop-theme` swaps the layout only when it changes
+(`~/.config/workshop/desktop-layout`); `workshop-desktop-widgets.py --layout glance|dashboard`
+does it by hand.

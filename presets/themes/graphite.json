@@ -70,5 +70,6 @@
     "icon-color": "#e6e7ea",
     "text-color": "#e6e7ea"
   },
-  "wallpapers": "graphite"
+  "wallpapers": "graphite",
+  "desktop": "glance"
 }

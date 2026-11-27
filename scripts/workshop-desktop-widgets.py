@@ -5,7 +5,9 @@ Removes any org.workshop.* widgets already on that screen's desktop, then adds t
 layout below. Positions are in pixels from the top-left of the screen (below the bar).
 Safe to re-run.
 
-Usage: workshop-desktop-widgets.py [--dry-run]
+Usage: workshop-desktop-widgets.py [--layout dashboard|glance] [--dry-run]
+  dashboard  the full instrument cluster (Blueprint)
+  glance     one rounded glance card (the minimalist themes)
 """
 import json
 import subprocess
@@ -17,7 +19,7 @@ CONNECTOR = "DP-2"  # left monitor
 # (plugin, x, y, width, height): gauge cluster (tachometer in the middle), odometer
 # under it, GPU boost gauge on the right of the cluster, character bottom-left, gear clock
 # to the right
-LAYOUT = [
+DASHBOARD = [
     ("org.workshop.coolant", 70, 150, 240, 240),
     ("org.workshop.tachometer", 320, 90, 330, 330),
     ("org.workshop.fuel", 660, 150, 240, 240),
@@ -26,6 +28,10 @@ LAYOUT = [
     ("org.workshop.character", 80, 420, 210, 210),
     ("org.workshop.gearclock", 1220, 80, 460, 460),
 ]
+GLANCE = [
+    ("org.workshop.glance", 80, 70, 600, 320),
+]
+LAYOUTS = {"dashboard": DASHBOARD, "glance": GLANCE}
 
 
 def plasma_screen_for(connector):
@@ -51,6 +57,8 @@ def run_js(js):
 
 
 def main():
+    name = sys.argv[sys.argv.index("--layout") + 1] if "--layout" in sys.argv else "dashboard"
+    LAYOUT = LAYOUTS[name]
     screen = plasma_screen_for(CONNECTOR)
     find = f"var d = desktopsForActivity(currentActivity()).filter(function (c) {{ return c.screen === {screen}; }})[0];"
     # Remove first, in its own call: removal is deferred, and widgets added in the same call
@@ -66,7 +74,7 @@ def main():
         return
     run_js(remove_js)
     time.sleep(2)
-    print(f"screen {screen} ({CONNECTOR}):", run_js(js).strip())
+    print(f"screen {screen} ({CONNECTOR}), {name}:", run_js(js).strip())
 
 
 if __name__ == "__main__":

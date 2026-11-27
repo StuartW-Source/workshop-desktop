@@ -319,7 +319,18 @@ def ensure_workshop_bar():
         print("Workshop bar missing: rebuilding it")
         sh(sys.executable, str(SCRIPTS / "workshop-bar.py"), quiet=False)
         time.sleep(10)
-        sh(sys.executable, str(SCRIPTS / "workshop-desktop-widgets.py"), quiet=False)
+        (WORKSHOP / "desktop-layout").unlink(missing_ok=True)  # apply places the theme's layout
+
+
+def apply_desktop(t):
+    """Desktop widgets for the theme: "glance" card or "dashboard"; only redone on a change."""
+    want = t.get("desktop", "dashboard")
+    f = WORKSHOP / "desktop-layout"
+    if f.exists() and f.read_text().strip() == want:
+        return
+    sh(sys.executable, str(SCRIPTS / "workshop-desktop-widgets.py"), "--layout", want, quiet=False)
+    WORKSHOP.mkdir(parents=True, exist_ok=True)
+    f.write_text(want + "\n")
 
 
 def apply_colorizer(preset_dir, overrides):
@@ -390,6 +401,7 @@ def apply(name, fade=True, wallpaper=True):
         sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "better_blur_dx")
         apply_colorizer(*b["colorizer"])
         apply_widgets_palette(t)
+        apply_desktop(t)
         apply_kando(t)
         kw("konsolerc", "Desktop Entry", "DefaultProfile", b["konsole"])
         ghostty_set_theme(b["ghostty"])
