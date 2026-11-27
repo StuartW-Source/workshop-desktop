@@ -106,7 +106,7 @@
      "right": 0
     }
    },
-   "spacing": 6,
+   "spacing": 3,
    "border": {
     "enabled": true,
     "customSides": false,
@@ -416,7 +416,7 @@
      "right": 10
     }
    },
-   "spacing": 6,
+   "spacing": 3,
    "border": {
     "enabled": true,
     "customSides": false,
@@ -726,7 +726,7 @@
      "right": 10
     }
    },
-   "spacing": 6,
+   "spacing": 3,
    "border": {
     "enabled": true,
     "customSides": false,

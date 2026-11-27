@@ -21,36 +21,45 @@ Full desktops (both screens): [Graphite](docs/screenshots/graphite.jpg),
 - `backups/` — local config backups (not tracked by git)
 
 ## Install
-Packages (AUR, via `paru`): `plasma6-applets-panel-colorizer`, `plasma6-applets-kurve-git`,
-`plasma6-applets-window-title`, `plasma6-applets-plasmusic-toolbar`, `konsave`.
+Packages:
 
 ```bash
-scripts/workshop-colorizer-presets.py   # write and install the Panel Colorizer presets
+sudo pacman -S --needed python-pyqt6 python-dbus python-pillow ttf-ibm-plex ttf-jetbrains-mono spectacle
+```
+
+```bash
+paru -S --needed plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasma6-applets-window-title plasma6-applets-plasmusic-toolbar kwin-effects-better-blur-dx klassy kando-bin konsave tela-circle-icon-theme-git bibata-cursor-theme-bin
+```
+
+`kwin-effects-better-blur-dx` needs rebuilding after Plasma updates.
+
+Then, in this order (each step is safe to re-run):
+
+```bash
+scripts/install-cli.sh                  # workshop-theme, -wallpaper, -palette, -launcher in ~/.local/bin
+scripts/workshop-plasmoids.sh           # build and install the Workshop widgets
+scripts/workshop-colorizer-presets.py   # base Panel Colorizer preset and island overrides
+scripts/workshop-desktops.sh            # four virtual desktops, 1-4
+scripts/workshop-kwin.sh                # Better Blur DX, cube, wobbly windows
+scripts/workshop-shortcuts.py           # cube Meta+Shift+C, wobbly toggle Meta+Shift+W
+scripts/workshop-kando.py               # Kando dial theme and menu (Meta+Space)
 scripts/workshop-bar.py                 # rebuild all panels (backs up first, restarts plasmashell)
+scripts/workshop-launcher-setup.py      # launcher on Meta and Alt+F1, autostart
+workshop-wallpaper folders              # ~/Pictures/Wallpapers/<theme> folders
+workshop-theme graphite                 # apply a theme (also places the desktop card)
+workshop-theme snapshot                 # optional: save every theme as a konsave profile
 ```
 
-`workshop-bar.py` deletes every panel and recreates them: a top bar anchored to the top edge
-and an auto-hiding dock on each screen. Settings of existing widgets (clock, system monitors,
-tray choices, launchers) are carried over. Use `--dry-run` to see the Plasma script without
-running it.
-
-`scripts/workshop-desktops.sh` creates 6 virtual desktops named N 1 2 3 4 5.
-`scripts/workshop-kwin.sh` applies KWin settings: Better Blur DX, cube, wobbly windows.
-`scripts/workshop-shortcuts.py` sets shortcuts: cube Meta+Shift+C, wobbly toggle Meta+Shift+W.
-`scripts/workshop-klassy.py` generates and applies the Klassy "Workshop" decoration preset.
-`scripts/workshop-kando.py` installs the Kando dial theme and menu (Meta+Space).
-
-Extra packages (AUR): `kwin-effects-better-blur-dx` (rebuild after Plasma updates), `klassy`, `kando-bin`.
-
-Custom widgets are installed with:
-
-```bash
-kpackagetool6 -t Plasma/Applet -i plasmoids/<id>   # first time; use -u to update
-```
+`workshop-bar.py` deletes every panel and recreates them: a top bar of pill islands and an
+auto-hiding dock on each screen. Settings of existing widgets (clock, tray choices, launchers)
+are carried over. Use `--dry-run` to see the Plasma script without running it.
+`workshop-plasmoids.sh` installs or updates widgets; after updating a tray widget it puts it
+back in the tray (Plasma drops it) and restarts plasmashell.
 
 ### The bar
-Rounded islands made with Panel Colorizer: panel spacers act as island separators. The bar is
-always the **Workshop Islands** preset. **Workshop Solid** is kept as a spare, unused for now.
+Rounded islands made with Panel Colorizer: Workshop spacers (`org.workshop.spacer`) act as
+island separators and keep the clock centred. Each theme has its own islands preset
+("Workshop <Theme> Islands"); **Workshop Islands** is the base preset before a theme is applied.
 Volume and network live in the tray so all status icons are the same size.
 
 Edit the look in `scripts/workshop-colorizer-presets.py`, then re-run it.
@@ -78,7 +87,7 @@ Three presets, each defined in one file under `presets/themes/`:
 | `forest` | deep green, jade accent, same shapes as Graphite | Tela-circle-green-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
 | `blueprint` | deep blue, white line art; outlined widgets | Breeze Dark, Bibata-Modern-Ice, IBM Plex Mono |
 
-Garage and Neon Tokyo were retired (their definitions are kept in `presets/themes/retired/`).
+Garage and Neon Tokyo were retired (removed; they are in the git history).
 
 Switch from the lamp buttons in the bar, or from a terminal:
 

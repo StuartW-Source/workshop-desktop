@@ -2,7 +2,7 @@
 
 Garage and Neon Tokyo were replaced by two monochrome themes in a sleek, minimal, rounded style
 that matches the launcher. Blueprint is unchanged. The old definitions are in
-`presets/themes/retired/` and can be restored by moving them back.
+git history (removed in the audit).
 
 ## Look
 - **Bar:** pills. No frosted band (`islands.panelBlur: false`, panel alpha 0): the islands sit

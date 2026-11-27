@@ -16,6 +16,7 @@ Everything applies live: no logout. Already-open apps pick up fonts/icons when r
 import copy
 import importlib.util
 import json
+from concurrent.futures import ThreadPoolExecutor
 import re
 import shutil
 import subprocess
@@ -395,27 +396,40 @@ def apply(name, fade=True, wallpaper=True):
     try:
         ensure_workshop_bar()
         b = build(t)
-        sh("plasma-apply-colorscheme", b["scheme"])
-        sh("plasma-apply-desktoptheme", b["plasmaStyle"])
-        sh("/usr/lib/plasma-changeicons", t["icons"])
-        sh("plasma-apply-cursortheme", t["cursor"])
-        apply_fonts(t)
-        # decoration: Klassy (a `stock` restore puts Breeze back, so set it every time)
-        kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.klassy")
+        # Config writes that share a file stay in one sequence; independent ones run side by
+        # side. kwinrc keys are written first, before Klassy and KWin reload.
+        kw("kwinrc", "org.kde.kdecoration2", "library", "org.kde.klassy")  # `stock` puts Breeze back
         kw("kwinrc", "org.kde.kdecoration2", "theme", "Klassy")
-        sh("klassy-settings", "-i", str(b["klassy"]))
-        sh("klassy-settings", "-w", tag(t))
         kw("kwinrc", "Effect-better-blur-dx", "BlurStrength", t["blurStrength"])
-        sh("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
-        sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "better_blur_dx")
-        apply_colorizer(*b["colorizer"])
-        apply_widgets_palette(t)
-        apply_desktop(t)
-        apply_kando(t)
-        kw("konsolerc", "Desktop Entry", "DefaultProfile", b["konsole"])
-        ghostty_set_theme(b["ghostty"])
-        if wallpaper:
-            apply_wallpaper(t)
+
+        def kdeglobals():  # colour scheme, icons and fonts all write kdeglobals
+            sh("plasma-apply-colorscheme", b["scheme"])
+            sh("/usr/lib/plasma-changeicons", t["icons"])
+            apply_fonts(t)
+
+        def kwin():
+            sh("klassy-settings", "-i", str(b["klassy"]))
+            sh("klassy-settings", "-w", tag(t))
+            sh("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
+            sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "better_blur_dx")
+
+        def plasmashell():  # these all go through plasmashell's scripting, one after another
+            apply_colorizer(*b["colorizer"])
+            apply_widgets_palette(t)
+            apply_desktop(t)
+            if wallpaper:
+                apply_wallpaper(t)
+
+        jobs = [kdeglobals, kwin, plasmashell,
+                lambda: sh("plasma-apply-desktoptheme", b["plasmaStyle"]),
+                lambda: sh("plasma-apply-cursortheme", t["cursor"])]
+        with ThreadPoolExecutor(len(jobs)) as pool:
+            futures = [pool.submit(j) for j in jobs]
+            apply_kando(t)
+            kw("konsolerc", "Desktop Entry", "DefaultProfile", b["konsole"])
+            ghostty_set_theme(b["ghostty"])
+            for f in futures:
+                f.result()
         (WORKSHOP / "theme").write_text(name + "\n")
         wp.notify_widgets()  # widgets re-read palette.json and the theme now
         print(f"theme: {t['title']}")
@@ -462,7 +476,9 @@ def start_fade():
     run = Path(f"/run/user/{subprocess.run(['id', '-u'], capture_output=True, text=True).stdout.strip()}") / "workshop-fade"
     run.mkdir(parents=True, exist_ok=True)
     shot, done = run / "shot.png", run / "done"
+    ready = run / "done.ready"
     done.unlink(missing_ok=True)
+    ready.unlink(missing_ok=True)
     shot.unlink(missing_ok=True)
     sh("spectacle", "-b", "-n", "-f", "-o", str(shot))
     for _ in range(40):
@@ -471,11 +487,15 @@ def start_fade():
         time.sleep(0.1)
     if not shot.exists():
         return None
-    env = dict(__import__("os").environ, QML_XHR_ALLOW_FILE_READ="1",  # this process only
+    env = dict(__import__("os").environ, QML_XHR_ALLOW_FILE_READ="1", QML_XHR_ALLOW_FILE_WRITE="1",  # this process only
                QT_WAYLAND_SHELL_INTEGRATION="layer-shell")  # overlay layer: above the panels
     proc = subprocess.Popen(["qml6", str(FADE_QML), "--", str(shot), str(done)], env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    time.sleep(0.6)  # let the overlay map before changing anything
+    # start as soon as the overlay is on screen (it writes `ready` after its first frame)
+    for _ in range(40):
+        if ready.exists():
+            break
+        time.sleep(0.025)
     return proc, done
 
 
@@ -483,7 +503,7 @@ def end_fade(fader):
     if not fader:
         return
     proc, done = fader
-    time.sleep(0.8)  # let plasmashell/KWin repaint with the new theme
+    time.sleep(0.35)  # let plasmashell/KWin repaint with the new theme before fading
     done.write_text("1")
     try:
         proc.wait(timeout=5)

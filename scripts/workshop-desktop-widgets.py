@@ -73,7 +73,13 @@ def main():
         print(f"// Plasma screen {screen} = {CONNECTOR}\n{js}")
         return
     run_js(remove_js)
-    time.sleep(2)
+    # removal is deferred: wait until the old widgets are gone (usually well under a second)
+    left = find + "\nprint(d.widgets().filter(function (w) { return w.type.indexOf('org.workshop.') === 0; }).length);"
+    for _ in range(40):
+        time.sleep(0.05)
+        if run_js(left).strip() == "0":
+            break
+    time.sleep(0.15)
     print(f"screen {screen} ({CONNECTOR}), {name}:", run_js(js).strip())
 
 

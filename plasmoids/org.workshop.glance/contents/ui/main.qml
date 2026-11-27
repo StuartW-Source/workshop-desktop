@@ -42,7 +42,9 @@ PlasmoidItem {
         property real shown: 0
         onValueChanged: if (Math.abs(value - shown) >= 1) shown = value
         Behavior on shown { NumberAnimation { duration: 500; easing.type: Easing.OutCubic } }
-        readonly property real d: Math.min(width, height - lbl.height - 6)
+        // label size from the ring's own height (not the label's), so there's no binding loop
+        readonly property real labelSize: Math.max(10, height * 0.11)
+        readonly property real d: Math.max(10, Math.min(width, height - labelSize * 1.5 - 6))
         readonly property real stroke: Math.max(3, d * 0.075)
         implicitWidth: 90
         implicitHeight: 110
@@ -92,7 +94,7 @@ PlasmoidItem {
             anchors.horizontalCenter: parent.horizontalCenter
             text: ring.label
             color: pal.dim
-            font.pixelSize: Math.max(10, ring.d * 0.15)
+            font.pixelSize: ring.labelSize
             font.letterSpacing: 1.5
             font.capitalization: Font.AllUppercase
         }

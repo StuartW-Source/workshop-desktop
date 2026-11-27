@@ -126,7 +126,7 @@ PlasmoidItem {
                     Accessible.role: Accessible.Button
                     Accessible.name: vdi.desktopNames[index] ?? ""
 
-                    readonly property bool hovered: hover.hovered && hover.index === index
+                    readonly property bool hovered: hover.containsMouse && hover.index === index
                 }
             }
         }

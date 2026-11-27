@@ -102,12 +102,12 @@ PlasmoidItem {
         onTriggered: root.run(root.batteryCmd)
     }
     onExpandedChanged: {
-        if (!expanded)
+        if (!root.expanded)
             return;
-        page = "main";
-        run(topCmd);
-        run(themeCmd);
-        run(batteryCmd);
+        root.page = "main";
+        root.run(root.topCmd);
+        root.run(root.themeCmd);
+        root.run(root.batteryCmd);
     }
 
     function launchApp(id) {

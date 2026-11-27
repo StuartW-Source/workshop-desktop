@@ -15,7 +15,17 @@ QtObject {
     readonly property var args: Qt.application.arguments
     readonly property string shot: args[args.length - 2]
     readonly property string doneFile: args[args.length - 1]
+    // written once every screen's overlay has drawn a frame, so the theme change can start
+    readonly property string readyFile: doneFile + ".ready"
     property real level: 1
+    property int shown: 0
+    function frameShown() {
+        if (++shown !== Qt.application.screens.length)
+            return;
+        const xhr = new XMLHttpRequest();   // needs QML_XHR_ALLOW_FILE_WRITE=1 (this process only)
+        xhr.open("PUT", "file://" + readyFile, false);
+        try { xhr.send("1"); } catch (e) {}
+    }
 
     property var poll: Timer {
         interval: 100
@@ -45,8 +55,8 @@ QtObject {
         target: app
         property: "level"
         to: 0
-        duration: 700
-        easing.type: Easing.InOutQuad
+        duration: 480
+        easing.type: Easing.InOutCubic
         onFinished: Qt.quit()
     }
 
@@ -69,6 +79,8 @@ QtObject {
             color: "transparent"
             visible: true
             title: "workshop-fade"
+            property bool reported: false
+            onFrameSwapped: if (!reported) { reported = true; app.frameShown(); }
             Image {
                 anchors.fill: parent
                 source: "file://" + app.shot

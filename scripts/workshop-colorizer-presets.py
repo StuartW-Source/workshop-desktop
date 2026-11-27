@@ -23,7 +23,6 @@ COLORIZER_GLOBALS = Path("/usr/share/plasma/plasmoids/luisbocanegra.panel.colori
 ISLANDS = "Workshop Islands"
 ISLAND_PAD = 10  # px the island background extends past its first/last widget
 OVERRIDES_FILE = OUT / "island-overrides.json"
-SOLID = "Workshop Solid"
 
 
 def color(system="backgroundColor", cset="Window", alpha=1.0, custom=None, enabled=True):
@@ -132,42 +131,9 @@ def islands():
     }
 
 
-def solid():
-    return {
-        "panel": {"normal": {
-            "enabled": True,
-            "blurBehind": False,
-            "backgroundColor": color("backgroundColor", "Window", 1.0),
-            "foregroundColor": color("textColor", "Window", enabled=False),
-            "radius": corners(0),
-            "border": border(0, color("highlightColor", "View")),
-            "shadow": shadow(0.4, 6),
-        }},
-        "widgets": {"normal": {
-            "enabled": True,
-            "blurBehind": False,
-            "backgroundColor": color("backgroundColor", "Button", 0.55),
-            "foregroundColor": color("textColor", "Window", enabled=False),
-            "radius": corners(8),
-            "margin": sides(top=5, bottom=5),
-            "padding": sides(left=4, right=4),
-            "spacing": 3,
-            "border": border(0, color("highlightColor", "View")),
-            "shadow": shadow(0, 0),
-        }},
-        "trayWidgets": {"normal": {"enabled": False}},
-        "nativePanel": {
-            "background": {"enabled": True, "opacity": 0, "shadow": False},
-            "floatingDialogs": True,
-            "floatingDialogsAllowOverride": True,
-            "fillAreaOnDeFloat": True,
-        },
-    }
-
-
 def main():
     install = "--no-install" not in sys.argv
-    for name, build in ((ISLANDS, islands), (SOLID, solid)):
+    for name, build in ((ISLANDS, islands),):
         d = OUT / name
         d.mkdir(parents=True, exist_ok=True)
         (d / "settings.json").write_text(json.dumps({"globalSettings": build()}, indent=1) + "\n")
