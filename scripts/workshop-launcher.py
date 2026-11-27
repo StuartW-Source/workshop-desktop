@@ -5,13 +5,14 @@
     workshop-launcher toggle     show/hide it (starts it first if needed)
     workshop-launcher reindex    rebuild the app list now
     workshop-launcher top [N]    print the N most-used apps as JSON (id, name, icon)
-    workshop-launcher launch ID  start an app by desktop id and count it as used
+    workshop-launcher launch ID  bring the app forward if it's open, else start it (counts as used)
 
 The resident process owns the D-Bus service org.workshop.Launcher (/Launcher, method
 toggle), which KWin calls when Meta is pressed on its own (kwinrc [ModifierOnlyShortcuts]).
 The window is a wlr-layer-shell overlay (LayerShellQt), so it sits above panels and gets the
 keyboard while open. Apps come from the XDG .desktop files; launches go through
-`kstart --application`, and usage is remembered so the apps you open most come first.
+`gtk-launch`, an app that's already open is brought forward instead of started again, and
+usage is remembered so the apps you open most come first.
 """
 import configparser
 import json
@@ -148,6 +149,9 @@ def index_apps():
                 "icon": icon or "application-x-executable",
                 "terms": " ".join([localised(e, "GenericName"), localised(e, "Keywords").replace(";", " "),
                                    e.get("Categories", "").replace(";", " "), exe]).lower(),
+                # how its windows identify themselves (to bring an open app forward)
+                "match": sorted({x.lower() for x in (did.removesuffix(".desktop"), exe,
+                                                    e.get("StartupWMClass", "")) if x}),
             })
     return apps
 
@@ -231,15 +235,66 @@ def folders(apps):
             for k, n, i in FOLDERS if k in ("recent", "all") or counts.get(k)]
 
 
-def launch_app(did):
-    subprocess.Popen(["kstart", "--application", did], start_new_session=True,
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def start_app(did):
+    """Start an app from its .desktop file. gtk-launch hands it to the session and exits
+    (kstart --application waited for a window forever, and never opened some apps such as
+    Dolphin while its daemon ran). Run through a detached shell so no zombie is left behind."""
+    subprocess.run(["sh", "-c", 'gtk-launch "$1" >/dev/null 2>&1 &', "sh", did.removesuffix(".desktop")])
+
+
+# KWin script: bring the app's most recent window forward (un-minimise, switch to its desktop,
+# focus); if it has no window, ask the launcher to start it (launchNew).
+ACTIVATE_JS = """
+const keys = %(keys)s;
+let best = null;
+for (const w of workspace.stackingOrder) {
+    if (!w.normalWindow || w.skipTaskbar) continue;
+    const ids = [w.desktopFileName, w.resourceClass, w.resourceName].map(x => (x || "").toLowerCase());
+    if (ids.some(x => x && keys.indexOf(x) >= 0)) best = w;   // stacking order: last = most recent
+}
+if (best) {
+    if (best.minimized) best.minimized = false;
+    if (!best.onAllDesktops && best.desktops.length && best.desktops.indexOf(workspace.currentDesktop) < 0)
+        workspace.currentDesktop = best.desktops[0];
+    workspace.activeWindow = best;
+} else {
+    callDBus("org.workshop.Launcher", "/Launcher", "org.workshop.Launcher", "launchNew", %(did)s);
+}
+"""
+
+
+def activate_or_launch(did, keys):
+    """Bring an already-open app forward, or start it. Runs a one-shot KWin script."""
+    run = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "workshop-launcher-activate.js"
+    run.write_text(ACTIVATE_JS % {"keys": json.dumps(keys), "did": json.dumps(did)})
+    name = f"workshop-activate-{time.time_ns()}"
+    r = subprocess.run(["qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.loadScript",
+                        str(run), name], capture_output=True, text=True)
+    sid = r.stdout.strip()
+    if r.returncode != 0 or not sid.lstrip("-").isdigit() or int(sid) < 0:
+        start_app(did)  # KWin scripting unavailable: just start it
+        return
+    subprocess.run(["qdbus6", "org.kde.KWin", f"/Scripting/Script{sid}", "org.kde.kwin.Script.run"],
+                   capture_output=True)
+    # unload a moment later: unloading straight away can cancel the script's D-Bus callback
+    subprocess.Popen(["sh", "-c", f"sleep 2; qdbus6 org.kde.KWin /Scripting "
+                      f"org.kde.kwin.Scripting.unloadScript {name}"],
+                     start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def count_use(did):
     usage = load_usage()
     r = usage.setdefault(did, {"count": 0})
     r["count"] = r.get("count", 0) + 1
     r["last"] = time.time()
     save_usage(usage)
     return usage
+
+
+def launch_app(did):
+    """Without the resident launcher (no KWin callback target): count it and start it."""
+    start_app(did)
+    return count_use(did)
 
 
 def search(apps, usage, text, folder="recent"):
@@ -344,7 +399,13 @@ def run_daemon():
 
         @pyqtSlot(str)
         def launch(self, did):
-            self.usage = launch_app(did)
+            self.activateOrLaunch(did)
+
+        def activateOrLaunch(self, did):
+            app = next((a for a in self.apps if a["id"] == did), None)
+            keys = app["match"] if app else [did.removesuffix(".desktop").lower()]
+            self.usage = count_use(did)
+            activate_or_launch(did, keys)
 
         @pyqtSlot(str)
         def searchEverything(self, text):  # hand the query to KRunner
@@ -376,6 +437,14 @@ def run_daemon():
         @pyqtSlot()
         def reindex(self):
             backend.reindex()
+
+        @pyqtSlot(str)
+        def activateOrLaunch(self, did):   # bring an open app forward, or start it
+            backend.activateOrLaunch(did)
+
+        @pyqtSlot(str)
+        def launchNew(self, did):          # called back by the KWin script: no open window
+            start_app(did)
 
     holder = QObject()
     Adaptor(holder)
@@ -409,8 +478,11 @@ def main():
     elif cmd == "reindex":
         dbus_call("reindex")
     elif cmd == "launch" and len(sys.argv) > 2:
-        launch_app(sys.argv[2])
-        dbus_call("reloadUsage")
+        # through the resident launcher (brings an open app forward); else just start it
+        r = subprocess.run(["qdbus6", SERVICE, PATH, f"{IFACE}.activateOrLaunch", sys.argv[2]],
+                           capture_output=True)
+        if r.returncode != 0:
+            launch_app(sys.argv[2])
     elif cmd == "top":
         n = int(sys.argv[2]) if len(sys.argv) > 2 else 8
         top = search(index_apps(), load_usage(), "", "recent")[:n]

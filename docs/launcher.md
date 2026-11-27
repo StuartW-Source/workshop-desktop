@@ -31,7 +31,14 @@ monospace font, the selected row highlighted.
   ("text editor", "photo"), then letters in order; plus a boost for apps you use.
 - With an empty query it shows the apps you use most (usage halves in weight every 30 days
   unused), topped up with your browser, terminal, files, settings and editor.
-- Launch: `kstart --application <id>`; usage is saved in
+- Open apps come forward: launching an app that already has a window (matched by its desktop
+  file, executable or StartupWMClass against KWin's desktopFileName / resourceClass /
+  resourceName) un-minimises its most recent window, switches to its desktop and focuses it,
+  through a one-shot KWin script. With no window, the script calls back `launchNew` and the app
+  starts. The quick panel's app tiles go through the same path (`workshop-launcher launch ID`).
+- Launch: `gtk-launch <id>` through a detached shell. (`kstart --application` waited forever
+  for a window, leaving a process behind per launch, and never opened Dolphin while its daemon
+  ran.) Usage is saved in
   `~/.local/share/workshop/launcher-usage.json`.
 - Colours follow the Plasma colour scheme (View background and text) and the Workshop accent
   from `palette.json`, so the card matches each theme. The font is the theme's monospace font.
