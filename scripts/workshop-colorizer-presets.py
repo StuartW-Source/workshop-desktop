@@ -55,7 +55,16 @@ def border(width, col):
 
 def islands():
     return {
-        "panel": {"normal": {"enabled": False}},
+        # Faint tint + blur across the whole bar, so the gaps between islands are frosted.
+        "panel": {"normal": {
+            "enabled": True,
+            "blurBehind": True,
+            "backgroundColor": color("backgroundColor", "Window", 0.18),
+            "foregroundColor": color("textColor", "Window", enabled=False),
+            "radius": corners(0),
+            "border": border(0, color("highlightColor", "View")),
+            "shadow": shadow(0, 0),
+        }},
         "widgets": {"normal": {
             "enabled": True,
             "blurBehind": True,

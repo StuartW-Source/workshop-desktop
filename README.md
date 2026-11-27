@@ -26,6 +26,13 @@ tray choices, launchers) are carried over. Use `--dry-run` to see the Plasma scr
 running it.
 
 `scripts/workshop-desktops.sh` creates 6 virtual desktops named N 1 2 3 4 5.
+`scripts/workshop-kwin.sh` applies KWin settings (blur so far).
+
+Custom widgets are installed with:
+
+```bash
+kpackagetool6 -t Plasma/Applet -i plasmoids/<id>   # first time; use -u to update
+```
 
 ### The bar
 Rounded islands made with Panel Colorizer: panel spacers act as island separators. The bar is

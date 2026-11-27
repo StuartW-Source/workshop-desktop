@@ -48,7 +48,7 @@ BAR_LAYOUT = [
     "luisbocanegra.panel.colorizer",
     # left
     "org.kde.plasma.kickoff",
-    "org.kde.plasma.pager",          # replaced by the gear switcher in Phase 3
+    "org.workshop.desktopdots",      # becomes the gear switcher in Phase 3
     "org.kde.windowtitle",
     "<>",
     # centre
@@ -62,6 +62,12 @@ BAR_LAYOUT = [
     "|",
     "org.kde.plasma.systemtray",       # status island: tray incl. volume and network
 ]
+
+
+# Settings forced on top of whatever is carried over from the old panels.
+WIDGET_OVERRIDES = {
+    "org.kde.plasma.digitalclock": {("Appearance",): {"showDate": "false"}},  # time only
+}
 
 
 def read_old_panels():
@@ -138,6 +144,7 @@ def bar_js(screen, old):
         f"p.height = {BAR_HEIGHT};",
         "p.lengthMode = 'fill';",
         "p.floating = false;",  # anchored to the top edge; the islands float inside it
+        "p.opacity = 'translucent';",  # adaptive goes opaque (no blur) when a window is maximised
         "p.hiding = 'none';",
     ]
     n = 0
@@ -176,7 +183,10 @@ def bar_js(screen, old):
                 "presetAutoloading": json.dumps(auto),
             }})
         else:
-            lines += widget_js(var, item, take(old, item))
+            g = take(old, item)
+            for path, kv in WIDGET_OVERRIDES.get(item, {}).items():
+                g[path] = {**g.get(path, {}), **kv}
+            lines += widget_js(var, item, g)
     return lines
 
 
