@@ -118,7 +118,8 @@ PlasmoidItem {
             width: Math.min(parent.width, parent.height) * 0.9
             height: width
             readonly property real u: width / 100
-            readonly property color body: root.mood === "hot" ? Qt.tint(workshopPalette.bezel, Qt.alpha(workshopPalette.danger, 0.55)) : workshopPalette.bezel
+            readonly property color body: root.mood === "hot" ? Qt.tint(workshopPalette.bezel, Qt.alpha(workshopPalette.danger, 0.55))
+                                          : workshopPalette.outline ? "transparent" : workshopPalette.bezel
             readonly property color eye: root.mood === "hot" ? workshopPalette.danger
                                          : root.mood === "updated" ? workshopPalette.ok : workshopPalette.led
 
@@ -157,7 +158,7 @@ PlasmoidItem {
                     x: 20 * bot.u; y: 20 * bot.u; width: 60 * bot.u; height: 46 * bot.u
                     radius: 12 * bot.u
                     color: bot.body
-                    border.color: Qt.darker(bot.body, 1.5)
+                    border.color: workshopPalette.outline ? workshopPalette.ink : Qt.darker(bot.body, 1.5)
                     border.width: 2 * bot.u
                     CarbonFace {
                         anchors.fill: parent
@@ -221,7 +222,7 @@ PlasmoidItem {
                     x: 28 * bot.u; y: 68 * bot.u; width: 44 * bot.u; height: 26 * bot.u
                     radius: 8 * bot.u
                     color: bot.body
-                    border.color: Qt.darker(bot.body, 1.5)
+                    border.color: workshopPalette.outline ? workshopPalette.ink : Qt.darker(bot.body, 1.5)
                     border.width: 2 * bot.u
                     CarbonFace {
                         anchors.fill: parent

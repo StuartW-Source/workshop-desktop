@@ -46,8 +46,8 @@ PlasmoidItem {
         implicitWidth: row.implicitWidth + drum * 0.3
         implicitHeight: drum * 1.35
         radius: drum * 0.18
-        color: "#0c0d0f"
-        border.color: workshopPalette.bezel
+        color: workshopPalette.outline ? "transparent" : "#0c0d0f"
+        border.color: workshopPalette.outline ? workshopPalette.ink : workshopPalette.bezel
         border.width: Math.max(1, drum * 0.06)
         CarbonFace {
             anchors.fill: parent
@@ -73,7 +73,8 @@ PlasmoidItem {
                         height: parent.height
                         radius: width * 0.12
                         clip: true
-                        color: counter.tenths.indexOf(parent.index) >= 0 ? Qt.darker(workshopPalette.needle, 1.9) : "#1b1c20"
+                        color: counter.tenths.indexOf(parent.index) >= 0 ? Qt.darker(workshopPalette.needle, 1.9)
+                               : (workshopPalette.carbon ? "#1b1c20" : (workshopPalette.outline ? "transparent" : workshopPalette.face))
                         Column {
                             id: strip
                             readonly property int d: Number(counter.digits.charAt(drumWindow.parent.index)) || 0

@@ -83,7 +83,7 @@ Item {
         height: width
         radius: width / 2
         color: dial.pal.face
-        border.color: dial.pal.neon ? dial.pal.glow : "transparent"
+        border.color: dial.pal.neon ? dial.pal.glow : (dial.pal.outline ? dial.pal.ink : "transparent")
         border.width: dial.pal.outline || dial.pal.neon ? Math.max(1, dial.r * 0.03) : 0
         gradient: dial.pal.outline ? null : faceGradient
         Gradient {

@@ -71,11 +71,16 @@ PlasmoidItem {
         readonly property real cy: height / 2
         readonly property real m: rad * 0.016  // gear module
 
-        // machined metals; orange parts follow the palette's needle colour
-        readonly property color brass: workshopPalette.carbon ? "#b9bec6" : Qt.darker(workshopPalette.warn, 1.35)     // aluminium
-        readonly property color brassDark: workshopPalette.carbon ? "#4a4f57" : Qt.darker(workshopPalette.warn, 1.9)  // titanium
-        readonly property color steel: workshopPalette.carbon ? "#868c95" : Qt.lighter(workshopPalette.bezel, 1.5)
-        readonly property color anodised: Qt.darker(workshopPalette.needle, 1.1)
+        // gear colours per style: carbon = aluminium/titanium, neon = pink/violet/cyan,
+        // outline = blueprint line art, metal = brass/steel
+        readonly property bool lineArt: workshopPalette.outline
+        readonly property color brass: workshopPalette.carbon ? "#b9bec6" : workshopPalette.neon ? Qt.darker(workshopPalette.accent, 1.25)
+                                       : lineArt ? workshopPalette.ink : Qt.darker(workshopPalette.warn, 1.35)
+        readonly property color brassDark: workshopPalette.carbon ? "#4a4f57" : workshopPalette.neon ? workshopPalette.bezel
+                                           : lineArt ? workshopPalette.dim : Qt.darker(workshopPalette.warn, 1.9)
+        readonly property color steel: workshopPalette.carbon ? "#868c95" : workshopPalette.neon ? Qt.darker(workshopPalette.second, 1.3)
+                                       : lineArt ? workshopPalette.ink : Qt.lighter(workshopPalette.bezel, 1.5)
+        readonly property color anodised: lineArt ? workshopPalette.accent : Qt.darker(workshopPalette.needle, 1.1)
 
         // gear rotations; H and M carry the hands (rotation 0 = tooth along +x = 3 o'clock,
         // so subtract 90 to line hands up with 12 o'clock)
@@ -127,13 +132,13 @@ PlasmoidItem {
 
         // ---- back plane: hour wheel and its idler ---------------------------------------------
         Gear {
-            teeth: 72; module_: clock.m
+            teeth: 72; module_: clock.m; outline: clock.lineArt
             cx: clock.cx; cy: clock.cy
             color: clock.brassDark
             rotation: clock.hRot
         }
         Gear {
-            teeth: 20; module_: clock.m
+            teeth: 20; module_: clock.m; outline: clock.lineArt
             cx: clock.cx + clock.posA.x; cy: clock.cy + clock.posA.y
             color: clock.steel
             rotation: root.mesh(clock.hRot, 72, 20, clock.phiA)
@@ -141,33 +146,33 @@ PlasmoidItem {
 
         // ---- front plane: minute wheel, its idlers, and the seconds train --------------------
         Gear {
-            teeth: 40; module_: clock.m
+            teeth: 40; module_: clock.m; outline: clock.lineArt
             cx: clock.cx; cy: clock.cy
             color: clock.brass
             rotation: clock.mRot
         }
         Gear {
             id: gearB
-            teeth: 18; module_: clock.m
+            teeth: 18; module_: clock.m; outline: clock.lineArt
             cx: clock.cx + clock.posB.x; cy: clock.cy + clock.posB.y
             color: clock.steel
             rotation: root.mesh(clock.mRot, 40, 18, clock.phiB)
         }
         Gear {
-            teeth: 10; module_: clock.m
+            teeth: 10; module_: clock.m; outline: clock.lineArt
             cx: clock.cx + clock.posG.x; cy: clock.cy + clock.posG.y
             color: clock.anodised
             rotation: root.mesh(gearB.rotation, 18, 10, clock.phiG)
         }
         Gear {
             id: gearE
-            teeth: 26; module_: clock.m
+            teeth: 26; module_: clock.m; outline: clock.lineArt
             cx: clock.cx + clock.posE.x; cy: clock.cy + clock.posE.y
             color: clock.anodised
             rotation: clock.eRot
         }
         Gear {
-            teeth: 12; module_: clock.m
+            teeth: 12; module_: clock.m; outline: clock.lineArt
             cx: clock.cx + clock.posF.x; cy: clock.cy + clock.posF.y
             color: clock.steel
             rotation: root.mesh(clock.eRot, 26, 12, clock.phiF)

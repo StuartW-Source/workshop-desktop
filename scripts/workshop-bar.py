@@ -30,7 +30,11 @@ DOCK_HEIGHT = 52
 # Spacer length between neighbouring islands. Island ends are widened by ISLAND_PAD (see
 # workshop-colorizer-presets.py), so the visible gap is about ISLAND_GAP - 8 px.
 ISLAND_GAP = 18
-ISLAND_OVERRIDES = REPO / "presets" / "panel-colorizer" / "island-overrides.json"
+# The active theme (workshop-theme) writes its own overrides and islands preset here.
+THEME_OVERRIDES = HOME / ".config" / "workshop" / "island-overrides.json"
+THEME_PRESET = HOME / ".config" / "workshop" / "islands-preset"
+ISLAND_OVERRIDES = THEME_OVERRIDES if THEME_OVERRIDES.exists() else REPO / "presets" / "panel-colorizer" / "island-overrides.json"
+ISLANDS_PRESET = THEME_PRESET.read_text().strip() if THEME_PRESET.exists() else str(HOME / ".config" / "panel-colorizer" / "presets" / "Workshop Islands")
 
 # Always enabled in the tray. Kept in the tray (not standalone) so their icons match the
 # tray's size: standalone icon applets grow to the full bar height.
@@ -66,6 +70,8 @@ BAR_LAYOUT = [
     "org.workshop.tachometer",       # mini dials (Phase 3); click for the full gauge
     "org.workshop.coolant",
     "org.workshop.fuel",
+    "|",
+    "org.workshop.themeswitcher",      # Garage / Neon / Blueprint / stock lamps
     "|",
     "org.workshop.wallpapers",         # wallpaper switcher, in the tray's island
     "org.kde.plasma.systemtray",       # status island: tray incl. volume and network
@@ -188,7 +194,7 @@ def bar_js(screen, old):
         elif item == "luisbocanegra.panel.colorizer":
             auto = {
                 "enabled": True,
-                "normal": str(PRESETS / "Workshop Islands"),  # islands all the time
+                "normal": ISLANDS_PRESET,  # islands all the time (theme-specific)
             }
             lines += widget_js(var, item, {("General",): {
                 "hideWidget": "true",

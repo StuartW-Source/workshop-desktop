@@ -13,6 +13,7 @@ Item {
     property color color: "#b08a3e"
     property color edge: Qt.darker(color, 1.6)
     property int spokes: teeth >= 30 ? 6 : (teeth >= 18 ? 4 : 0)
+    property bool outline: false   // blueprint line art: stroked, not filled
 
     readonly property real pitchR: module_ * teeth / 2
     readonly property real tipR: pitchR + module_
@@ -23,7 +24,7 @@ Item {
     x: cx - tipR
     y: cy - tipR
 
-    function outline() {
+    function toothPath() {
         const pts = [];
         const p = 2 * Math.PI / teeth;
         const c = tipR;
@@ -44,11 +45,11 @@ Item {
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
-            fillColor: gear.color
-            strokeColor: gear.edge
-            strokeWidth: 1
+            fillColor: gear.outline ? "transparent" : gear.color
+            strokeColor: gear.outline ? gear.color : gear.edge
+            strokeWidth: gear.outline ? 1.5 : 1
             joinStyle: ShapePath.MiterJoin
-            PathPolyline { path: gear.outline() }
+            PathPolyline { path: gear.toothPath() }
         }
     }
 
@@ -57,9 +58,11 @@ Item {
         visible: gear.spokes > 0
         anchors.centerIn: parent
         width: gear.rootR * 1.62
+        border.color: gear.color
+        border.width: gear.outline ? 1 : 0
         height: width
         radius: width / 2
-        color: Qt.darker(gear.color, 1.9)
+        color: gear.outline ? "transparent" : Qt.darker(gear.color, 1.9)
     }
     Repeater {
         model: gear.spokes
@@ -67,7 +70,7 @@ Item {
             required property int index
             anchors.centerIn: parent
             width: gear.rootR * 1.66
-            height: Math.max(2, gear.rootR * 0.16)
+            height: gear.outline ? 1.5 : Math.max(2, gear.rootR * 0.16)
             radius: height / 2
             color: gear.color
             rotation: index * 180 / gear.spokes
@@ -80,15 +83,15 @@ Item {
         width: Math.max(6, gear.rootR * 0.42)
         height: width
         radius: width / 2
-        color: gear.color
-        border.color: gear.edge
-        border.width: 1
+        color: gear.outline ? "transparent" : gear.color
+        border.color: gear.outline ? gear.color : gear.edge
+        border.width: gear.outline ? 1.5 : 1
         Rectangle {
             anchors.centerIn: parent
             width: parent.width * 0.42
             height: width
             radius: width / 2
-            color: Qt.darker(gear.color, 2.4)
+            color: gear.outline ? gear.color : Qt.darker(gear.color, 2.4)
         }
     }
 }

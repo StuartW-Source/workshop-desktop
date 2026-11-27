@@ -118,7 +118,7 @@ PlasmoidItem {
         Rectangle {
             anchors.fill: parent
             radius: width * 0.22
-            color: lamp.info.on ? Qt.darker(lamp.info.color, 1.35) : "#0e0f11"
+            color: lamp.info.on ? Qt.darker(lamp.info.color, 1.35) : (workshopPalette.outline ? "transparent" : "#0e0f11")
             border.color: lamp.info.on ? Qt.lighter(lamp.info.color, 1.2) : "#2a2d33"
             border.width: 1
         }

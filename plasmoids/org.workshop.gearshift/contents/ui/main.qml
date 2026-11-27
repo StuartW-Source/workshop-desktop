@@ -204,7 +204,9 @@ PlasmoidItem {
         Rectangle {
             anchors.fill: parent
             radius: Kirigami.Units.gridUnit
-            color: workshopPalette.bezel
+            color: workshopPalette.outline ? "transparent" : workshopPalette.bezel
+            border.color: workshopPalette.ink
+            border.width: workshopPalette.outline ? 1 : 0
             visible: !root.inPanel
             CarbonFace {
                 anchors.fill: parent
