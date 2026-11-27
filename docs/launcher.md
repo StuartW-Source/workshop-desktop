@@ -1,0 +1,32 @@
+# Launcher (2026-11-27)
+
+Modelled on the reference: a framed dark card with a search field and a list of apps in a
+monospace font, the selected row highlighted.
+
+## How it works
+- `scripts/workshop-launcher.py` stays resident (PyQt6; started at login from
+  `~/.config/autostart`). It owns the D-Bus service `org.workshop.Launcher` (`/Launcher`,
+  `toggle`, `reindex`). KWin calls `toggle` when Meta is pressed and released on its own:
+  `kwinrc [ModifierOnlyShortcuts] Meta=org.workshop.Launcher,/Launcher,org.workshop.Launcher,toggle`.
+  Staying resident makes it open instantly.
+- The window (`scripts/workshop-launcher.qml`) is a wlr-layer-shell overlay (LayerShellQt), full
+  screen and transparent, with the card centred. It sits above panels, takes the keyboard while
+  open, opens on the screen you're working on, and closes on a click outside the card.
+- Apps: XDG `.desktop` files (user entries override system ones), skipping NoDisplay/Hidden,
+  OnlyShowIn/NotShowIn and missing TryExec. The list is rebuilt when an applications folder
+  changes.
+- Search: name prefix, then word prefix, then substring, then generic name / keywords /
+  categories / executable, then letters in order; plus a boost for apps you use. Seven results.
+- With an empty query it shows the apps you use most (usage halves in weight every 30 days
+  unused), topped up with your browser, terminal, files, settings and editor.
+- Launch: `kstart --application <id>`; usage is saved in
+  `~/.local/share/workshop/launcher-usage.json`.
+- Colours follow the Plasma colour scheme (View background and text) and the Workshop accent
+  from `palette.json`, so the card matches each theme. The font is the theme's monospace font.
+
+## Setup / undo
+`scripts/workshop-launcher-setup.sh` links the CLI, adds the app entry and autostart, and binds
+Meta. `--undo` puts Meta back on Plasma's launcher and removes the autostart.
+
+## Not yet tested
+Typing into the open launcher and launching an app (needs a real key press).

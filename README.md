@@ -87,6 +87,17 @@ theme rebuilds the Workshop bar and desktop widgets. Put images in
 A switch takes about 4 s, under a cross-fade. Konsole and Ghostty follow the theme too; `stock`
 puts Ghostty back on your own theme (saved in `~/.config/workshop/ghostty-theme.orig`).
 
+## Launcher
+Press **Meta** on its own: a centred search card (layer-shell overlay) lists your most-used apps;
+type to filter, Up/Down/Tab to move, Enter to launch, Esc or click outside to close. With no
+match, Enter hands the text to KRunner. Kickoff stays on Alt+F1.
+
+```bash
+scripts/workshop-launcher-setup.sh
+```
+
+Undo with `scripts/workshop-launcher-setup.sh --undo`. Details: `docs/launcher.md`.
+
 ## Performance
 Measured idle (Garage, nothing playing): plasmashell about 1.7 % of one core, KWin about 2 %
 (stock: 0.5 % and 1.2 %). Sensors update every 1–2 s; needles only move when a reading changes
