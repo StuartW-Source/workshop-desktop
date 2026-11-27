@@ -36,3 +36,6 @@
 - Lead for the blur issue: on startup Colorizer logs
   `main.qml:434: TypeError: Cannot read property 'cfg' of null`. That's the binding that hands the
   blur mask to the panel (`panelBgItem` is null when it first evaluates).
+- Fixed widths so islands don't shift when focus or the track changes: window title
+  `lengthKind=1, fixedLength=320` (long titles are shortened with "…"), plasmusic
+  `useSongTextFixedWidth=true, songTextFixedWidth=220` (long titles scroll). Kurve was already fixed (200).

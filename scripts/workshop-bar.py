@@ -70,6 +70,9 @@ BAR_LAYOUT = [
 # Settings forced on top of whatever is carried over from the old panels.
 WIDGET_OVERRIDES = {
     "org.kde.plasma.digitalclock": {("Appearance",): {"showDate": "false"}},  # time only
+    # Fixed widths, so the islands don't shift when the focused window or track changes.
+    "org.kde.windowtitle": {("Appearance",): {"lengthKind": "1", "fixedLength": "320"}},
+    "plasmusic-toolbar": {("General",): {"useSongTextFixedWidth": "true", "songTextFixedWidth": "220"}},
 }
 
 
