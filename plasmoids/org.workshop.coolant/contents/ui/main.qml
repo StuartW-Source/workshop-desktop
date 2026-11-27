@@ -43,6 +43,9 @@ PlasmoidItem {
         plasmoidItem: root
         text: Math.round(root.cpuT) + "°"
         widestText: "100°"
+        textColor: workshopPalette.needle   // CPU = main needle
+        text2: Math.round(root.gpuT) + "°"  // GPU = second needle, in its colour
+        widestText2: "100°"
         dial.from: 30
         dial.to: 110
         dial.startAngle: -90

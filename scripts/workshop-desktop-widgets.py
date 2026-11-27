@@ -15,14 +15,16 @@ import time
 CONNECTOR = "DP-2"  # left monitor
 
 # (plugin, x, y, width, height): gauge cluster (tachometer in the middle), odometer
-# under it, character bottom-left, gear clock to the right
+# under it, GPU boost gauge on the right of the cluster, character bottom-left, gear clock
+# to the right
 LAYOUT = [
     ("org.workshop.coolant", 70, 150, 240, 240),
     ("org.workshop.tachometer", 320, 90, 330, 330),
     ("org.workshop.fuel", 660, 150, 240, 240),
+    ("org.workshop.gpu", 910, 150, 240, 240),
     ("org.workshop.odometer", 300, 440, 370, 150),
     ("org.workshop.character", 80, 420, 210, 210),
-    ("org.workshop.gearclock", 1000, 80, 460, 460),
+    ("org.workshop.gearclock", 1220, 80, 460, 460),
 ]
 
 

@@ -252,11 +252,11 @@ Item {
             SpringAnimation { spring: 2.5; damping: 0.32; epsilon: 0.25 }
         }
         Rectangle {
-            width: Math.max(1, dial.r * 0.025)
-            height: dial.fr * 0.82
+            width: dial.compact ? Math.max(2, dial.r * 0.09) : Math.max(1, dial.r * 0.025)
+            height: dial.fr * (dial.compact ? 0.78 : 0.82)
             radius: width / 2
             x: dial.cx - width / 2
-            y: dial.cy - dial.fr * 0.72
+            y: dial.cy - dial.fr * (dial.compact ? 0.78 : 0.72)
             color: dial.secondColor
             antialiasing: true
         }

@@ -68,6 +68,7 @@ BAR_LAYOUT = [
     "org.workshop.warninglights",    # TEMP / DISK / UPD / SYS lamps
     "|",
     "org.workshop.tachometer",       # mini dials (Phase 3); click for the full gauge
+    "org.workshop.gpu",              # GPU load (boost gauge)
     "org.workshop.coolant",
     "org.workshop.fuel",
     "|",
@@ -82,9 +83,20 @@ BAR_LAYOUT = [
 WIDGET_OVERRIDES = {
     "org.kde.plasma.digitalclock": {("Appearance",): {"showDate": "false"}},  # time only
     # Fixed widths, so the islands don't shift when the focused window or track changes.
-    "org.kde.windowtitle": {("Appearance",): {"lengthKind": "1", "fixedLength": "320"}},
-    "plasmusic-toolbar": {("General",): {"useSongTextFixedWidth": "true", "songTextFixedWidth": "220"}},
+    # Window title: as wide as the text, up to 360 px, then ends in "…" (lengthKind 2 = maximum).
+    "org.kde.windowtitle": {("Appearance",): {"lengthKind": "2", "fixedLength": "360", "elidePos": "3"}},
+    "plasmusic-toolbar": {("General",): {"useSongTextFixedWidth": "true", "songTextFixedWidth": "220",
+                                         "showWhenNoMedia": "false"}},
+    # Hidden after 5 s of silence (cava sleeps too); bars grow from the middle, so they sit
+    # centred in the island instead of along its bottom edge.
+    "luisbocanegra.audio.visualizer": {("General",): {
+        "hideWhenIdle": "true", "idleTimer": "5", "centeredBars": "true", "roundedBars": "true",
+        "fillPanel": "false", "length": "140", "barWidth": "3", "barGap": "3", "barCount": "24"}},
 }
+
+# Widgets that hide themselves (no media / silence). An island containing one gives every
+# widget full padding on both sides, so whichever is left showing still sits inside it.
+SELF_HIDING = {"plasmusic-toolbar", "luisbocanegra.audio.visualizer"}
 
 
 def read_old_panels():
@@ -218,7 +230,10 @@ def island_overrides_js(colorizer_var, islands):
     overrides = json.loads(ISLAND_OVERRIDES.read_text())
     lines = ["var assoc = [];"]
     for isl in filter(None, islands):
-        ends = [(isl[0], "solo")] if len(isl) == 1 else [(isl[0], "start"), (isl[-1], "end")]
+        if any(plugin in SELF_HIDING for _, plugin in isl):
+            ends = [(w, "solo") for w in isl]
+        else:
+            ends = [(isl[0], "solo")] if len(isl) == 1 else [(isl[0], "start"), (isl[-1], "end")]
         for (var, plugin), kind in ends:
             lines.append(f"assoc.push({{id: {var}.id, name: {js_str(plugin)}, "
                          f"presets: [{js_str('Workshop island ' + kind)}]}});")

@@ -12,6 +12,10 @@ Item {
     property alias dial: d
     property string text: ""
     property string widestText: "100%"     // sizes the readout so it never changes width
+    property color textColor: pal.panelInk
+    // optional second readout (e.g. GPU temp), drawn in the second needle's colour
+    property string text2: ""
+    property string widestText2: widestText
 
     Layout.minimumWidth: row.implicitWidth
     Layout.preferredWidth: row.implicitWidth
@@ -21,7 +25,7 @@ Item {
     RowLayout {
         id: row
         anchors.fill: parent
-        spacing: Kirigami.Units.smallSpacing
+        spacing: Math.round(Kirigami.Units.smallSpacing * 0.75)
 
         Dial {
             id: d
@@ -32,16 +36,31 @@ Item {
             Layout.alignment: Qt.AlignVCenter
         }
 
+        // Left-aligned next to the dial; the fixed width (widest possible text) sits on the
+        // right, so the readout stays close to its dial and the island never changes width.
         Text {
             text: cg.text
-            color: cg.pal.panelInk
+            color: cg.textColor
             font.features: { "tnum": 1 }
-            horizontalAlignment: Text.AlignRight
-            Layout.preferredWidth: metrics.advanceWidth + 2
+            horizontalAlignment: Text.AlignLeft
+            Layout.preferredWidth: metrics.advanceWidth + 1
             Layout.alignment: Qt.AlignVCenter
             TextMetrics {
                 id: metrics
                 text: cg.widestText
+            }
+        }
+        Text {
+            visible: cg.text2 !== ""
+            text: cg.text2
+            color: cg.dial.secondColor
+            font.features: { "tnum": 1 }
+            horizontalAlignment: Text.AlignLeft
+            Layout.preferredWidth: metrics2.advanceWidth + 1
+            Layout.alignment: Qt.AlignVCenter
+            TextMetrics {
+                id: metrics2
+                text: cg.widestText2
             }
         }
     }

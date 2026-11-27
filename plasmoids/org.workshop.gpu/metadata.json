@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "System Information",
+        "Description": "GPU load as a turbo boost gauge, with VRAM use on a second needle.",
+        "Icon": "speedometer",
+        "Id": "org.workshop.gpu",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Boost (GPU)",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

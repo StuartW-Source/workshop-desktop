@@ -1,0 +1,73 @@
+// Boost gauge: GPU load (main needle, 0-100 %) and VRAM use (second needle), like a turbo
+// boost gauge. BOOST light at 95 % load. Sensors polled at 1 s (load) and 2 s (VRAM).
+import QtQuick
+import QtQuick.Layouts
+import org.kde.plasma.plasmoid
+import org.kde.plasma.core as PlasmaCore
+import org.kde.kirigami as Kirigami
+import org.kde.ksysguard.sensors as Sensors
+import "shared"
+
+PlasmoidItem {
+    id: root
+
+    readonly property bool inPanel: Plasmoid.formFactor === PlasmaCore.Types.Horizontal
+                                    || Plasmoid.formFactor === PlasmaCore.Types.Vertical
+    preferredRepresentation: inPanel ? compactRepresentation : fullRepresentation
+    Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
+    toolTipMainText: i18n("GPU")
+    toolTipSubText: i18n("Load %1 % · VRAM %2 %", Math.round(load), Math.round(vram))
+
+    readonly property real boostLine: 95
+    readonly property real load: gpu.value || 0
+    readonly property real vram: mem.value || 0
+
+    WorkshopPalette { id: workshopPalette }
+
+    Sensors.Sensor {
+        id: gpu
+        sensorId: "gpu/gpu0/usage"
+        updateRateLimit: 1000
+    }
+    Sensors.Sensor {
+        id: mem
+        sensorId: "gpu/all/usedPercent" // VRAM used
+        updateRateLimit: 2000
+    }
+
+    compactRepresentation: CompactGauge {
+        pal: workshopPalette
+        plasmoidItem: root
+        text: Math.round(root.load) + "%"
+        widestText: "100%"
+        dial.value: root.load
+        dial.secondValue: root.vram
+        dial.zoneFrom: root.boostLine
+        dial.lightOn: root.load >= root.boostLine
+    }
+
+    fullRepresentation: Item {
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 12
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 12
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 7
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 7
+
+        Dial {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            pal: workshopPalette
+            majorCount: 5
+            minorPerMajor: 4
+            labels: ["0", "20", "40", "60", "80", "100"]
+            value: root.load
+            secondValue: root.vram
+            zoneFrom: root.boostLine
+            zone2From: 80
+            zone2To: root.boostLine
+            title: "GPU · VRAM"
+            readout: "GPU " + Math.round(root.load) + " %"   // VRAM: second needle and tooltip
+            lightText: "BOOST"
+            lightOn: root.load >= root.boostLine
+        }
+    }
+}

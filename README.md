@@ -84,7 +84,8 @@ Also: `workshop-theme stock` (restore the original desktop), `list`, `current`, 
 (save each theme as a konsave profile `workshop-<name>`). Switching from `stock` back to a
 theme rebuilds the Workshop bar and desktop widgets. Put images in
 `~/Pictures/Wallpapers/<theme folder>` to have a theme change the wallpaper too.
-A switch takes about 4 s, under a cross-fade.
+A switch takes about 4 s, under a cross-fade. Konsole and Ghostty follow the theme too; `stock`
+puts Ghostty back on your own theme (saved in `~/.config/workshop/ghostty-theme.orig`).
 
 ## Performance
 Measured idle (Garage, nothing playing): plasmashell about 1.7 % of one core, KWin about 2 %
