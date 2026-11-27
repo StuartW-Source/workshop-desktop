@@ -62,7 +62,10 @@ def border(width, col):
 def islands_widget():
     return {
         "enabled": True,
-        "blurBehind": True,
+        # Off on purpose: if any island asks for blur, Colorizer hands the panel a blur
+        # mask covering only the islands, and the gaps are never blurred. With it off the
+        # whole bar gets blurred (panel blurBehind below).
+        "blurBehind": False,
         "backgroundColor": color("backgroundColor", "Window", 0.88),
         "foregroundColor": color("textColor", "Window", enabled=False),
         "radius": corners(12),

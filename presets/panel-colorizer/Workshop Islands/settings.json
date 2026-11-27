@@ -86,7 +86,7 @@
   "widgets": {
    "normal": {
     "enabled": true,
-    "blurBehind": true,
+    "blurBehind": false,
     "backgroundColor": {
      "enabled": true,
      "sourceType": 1,

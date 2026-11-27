@@ -39,3 +39,11 @@
 - Fixed widths so islands don't shift when focus or the track changes: window title
   `lengthKind=1, fixedLength=320` (long titles are shortened with "…"), plasmusic
   `useSongTextFixedWidth=true, songTextFixedWidth=220` (long titles scroll). Kurve was already fixed (200).
+
+## Bar blur — solved in Phase 2 (2026-11-27)
+Cause: when any island had `blurBehind` on, Colorizer handed the panel a blur mask covering only
+the islands. Better Blur DX treats plasmashell as a "Plasma surface" that sets its own blur
+region, so it never forces blur onto the gaps. Fix: island `blurBehind` off and panel
+`blurBehind` on, with Better Blur DX replacing stock blur (`scripts/workshop-kwin.sh`). Verified
+by screenshot edge energy in a gap: 10.3 unblurred, then 5.7 / 4.8 (only Better Blur DX's noise texture remains).
+Screenshots do capture blur: tested with a force-blurred test window.
