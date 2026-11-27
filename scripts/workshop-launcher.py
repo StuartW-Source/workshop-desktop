@@ -1,0 +1,339 @@
+#!/usr/bin/env python3
+"""Workshop launcher: a centred, keyboard-first application launcher.
+
+    workshop-launcher            run the launcher (stays resident, hidden until toggled)
+    workshop-launcher toggle     show/hide it (starts it first if needed)
+    workshop-launcher reindex    rebuild the app list now
+
+The resident process owns the D-Bus service org.workshop.Launcher (/Launcher, method
+toggle), which KWin calls when Meta is pressed on its own (kwinrc [ModifierOnlyShortcuts]).
+The window is a wlr-layer-shell overlay (LayerShellQt), so it sits above panels and gets the
+keyboard while open. Apps come from the XDG .desktop files; launches go through
+`kstart --application`, and usage is remembered so the apps you open most come first.
+"""
+import configparser
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HOME = Path.home()
+HERE = Path(__file__).resolve().parent
+QML = HERE / "workshop-launcher.qml"
+USAGE = HOME / ".local" / "share" / "workshop" / "launcher-usage.json"
+PALETTE = HOME / ".config" / "workshop" / "palette.json"
+SERVICE, PATH, IFACE = "org.workshop.Launcher", "/Launcher", "org.workshop.Launcher"
+MAX_RESULTS = 7
+
+
+def dbus_call(method):
+    return subprocess.run(["qdbus6", SERVICE, PATH, f"{IFACE}.{method}"],
+                          capture_output=True, text=True).returncode == 0
+
+
+# ---- app index -----------------------------------------------------------------------------
+def app_dirs():
+    data_home = Path(os.environ.get("XDG_DATA_HOME", HOME / ".local" / "share"))
+    dirs = [data_home] + [Path(d) for d in os.environ.get("XDG_DATA_DIRS", "/usr/local/share:/usr/share").split(":") if d]
+    out = []
+    for d in dirs:
+        a = d / "applications"
+        if a.is_dir() and a not in out:
+            out.append(a)
+    return out
+
+
+def localised(entry, key):
+    lang = os.environ.get("LANG", "").split(".")[0]  # e.g. en_GB
+    for k in (f"{key}[{lang}]", f"{key}[{lang.split('_')[0]}]", key):
+        if k in entry:
+            return entry[k]
+    return ""
+
+
+def read_desktop(path):
+    entry, section = {}, None
+    try:
+        for line in path.read_text(errors="replace").splitlines():
+            line = line.strip()
+            if line.startswith("["):
+                section = line
+                continue
+            if section == "[Desktop Entry]" and "=" in line and not line.startswith("#"):
+                k, v = line.split("=", 1)
+                entry[k.strip()] = v.strip()
+    except OSError:
+        return None
+    return entry
+
+
+def index_apps():
+    apps, seen = [], set()
+    desktop = set(os.environ.get("XDG_CURRENT_DESKTOP", "KDE").split(":"))
+    for base in app_dirs():  # user dir first, so it overrides system entries
+        for f in sorted(base.rglob("*.desktop")):
+            did = str(f.relative_to(base)).replace("/", "-")
+            if did in seen:
+                continue
+            seen.add(did)
+            e = read_desktop(f)
+            if not e or e.get("Type") != "Application":
+                continue
+            if e.get("NoDisplay") == "true" or e.get("Hidden") == "true":
+                continue
+            only = set(filter(None, e.get("OnlyShowIn", "").split(";")))
+            if only and not only & desktop:
+                continue
+            if set(filter(None, e.get("NotShowIn", "").split(";"))) & desktop:
+                continue
+            if e.get("TryExec") and not shutil.which(e["TryExec"]):
+                continue
+            name = localised(e, "Name")
+            if not name:
+                continue
+            exe = os.path.basename((e.get("Exec", "").split() or [""])[0])
+            icon = e.get("Icon", "")
+            if icon.startswith("/"):
+                icon = "file://" + icon
+            apps.append({
+                "id": did,
+                "name": name,
+                "generic": localised(e, "GenericName"),
+                "comment": localised(e, "Comment"),
+                "icon": icon or "application-x-executable",
+                "terms": " ".join([localised(e, "GenericName"), localised(e, "Keywords").replace(";", " "),
+                                   e.get("Categories", "").replace(";", " "), exe]).lower(),
+            })
+    return apps
+
+
+# ---- usage ----------------------------------------------------------------------------------
+def load_usage():
+    try:
+        return json.loads(USAGE.read_text())
+    except (OSError, ValueError):
+        return {}
+
+
+def save_usage(u):
+    USAGE.parent.mkdir(parents=True, exist_ok=True)
+    USAGE.write_text(json.dumps(u, indent=1))
+
+
+def frecency(u, did, now):
+    r = u.get(did)
+    if not r:
+        return 0.0
+    days = (now - r.get("last", now)) / 86400
+    return r.get("count", 0) * 0.5 ** (days / 30)  # halves every 30 days unused
+
+
+def default_ids():
+    """Seeds for an empty history: browser, terminal, files, settings, editor."""
+    ids = []
+    r = subprocess.run(["xdg-settings", "get", "default-web-browser"], capture_output=True, text=True)
+    if r.stdout.strip():
+        ids.append(r.stdout.strip())
+    return ids + ["com.mitchellh.ghostty.desktop", "org.kde.konsole.desktop", "org.kde.dolphin.desktop",
+                  "systemsettings.desktop", "code.desktop", "spotify.desktop", "steam.desktop"]
+
+
+# ---- search ---------------------------------------------------------------------------------
+def subsequence_gap(q, s):
+    """Total gap if q's letters appear in order in s, else None."""
+    pos, gap = -1, 0
+    for ch in q:
+        i = s.find(ch, pos + 1)
+        if i < 0:
+            return None
+        gap += i - pos - 1
+        pos = i
+    return gap
+
+
+def score(app, q):
+    name = app["name"].lower()
+    if name.startswith(q):
+        return 100 - len(name) * 0.1
+    words = re.split(r"[\s\-_.]+", name)
+    if any(w.startswith(q) for w in words):
+        return 80
+    if q in name:
+        return 60
+    if q in app["terms"]:
+        return 40
+    g = subsequence_gap(q, name)
+    if g is not None and g <= len(name):
+        return 20 - min(g, 15)
+    return None
+
+
+def search(apps, usage, text):
+    q = text.strip().lower()
+    now = time.time()
+    if not q:
+        ranked = sorted((a for a in apps if usage.get(a["id"])), key=lambda a: -frecency(usage, a["id"], now))
+        have = {a["id"] for a in ranked}
+        by_id = {a["id"]: a for a in apps}
+        for did in default_ids():
+            if len(ranked) >= MAX_RESULTS:
+                break
+            if did in by_id and did not in have:
+                ranked.append(by_id[did])
+                have.add(did)
+        return ranked[:MAX_RESULTS]
+    hits = []
+    for a in apps:
+        s = score(a, q)
+        if s is not None:
+            hits.append((s + min(20, frecency(usage, a["id"], now) * 2), a))
+    hits.sort(key=lambda h: (-h[0], h[1]["name"].lower()))
+    return [a for _, a in hits[:MAX_RESULTS]]
+
+
+# ---- colours --------------------------------------------------------------------------------
+def kde_colour(group, key, fallback):
+    c = configparser.RawConfigParser(strict=False, interpolation=None)
+    c.optionxform = str
+    c.read(HOME / ".config" / "kdeglobals")
+    try:
+        r, g, b = (int(x) for x in c.get(group, key).split(",")[:3])
+        return "#%02x%02x%02x" % (r, g, b)
+    except (configparser.Error, ValueError):
+        return fallback
+
+
+def mono_font():
+    c = configparser.RawConfigParser(strict=False, interpolation=None)
+    c.optionxform = str
+    c.read(HOME / ".config" / "kdeglobals")
+    try:
+        return c.get("General", "fixed").split(",")[0]
+    except configparser.Error:
+        return "monospace"
+
+
+def theme():
+    try:
+        pal = json.loads(PALETTE.read_text())
+    except (OSError, ValueError):
+        pal = {}
+    return {
+        "bg": kde_colour("Colors:View", "BackgroundNormal", "#1b1e24"),
+        "fg": kde_colour("Colors:View", "ForegroundNormal", "#e6e6e6"),
+        "accent": pal.get("accent") or kde_colour("Colors:Selection", "BackgroundNormal", "#3daee9"),
+        "font": mono_font(),
+    }
+
+
+# ---- app ------------------------------------------------------------------------------------
+def run_daemon():
+    os.environ["QT_WAYLAND_SHELL_INTEGRATION"] = "layer-shell"  # overlay layer, above panels
+    from PyQt6.QtCore import (QObject, QFileSystemWatcher, QTimer, QUrl, pyqtClassInfo, pyqtProperty,
+                              pyqtSignal, pyqtSlot)
+    from PyQt6.QtDBus import QDBusAbstractAdaptor, QDBusConnection
+    from PyQt6.QtGui import QGuiApplication
+    from PyQt6.QtQml import QQmlApplicationEngine
+
+    app = QGuiApplication(sys.argv)
+    app.setApplicationName("workshop-launcher")
+    app.setDesktopFileName("workshop-launcher")
+    app.setQuitOnLastWindowClosed(False)
+
+    class Backend(QObject):
+        toggled = pyqtSignal()
+        themeChanged = pyqtSignal()
+
+        def __init__(self):
+            super().__init__()
+            self.apps = index_apps()
+            self.usage = load_usage()
+            self._theme = theme()
+
+        @pyqtProperty("QVariantMap", notify=themeChanged)
+        def colours(self):
+            return self._theme
+
+        @pyqtSlot(str, result="QVariantList")
+        def search(self, text):
+            return search(self.apps, self.usage, text)
+
+        @pyqtSlot(str)
+        def launch(self, did):
+            subprocess.Popen(["kstart", "--application", did], start_new_session=True,
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            r = self.usage.setdefault(did, {"count": 0})
+            r["count"] = r.get("count", 0) + 1
+            r["last"] = time.time()
+            save_usage(self.usage)
+
+        @pyqtSlot(str)
+        def searchEverything(self, text):  # hand the query to KRunner
+            subprocess.Popen(["qdbus6", "org.kde.krunner", "/App", "org.kde.krunner.App.query", text],
+                             start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        @pyqtSlot()
+        def refreshTheme(self):
+            t = theme()
+            if t != self._theme:
+                self._theme = t
+                self.themeChanged.emit()
+
+        def reindex(self):
+            self.apps = index_apps()
+
+    backend = Backend()
+
+    @pyqtClassInfo("D-Bus Interface", IFACE)
+    class Adaptor(QDBusAbstractAdaptor):
+        @pyqtSlot()
+        def toggle(self):
+            backend.toggled.emit()
+
+        @pyqtSlot()
+        def reindex(self):
+            backend.reindex()
+
+    holder = QObject()
+    Adaptor(holder)
+    bus = QDBusConnection.sessionBus()
+    if not bus.registerService(SERVICE):
+        sys.exit("workshop-launcher: already running")
+    bus.registerObject(PATH, holder)
+
+    # re-read the app list when .desktop files change (debounced)
+    watcher = QFileSystemWatcher([str(d) for d in app_dirs()])
+    debounce = QTimer(singleShot=True, interval=2000)
+    debounce.timeout.connect(backend.reindex)
+    watcher.directoryChanged.connect(lambda _: debounce.start())
+
+    engine = QQmlApplicationEngine()
+    engine.setInitialProperties({"backend": backend})
+    engine.load(QUrl.fromLocalFile(str(QML)))
+    if not engine.rootObjects():
+        sys.exit("workshop-launcher: failed to load the QML")
+    if "--show" in sys.argv:
+        QTimer.singleShot(200, backend.toggled.emit)
+    sys.exit(app.exec())
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "run"
+    if cmd == "toggle":
+        if not dbus_call("toggle"):
+            subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--show"],
+                             start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif cmd == "reindex":
+        dbus_call("reindex")
+    elif cmd == "run":
+        run_daemon()
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()
