@@ -64,7 +64,9 @@ def install():
     acc = kga()
     acc.setForeignShortcutKeys(PLASMA_LAUNCHER, keys())
     acc.doRegister(TOGGLE_ID)
-    acc.setShortcutKeys(TOGGLE_ID, keys(KEY_META, KEY_ALT_F1), dbus.UInt32(0x2))
+    acc.setShortcutKeys(TOGGLE_ID, keys(KEY_META), dbus.UInt32(0x2))
+    # a second key only sticks through setForeignShortcutKeys
+    acc.setForeignShortcutKeys(TOGGLE_ID, keys(KEY_META, KEY_ALT_F1))
     # restart a running launcher so it picks up QML/script changes
     subprocess.run(["pkill", "-f", r"^python3 .*workshop-launcher( |$)"])
     subprocess.Popen([str(BIN)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
