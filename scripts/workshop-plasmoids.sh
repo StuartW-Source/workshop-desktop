@@ -12,7 +12,7 @@ for id in "${ids[@]}"; do
   if grep -rqs 'import "shared"' "$id/contents/ui"; then
     rm -rf "$id/contents/ui/shared"
     mkdir -p "$id/contents/ui/shared"
-    cp shared/*.qml "$id/contents/ui/shared/"
+    cp shared/*.qml shared/*.png shared/*.svg "$id/contents/ui/shared/"
   fi
   if [[ -d "$HOME/.local/share/plasma/plasmoids/$id" ]]; then
     kpackagetool6 -t Plasma/Applet -u "$id" >/dev/null

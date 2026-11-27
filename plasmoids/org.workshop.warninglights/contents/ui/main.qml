@@ -34,16 +34,16 @@ PlasmoidItem {
     property string failedList: ""
 
     readonly property var lamps: [
-        { key: "TEMP", icon: "temperature-warm", color: workshopPalette.danger,
+        { key: "TEMP", icon: Qt.resolvedUrl("shared/lamp-coolant.svg"), color: workshopPalette.danger,
           on: (cpuT.value || 0) >= 90 || (gpuT.value || 0) >= 100,
           detail: i18n("Temperature: CPU %1 °C, GPU %2 °C", Math.round(cpuT.value || 0), Math.round(gpuT.value || 0)) },
-        { key: "DISK", icon: "disk-quota-high", color: workshopPalette.warn,
+        { key: "DISK", icon: Qt.resolvedUrl("shared/lamp-fuel.svg"), color: workshopPalette.warn,
           on: diskFree.value !== undefined && diskFree.value < 10,
           detail: i18n("Disk: %1 % free", Math.round(diskFree.value || 0)) },
-        { key: "UPD", icon: "update-high", color: workshopPalette.warn,
+        { key: "UPD", icon: Qt.resolvedUrl("shared/lamp-service.svg"), color: workshopPalette.warn,
           on: updates > 0,
           detail: i18np("%1 update pending", "%1 updates pending", updates) },
-        { key: "SYS", icon: "emblem-error", color: workshopPalette.danger,
+        { key: "SYS", icon: Qt.resolvedUrl("shared/lamp-engine.svg"), color: workshopPalette.danger,
           on: failedUnits > 0,
           detail: failedUnits > 0 ? i18n("Failed units: %1", failedList) : i18n("No failed units") },
     ]
@@ -103,8 +103,8 @@ PlasmoidItem {
         Rectangle {
             anchors.fill: parent
             radius: width * 0.22
-            color: lamp.info.on ? Qt.darker(lamp.info.color, 1.6) : Qt.darker(workshopPalette.face, 1.2)
-            border.color: lamp.info.on ? lamp.info.color : workshopPalette.bezel
+            color: lamp.info.on ? Qt.darker(lamp.info.color, 1.35) : "#0e0f11"
+            border.color: lamp.info.on ? Qt.lighter(lamp.info.color, 1.2) : "#2a2d33"
             border.width: 1
         }
         Kirigami.Icon {
@@ -113,7 +113,7 @@ PlasmoidItem {
             height: width
             source: lamp.info.icon
             isMask: true
-            color: lamp.info.on ? lamp.info.color : Qt.alpha(workshopPalette.ink, 0.22)
+            color: lamp.info.on ? "#ffffff" : "#3b3f47"
         }
     }
 

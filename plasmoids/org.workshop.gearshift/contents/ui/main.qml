@@ -204,10 +204,14 @@ PlasmoidItem {
         Rectangle {
             anchors.fill: parent
             radius: Kirigami.Units.gridUnit
-            color: workshopPalette.face
-            border.color: workshopPalette.bezel
-            border.width: 2
+            color: workshopPalette.bezel
             visible: !root.inPanel
+            CarbonFace {
+                anchors.fill: parent
+                anchors.margins: 3
+                radius: parent.radius - 3
+                visible: workshopPalette.carbon
+            }
         }
         Gate {
             anchors.fill: parent

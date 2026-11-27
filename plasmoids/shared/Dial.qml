@@ -1,4 +1,5 @@
-// Analogue dial used by the tachometer, coolant and fuel gauges.
+// Analogue dial used by the tachometer, coolant and fuel gauges. Carbon-racing styling:
+// gunmetal bezel, carbon-fibre face, thin white italic numerals, glowing orange needle.
 //
 // Angles: needle rotation in degrees, 0 = pointing up (12 o'clock), clockwise positive.
 // The needle follows `value` through a SpringAnimation, so it swings and settles like a
@@ -43,6 +44,8 @@ Item {
     readonly property real r: Math.min(width, height) / 2
     readonly property real cx: width / 2
     readonly property real cy: height / 2
+    readonly property real bezelW: r * (compact ? 0.12 : 0.07)
+    readonly property real fr: r - bezelW       // face radius
 
     function angleFor(v) {
         if (isNaN(v))
@@ -51,101 +54,120 @@ Item {
         return startAngle + f * sweep;
     }
 
-    // ---- face ----------------------------------------------------------------------
+    // ---- bezel: machined gunmetal ring, lit from above ------------------------------------
     Rectangle {
-        id: face
         anchors.centerIn: parent
         width: dial.r * 2
         height: width
         radius: width / 2
-        color: dial.pal.face
-        gradient: dial.pal.outline ? null : faceGradient
-        border.color: dial.pal.neon ? dial.pal.glow : dial.pal.bezel
-        border.width: Math.max(1, dial.r * (dial.compact ? 0.08 : 0.045))
         antialiasing: true
+        visible: !dial.pal.outline
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.lighter(dial.pal.bezel, 1.7) }
+            GradientStop { position: 0.5; color: dial.pal.bezel }
+            GradientStop { position: 1.0; color: Qt.darker(dial.pal.bezel, 2.2) }
+        }
+    }
 
+    // ---- face -------------------------------------------------------------------------------
+    CarbonFace {
+        visible: dial.pal.carbon
+        anchors.centerIn: parent
+        width: dial.fr * 2
+        height: width
+    }
+    Rectangle {
+        visible: !dial.pal.carbon
+        anchors.centerIn: parent
+        width: dial.fr * 2
+        height: width
+        radius: width / 2
+        color: dial.pal.face
+        border.color: dial.pal.neon ? dial.pal.glow : "transparent"
+        border.width: dial.pal.outline || dial.pal.neon ? Math.max(1, dial.r * 0.03) : 0
+        gradient: dial.pal.outline ? null : faceGradient
         Gradient {
             id: faceGradient
             GradientStop { position: 0.0; color: dial.pal.faceHi }
-            GradientStop { position: 0.55; color: dial.pal.face }
             GradientStop { position: 1.0; color: Qt.darker(dial.pal.face, 1.3) }
         }
     }
+    // thin dark lip where face meets bezel
+    Rectangle {
+        anchors.centerIn: parent
+        width: dial.fr * 2 + 2
+        height: width
+        radius: width / 2
+        color: "transparent"
+        border.color: Qt.rgba(0, 0, 0, 0.7)
+        border.width: Math.max(1, dial.r * 0.012)
+    }
 
-    // ---- coloured zones ---------------------------------------------------------------
-    Shape {
+    // ---- coloured zones (thin band at the edge of the face) -----------------------------------
+    component Zone: Shape {
+        id: zoneShape
+        property real zFrom: NaN
+        property real zTo: dial.to
+        property color zColor: dial.pal.danger
         anchors.fill: parent
         preferredRendererType: Shape.CurveRenderer
-        visible: !isNaN(dial.zoneFrom)
+        visible: !isNaN(zFrom)
         ShapePath {
-            strokeColor: dial.zoneColor
-            strokeWidth: dial.r * (dial.compact ? 0.14 : 0.07)
+            strokeColor: zoneShape.zColor
+            strokeWidth: dial.r * (dial.compact ? 0.12 : 0.045)
             fillColor: "transparent"
             capStyle: ShapePath.FlatCap
             PathAngleArc {
                 centerX: dial.cx
                 centerY: dial.cy
-                radiusX: dial.r * (dial.compact ? 0.74 : 0.8)
+                radiusX: dial.fr * (dial.compact ? 0.86 : 0.93)
                 radiusY: radiusX
-                startAngle: dial.angleFor(dial.zoneFrom) - 90
-                sweepAngle: dial.angleFor(dial.zoneTo) - dial.angleFor(dial.zoneFrom)
+                startAngle: dial.angleFor(zoneShape.zFrom) - 90
+                sweepAngle: dial.angleFor(zoneShape.zTo) - dial.angleFor(zoneShape.zFrom)
             }
         }
     }
-    Shape {
-        anchors.fill: parent
-        preferredRendererType: Shape.CurveRenderer
-        visible: !isNaN(dial.zone2From) && !dial.compact
-        ShapePath {
-            strokeColor: dial.zone2Color
-            strokeWidth: dial.r * 0.07
-            fillColor: "transparent"
-            capStyle: ShapePath.FlatCap
-            PathAngleArc {
-                centerX: dial.cx
-                centerY: dial.cy
-                radiusX: dial.r * 0.8
-                radiusY: radiusX
-                startAngle: dial.angleFor(dial.zone2From) - 90
-                sweepAngle: dial.angleFor(dial.zone2To) - dial.angleFor(dial.zone2From)
-            }
-        }
-    }
+    Zone { zFrom: dial.zone2From; zTo: dial.zone2To; zColor: dial.zone2Color; visible: !isNaN(dial.zone2From) && !dial.compact }
+    Zone { zFrom: dial.zoneFrom; zTo: dial.zoneTo; zColor: dial.zoneColor }
 
-    // ---- ticks -------------------------------------------------------------------------
+    // ---- ticks ---------------------------------------------------------------------------------
     Repeater {
         model: dial.majorCount * dial.minorPerMajor + 1
         delegate: Item {
             required property int index
             readonly property bool major: index % dial.minorPerMajor === 0
+            readonly property real v: dial.from + index / (dial.majorCount * dial.minorPerMajor) * (dial.to - dial.from)
+            readonly property bool inZone: !isNaN(dial.zoneFrom) && v >= dial.zoneFrom && v <= dial.zoneTo
             width: dial.width
             height: dial.height
             visible: major || !dial.compact
             rotation: dial.startAngle + index / (dial.majorCount * dial.minorPerMajor) * dial.sweep
             Rectangle {
-                width: Math.max(1, dial.r * (parent.major ? (dial.compact ? 0.07 : 0.035) : 0.015))
-                height: dial.r * (parent.major ? (dial.compact ? 0.22 : 0.15) : 0.08)
+                width: Math.max(1, dial.r * (parent.major ? (dial.compact ? 0.07 : 0.022) : 0.01))
+                height: dial.r * (parent.major ? (dial.compact ? 0.2 : 0.13) : 0.065)
                 x: dial.cx - width / 2
-                y: dial.cy - dial.r * (dial.compact ? 0.88 : 0.92)
-                color: parent.major ? dial.pal.ink : dial.pal.dim
+                y: dial.cy - dial.fr * (dial.compact ? 0.9 : 0.97)
+                color: parent.inZone && !dial.compact ? dial.pal.danger : (parent.major ? dial.pal.ink : dial.pal.dim)
                 antialiasing: true
             }
         }
     }
 
-    // ---- labels --------------------------------------------------------------------------
+    // ---- numerals --------------------------------------------------------------------------------
     Repeater {
         model: dial.compact ? 0 : dial.labels.length
         delegate: Text {
             required property int index
             readonly property real a: (dial.startAngle + index / dial.majorCount * dial.sweep - 90) * Math.PI / 180
+            readonly property real v: dial.from + index / dial.majorCount * (dial.to - dial.from)
             text: dial.labels[index]
-            color: dial.pal.ink
-            font.pixelSize: Math.max(8, dial.r * 0.13)
-            font.bold: true
+            color: !isNaN(dial.zoneFrom) && v >= dial.zoneFrom && v <= dial.zoneTo ? dial.pal.danger : dial.pal.ink
+            font.pixelSize: Math.max(8, dial.r * 0.15)
+            font.weight: Font.Light
+            font.italic: true
             font.features: { "tnum": 1 }
-            x: dial.cx + Math.cos(a) * dial.r * 0.62 - width / 2
-            y: dial.cy + Math.sin(a) * dial.r * 0.62 - height / 2
+            x: dial.cx + Math.cos(a) * dial.fr * 0.68 - width / 2
+            y: dial.cy + Math.sin(a) * dial.fr * 0.68 - height / 2
         }
     }
 
@@ -153,57 +175,61 @@ Item {
         visible: !dial.compact && dial.title !== ""
         text: dial.title
         color: dial.pal.dim
-        font.pixelSize: Math.max(8, dial.r * 0.1)
-        font.letterSpacing: 1
+        font.pixelSize: Math.max(7, dial.r * 0.085)
+        font.letterSpacing: dial.r * 0.02
+        font.capitalization: Font.AllUppercase
         anchors.horizontalCenter: parent.horizontalCenter
-        y: dial.cy - dial.r * 0.38
+        y: dial.cy - dial.r * 0.4
     }
 
+    // digital readout, like a dash LCD
     Text {
         visible: !dial.compact && dial.readout !== ""
         text: dial.readout
         color: dial.pal.ink
-        font.pixelSize: Math.max(9, dial.r * 0.14)
+        font.pixelSize: Math.max(9, dial.r * 0.15)
         font.bold: true
+        font.italic: true
         font.features: { "tnum": 1 }
         anchors.horizontalCenter: parent.horizontalCenter
-        y: dial.cy + dial.r * 0.3
+        y: dial.cy + dial.r * 0.28
     }
 
-    // ---- warning light ----------------------------------------------------------------------
+    // ---- warning LED --------------------------------------------------------------------------------
     Item {
         visible: !dial.compact && dial.lightText !== ""
-        width: dial.r * 0.5
-        height: dial.r * 0.22
+        width: dial.r * 0.46
+        height: dial.r * 0.17
         x: dial.cx - width / 2
-        y: dial.cy + dial.r * 0.55
-        Rectangle {
+        y: dial.cy + dial.r * 0.56
+        Rectangle { // glow
             anchors.centerIn: parent
-            width: parent.width * 1.25
-            height: parent.height * 1.6
+            width: parent.width * 1.35
+            height: parent.height * 2
             radius: height / 2
             color: dial.lightColor
-            opacity: dial.lightOn ? 0.25 : 0
+            opacity: dial.lightOn ? 0.3 : 0
+            Behavior on opacity { NumberAnimation { duration: 150 } }
         }
         Rectangle {
             anchors.fill: parent
-            radius: height / 2
-            color: dial.lightOn ? dial.lightColor : Qt.darker(dial.lightColor, 4)
-            border.color: dial.pal.bezel
+            radius: height * 0.3
+            color: dial.lightOn ? dial.lightColor : "#101113"
+            border.color: dial.lightOn ? Qt.lighter(dial.lightColor, 1.3) : "#2a2d33"
             border.width: 1
             Text {
                 anchors.centerIn: parent
                 text: dial.lightText
-                color: dial.lightOn ? "black" : Qt.alpha(dial.pal.ink, 0.35)
-                font.pixelSize: Math.max(7, parent.height * 0.6)
+                color: dial.lightOn ? "#111" : "#3b3f47"
+                font.pixelSize: Math.max(7, parent.height * 0.62)
                 font.bold: true
+                font.letterSpacing: 1
             }
         }
     }
-    // compact: the warning shows as a lit dot on the hub
     readonly property bool hubLit: dial.compact && dial.lightOn
 
-    // ---- needles ---------------------------------------------------------------------------
+    // ---- needles ------------------------------------------------------------------------------------
     Item {
         anchors.fill: parent
         visible: !isNaN(dial.secondValue)
@@ -212,11 +238,11 @@ Item {
             SpringAnimation { spring: 2.5; damping: 0.32; epsilon: 0.05 }
         }
         Rectangle {
-            width: Math.max(1, dial.r * 0.03)
-            height: dial.r * 0.74
+            width: Math.max(1, dial.r * 0.025)
+            height: dial.fr * 0.82
             radius: width / 2
             x: dial.cx - width / 2
-            y: dial.cy - dial.r * 0.66
+            y: dial.cy - dial.fr * 0.72
             color: dial.secondColor
             antialiasing: true
         }
@@ -228,25 +254,51 @@ Item {
         Behavior on rotation {
             SpringAnimation { spring: 2.5; damping: 0.32; epsilon: 0.05 }
         }
+        readonly property real nw: Math.max(2, dial.r * (dial.compact ? 0.1 : 0.04))
+        readonly property real nlen: dial.fr * (dial.compact ? 0.86 : 0.9)
+        // glow: a soft, wider copy under the needle (cheaper than a blur effect)
         Rectangle {
-            width: Math.max(2, dial.r * (dial.compact ? 0.1 : 0.05))
-            height: dial.r * (dial.compact ? 0.86 : 0.84)
+            visible: !dial.compact
+            width: parent.nw * 3.2
+            height: parent.nlen * 0.92
             radius: width / 2
             x: dial.cx - width / 2
-            y: dial.cy - dial.r * (dial.compact ? 0.76 : 0.74)
-            color: dial.pal.needle
+            y: dial.cy - parent.nlen
+            color: dial.pal.glow
+            opacity: 0.22
+        }
+        Rectangle { // needle
+            width: parent.nw
+            height: parent.nlen
+            radius: width / 2
+            x: dial.cx - width / 2
+            y: dial.cy - parent.nlen + (dial.compact ? 0 : dial.r * 0.02)
+            antialiasing: true
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.lighter(dial.pal.needle, 1.35) }
+                GradientStop { position: 1.0; color: dial.pal.needle }
+            }
+        }
+        Rectangle { // counterweight tail
+            visible: !dial.compact
+            width: parent.nw * 1.8
+            height: dial.r * 0.2
+            radius: width / 2
+            x: dial.cx - width / 2
+            y: dial.cy
+            color: "#1d1f23"
             antialiasing: true
         }
     }
 
-    // hub cap
+    // hub cap: dark centre with an orange ring
     Rectangle {
-        width: dial.r * (dial.compact ? 0.3 : 0.16)
+        width: dial.r * (dial.compact ? 0.3 : 0.15)
         height: width
         radius: width / 2
         anchors.centerIn: parent
-        color: dial.hubLit ? dial.lightColor : dial.pal.bezel
-        border.color: Qt.darker(dial.pal.bezel, 1.4)
-        border.width: 1
+        color: dial.hubLit ? dial.lightColor : "#1d1f23"
+        border.color: dial.pal.needle
+        border.width: Math.max(1, width * 0.14)
     }
 }

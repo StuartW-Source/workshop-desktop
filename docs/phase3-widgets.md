@@ -1,5 +1,15 @@
 # Phase 3 — Custom widgets
 
+## Style: carbon racing (default)
+Carbon-fibre faces (`shared/carbon.png`, a 16 px twill tile made by `scripts/make-carbon-tile.py`,
+masked on the GPU by `CarbonFace.qml`), gunmetal bezels, thin white italic numerals with the red
+zone's numerals and ticks in red, an orange needle with a soft glow (a wider translucent copy,
+cheaper than a blur), LED shift lights on the tachometer (50–95 %, flashing past the red line),
+recessed LED warning lamps with custom dashboard symbols (`shared/lamp-*.svg`: coolant, fuel pump,
+service spanner, check-engine), aluminium/titanium gears with anodised-orange accents. Bar readouts
+use the colour scheme's text colour (`panelInk`) so they match the rest of the bar.
+Other styles (`metal`, `neon`, `outline`) remain for the Phase 5 themes via `palette.json`.
+
 ## Structure
 - `plasmoids/shared/`: shared QML, copied into each widget's `contents/ui/shared/` at install
   (`scripts/workshop-plasmoids.sh`; the copies are gitignored).

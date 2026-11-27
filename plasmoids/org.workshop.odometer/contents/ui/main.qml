@@ -46,9 +46,15 @@ PlasmoidItem {
         implicitWidth: row.implicitWidth + drum * 0.3
         implicitHeight: drum * 1.35
         radius: drum * 0.18
-        color: Qt.darker(workshopPalette.face, 1.4)
+        color: "#0c0d0f"
         border.color: workshopPalette.bezel
         border.width: Math.max(1, drum * 0.06)
+        CarbonFace {
+            anchors.fill: parent
+            anchors.margins: parent.border.width
+            radius: parent.radius
+            visible: workshopPalette.carbon
+        }
 
         Row {
             id: row
@@ -67,7 +73,7 @@ PlasmoidItem {
                         height: parent.height
                         radius: width * 0.12
                         clip: true
-                        color: counter.tenths.indexOf(parent.index) >= 0 ? Qt.darker(workshopPalette.needle, 2.2) : workshopPalette.face
+                        color: counter.tenths.indexOf(parent.index) >= 0 ? Qt.darker(workshopPalette.needle, 1.9) : "#1b1c20"
                         Column {
                             id: strip
                             readonly property int d: Number(counter.digits.charAt(drumWindow.parent.index)) || 0
@@ -87,6 +93,7 @@ PlasmoidItem {
                                     color: workshopPalette.ink
                                     font.pixelSize: counter.drum * 0.72
                                     font.bold: true
+                                    font.italic: true
                                     font.family: "monospace"
                                 }
                             }

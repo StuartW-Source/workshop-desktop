@@ -71,10 +71,11 @@ PlasmoidItem {
         readonly property real cy: height / 2
         readonly property real m: rad * 0.016  // gear module
 
-        // brass and steel, tinted by the palette
-        readonly property color brass: Qt.darker(workshopPalette.warn, 1.35)
-        readonly property color brassDark: Qt.darker(workshopPalette.warn, 1.9)
-        readonly property color steel: Qt.lighter(workshopPalette.bezel, 1.5)
+        // machined metals; orange parts follow the palette's needle colour
+        readonly property color brass: workshopPalette.carbon ? "#b9bec6" : Qt.darker(workshopPalette.warn, 1.35)     // aluminium
+        readonly property color brassDark: workshopPalette.carbon ? "#4a4f57" : Qt.darker(workshopPalette.warn, 1.9)  // titanium
+        readonly property color steel: workshopPalette.carbon ? "#868c95" : Qt.lighter(workshopPalette.bezel, 1.5)
+        readonly property color anodised: Qt.darker(workshopPalette.needle, 1.1)
 
         // gear rotations; H and M carry the hands (rotation 0 = tooth along +x = 3 o'clock,
         // so subtract 90 to line hands up with 12 o'clock)
@@ -94,15 +95,30 @@ PlasmoidItem {
         readonly property point posE: Qt.point(0, rad * 0.56)
         readonly property point posF: Qt.point(posE.x + m * (26 + 12) / 2, posE.y)
 
-        // ---- plate --------------------------------------------------------------------------
+        // ---- bezel and plate -------------------------------------------------------------------
         Rectangle {
             anchors.centerIn: parent
             width: clock.rad * 2
             height: width
             radius: width / 2
-            color: workshopPalette.face
-            border.color: workshopPalette.bezel
-            border.width: Math.max(2, clock.rad * 0.035)
+            gradient: Gradient {
+                GradientStop { position: 0.0; color: Qt.lighter(workshopPalette.bezel, 1.7) }
+                GradientStop { position: 0.5; color: workshopPalette.bezel }
+                GradientStop { position: 1.0; color: Qt.darker(workshopPalette.bezel, 2.2) }
+            }
+        }
+        CarbonFace {
+            visible: workshopPalette.carbon
+            anchors.centerIn: parent
+            width: clock.rad * 1.88
+            height: width
+        }
+        Rectangle {
+            visible: !workshopPalette.carbon
+            anchors.centerIn: parent
+            width: clock.rad * 1.88
+            height: width
+            radius: width / 2
             gradient: Gradient {
                 GradientStop { position: 0; color: workshopPalette.faceHi }
                 GradientStop { position: 1; color: Qt.darker(workshopPalette.face, 1.3) }
@@ -140,14 +156,14 @@ PlasmoidItem {
         Gear {
             teeth: 10; module_: clock.m
             cx: clock.cx + clock.posG.x; cy: clock.cy + clock.posG.y
-            color: clock.brass
+            color: clock.anodised
             rotation: root.mesh(gearB.rotation, 18, 10, clock.phiG)
         }
         Gear {
             id: gearE
             teeth: 26; module_: clock.m
             cx: clock.cx + clock.posE.x; cy: clock.cy + clock.posE.y
-            color: clock.brass
+            color: clock.anodised
             rotation: clock.eRot
         }
         Gear {
@@ -211,7 +227,7 @@ PlasmoidItem {
             centre: Qt.point(clock.cx + clock.posE.x, clock.cy + clock.posE.y)
             scaleR: clock.m * 13
             length: 0.95; thickness: 0.09; tail: 0.25
-            color: workshopPalette.needle
+            color: workshopPalette.ink  // white: the seconds wheel itself is orange
         }
         Rectangle { // centre cap
             width: clock.rad * 0.07; height: width; radius: width / 2

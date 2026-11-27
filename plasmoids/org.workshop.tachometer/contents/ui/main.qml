@@ -40,13 +40,69 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
+        id: full
         Layout.preferredWidth: Kirigami.Units.gridUnit * 15
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 15
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 16.5
         Layout.minimumWidth: Kirigami.Units.gridUnit * 8
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 8
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 9
+
+        // ---- LED shift lights: 10 LEDs from 50 % to 95 %, green -> amber -> red ------------
+        readonly property real ledSize: Math.min(width / 14, Kirigami.Units.gridUnit * 0.9)
+        property bool flashOn: true
+        Timer { // all LEDs flash together past the red line; idle otherwise
+            interval: 110
+            repeat: true
+            running: root.load >= root.redLine
+            onRunningChanged: full.flashOn = true
+            onTriggered: full.flashOn = !full.flashOn
+        }
+        Rectangle {
+            id: ledBar
+            anchors.top: parent.top
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: leds.implicitWidth + full.ledSize * 0.8
+            height: full.ledSize * 1.6
+            radius: height / 2
+            color: "#0c0d0f"
+            border.color: workshopPalette.bezel
+            border.width: 1
+            Row {
+                id: leds
+                anchors.centerIn: parent
+                spacing: full.ledSize * 0.35
+                Repeater {
+                    model: 10
+                    Item {
+                        required property int index
+                        readonly property real threshold: 50 + index * 5
+                        readonly property color c: index < 4 ? workshopPalette.ok : (index < 7 ? workshopPalette.warn : workshopPalette.danger)
+                        readonly property bool lit: root.load >= threshold && full.flashOn
+                        width: full.ledSize
+                        height: full.ledSize
+                        Rectangle { // glow
+                            anchors.centerIn: parent
+                            width: parent.width * 1.9; height: width; radius: width / 2
+                            color: parent.c
+                            opacity: parent.lit ? 0.3 : 0
+                        }
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: parent.lit ? parent.c : Qt.darker(parent.c, 5)
+                            border.color: Qt.rgba(0, 0, 0, 0.6)
+                            border.width: 1
+                        }
+                    }
+                }
+            }
+        }
 
         Dial {
-            anchors.fill: parent
+            anchors.top: ledBar.bottom
+            anchors.topMargin: Kirigami.Units.smallSpacing
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
             anchors.margins: Kirigami.Units.smallSpacing
             pal: workshopPalette
             value: root.load

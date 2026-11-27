@@ -1,11 +1,12 @@
 // Shared palette for all Workshop widgets.
 //
-// Colours come from the Plasma colour scheme (Kirigami.Theme), so a theme switch or a
-// new accent colour recolours every widget live, with no polling. Optional overrides
-// and the gauge style come from ~/.config/workshop/palette.json, e.g.
+// Default look: "carbon" (carbon-racing dash). Carbon-fibre faces, white numerals,
+// racing-orange needles and LEDs. Themes override any role, and the style, in
+// ~/.config/workshop/palette.json, e.g.
 //   { "style": "metal", "needle": "#ff5a1f", "accent": "#ffb000" }
-// Keys: style (metal | neon | outline), face, bezel, ink, dim, needle, accent, warn,
-// danger, ok, glow. The file is re-read once a minute (one tiny `cat`).
+// Keys: style (carbon | metal | neon | outline), face, bezel, ink, dim, needle, accent,
+// warn, danger, ok, second, glow, led. The file is re-read once a minute (one tiny `cat`).
+// panelInk follows the Plasma colour scheme so bar readouts match the rest of the bar.
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.plasma5support as P5Support
@@ -25,24 +26,25 @@ Item {
         return v ? v : fallback;
     }
 
-    readonly property string style: overrides.style || "metal"
+    readonly property string style: overrides.style || "carbon"
+    readonly property bool carbon: style === "carbon"
     readonly property bool outline: style === "outline"
     readonly property bool neon: style === "neon"
 
-    readonly property color ink: pick("ink", Kirigami.Theme.textColor)
-    readonly property color dim: pick("dim", Qt.alpha(Kirigami.Theme.textColor, 0.55))
-    readonly property color face: pick("face", outline ? "transparent" : Qt.darker(Kirigami.Theme.backgroundColor, 1.25))
-    readonly property color faceHi: Qt.lighter(face, 1.35)
-    readonly property color bezel: pick("bezel", Qt.tint(Kirigami.Theme.backgroundColor, Qt.alpha(Kirigami.Theme.textColor, 0.25)))
-    readonly property color accent: pick("accent", Kirigami.Theme.highlightColor)
-    // Instrument colours are fixed defaults (colour schemes often have odd "negative"
-    // colours); themes override them in palette.json.
-    readonly property color needle: pick("needle", "#ff5a1f")
+    readonly property color ink: pick("ink", "#f2f3f5")
+    readonly property color dim: pick("dim", "#8a9099")
+    readonly property color face: pick("face", outline ? "transparent" : "#141518")
+    readonly property color faceHi: Qt.lighter(face, 1.45)
+    readonly property color bezel: pick("bezel", "#3a3e46")
+    readonly property color accent: pick("accent", "#ff6a00")
+    readonly property color needle: pick("needle", "#ff6a00")
     readonly property color warn: pick("warn", "#ffb000")
-    readonly property color danger: pick("danger", "#e5383b")
-    readonly property color ok: pick("ok", "#4caf50")
-    readonly property color second: pick("second", "#b8c2cc") // second needle (e.g. GPU)
-    readonly property color glow: pick("glow", accent)
+    readonly property color danger: pick("danger", "#ff2d2d")
+    readonly property color ok: pick("ok", "#2bd96b")
+    readonly property color second: pick("second", "#c8ced6") // second needle (e.g. GPU)
+    readonly property color glow: pick("glow", needle)
+    readonly property color led: pick("led", "#ff6a00")
+    readonly property color panelInk: Kirigami.Theme.textColor
 
     readonly property string paletteFile: "$HOME/.config/workshop/palette.json"
 

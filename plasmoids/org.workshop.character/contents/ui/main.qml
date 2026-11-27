@@ -105,7 +105,7 @@ PlasmoidItem {
             readonly property real u: width / 100
             readonly property color body: root.mood === "hot" ? Qt.tint(workshopPalette.bezel, Qt.alpha(workshopPalette.danger, 0.55)) : workshopPalette.bezel
             readonly property color eye: root.mood === "hot" ? workshopPalette.danger
-                                         : root.mood === "updated" ? workshopPalette.ok : workshopPalette.warn
+                                         : root.mood === "updated" ? workshopPalette.ok : workshopPalette.led
 
             // gentle hop when the state changes
             property string shown: root.mood
@@ -144,6 +144,12 @@ PlasmoidItem {
                     color: bot.body
                     border.color: Qt.darker(bot.body, 1.5)
                     border.width: 2 * bot.u
+                    CarbonFace {
+                        anchors.fill: parent
+                        anchors.margins: parent.border.width
+                        radius: parent.radius - parent.border.width
+                        visible: workshopPalette.carbon && root.mood !== "hot"
+                    }
                     // visor
                     Rectangle {
                         x: 8 * bot.u; y: 10 * bot.u; width: 44 * bot.u; height: 22 * bot.u
@@ -202,6 +208,12 @@ PlasmoidItem {
                     color: bot.body
                     border.color: Qt.darker(bot.body, 1.5)
                     border.width: 2 * bot.u
+                    CarbonFace {
+                        anchors.fill: parent
+                        anchors.margins: parent.border.width
+                        radius: parent.radius - parent.border.width
+                        visible: workshopPalette.carbon && root.mood !== "hot"
+                    }
                     Text {
                         anchors.centerIn: parent
                         text: root.mood.toUpperCase()

@@ -34,7 +34,7 @@ Item {
 
         Text {
             text: cg.text
-            color: cg.pal.ink
+            color: cg.pal.panelInk
             font.features: { "tnum": 1 }
             horizontalAlignment: Text.AlignRight
             Layout.preferredWidth: metrics.advanceWidth + 2
