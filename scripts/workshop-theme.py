@@ -586,12 +586,10 @@ def apply(name, fade=True, wallpaper=True):
         deco = t.get("decoration", {"library": "org.kde.klassy", "theme": "Klassy"})
         kw("kwinrc", "org.kde.kdecoration2", "library", deco["library"])  # an old profile may have Breeze
         kw("kwinrc", "org.kde.kdecoration2", "theme", deco["theme"])
-        # side borders: none on the Workshop themes, XP's thin blue frame on XP
-        kw("kwinrc", "org.kde.kdecoration2", "BorderSize", deco.get("borderSize", "NoSides"))
+        # no borders on the Workshop themes (Klassy then rounds only the top corners; windows
+        # still resize from invisible edges); XP's thin blue frame on XP
+        kw("kwinrc", "org.kde.kdecoration2", "BorderSize", deco.get("borderSize", "None"))
         kw("kwinrc", "org.kde.kdecoration2", "BorderSizeAuto", "false")
-        radius = t.get("cornerRadius", 18)   # rounded-corners effect, to match the decoration
-        kw("kwinrc", "Round-Corners", "Size", radius)
-        kw("kwinrc", "Round-Corners", "InactiveCornerRadius", radius)
         kw("kwinrc", "Effect-better-blur-dx", "BlurStrength", bar_blur() or t["blurStrength"])
 
         def kdeglobals():  # colour scheme, icons and fonts all write kdeglobals
@@ -607,7 +605,6 @@ def apply(name, fade=True, wallpaper=True):
             if "decoration" not in t:
                 sh("klassy-settings", "-w", tag(t))
             sh("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
-            sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "kwin4_effect_shapecorners")
             sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "better_blur_dx")
 
         def plasmashell():  # these all go through plasmashell's scripting, one after another

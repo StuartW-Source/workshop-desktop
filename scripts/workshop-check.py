@@ -27,13 +27,11 @@ LOCAL_PLASMOIDS = HOME / ".local" / "share" / "plasma" / "plasmoids"
 REPO_PKGS = ["python-pyqt6", "python-dbus", "python-pillow", "ttf-ibm-plex", "ttf-jetbrains-mono",
              "spectacle", "layer-shell-qt", "qt6-shadertools"]
 AUR_PKGS = ["plasma6-applets-panel-colorizer", "plasma6-applets-kurve-git", "plasma6-applets-window-title",
-            "kwin-effects-better-blur-dx", "kwin-effect-rounded-corners-git", "klassy", "kando-bin",
+            "kwin-effects-better-blur-dx", "klassy", "kando-bin",
             "konsave", "tela-circle-icon-theme-git", "bibata-cursor-theme-bin"]
 # KWin effect id -> (what it is, how to fix it when it won't load)
 EFFECTS = {
     "better_blur_dx": ("bar and popup blur", "rebuild it for this Plasma: paru -S kwin-effects-better-blur-dx"),
-    "kwin4_effect_shapecorners": ("rounded window corners",
-                                  "rebuild it for this Plasma: paru -S kwin-effect-rounded-corners-git"),
     "workshoppopups": ("popup animations", f"re-run {SCRIPTS}/workshop-kwin.sh"),
 }
 PATCHED = {"luisbocanegra.audio.visualizer": "audio visualizer",

@@ -32,11 +32,12 @@
   "klassy": {
     "WindowCornerRadius": "18",
     "ButtonShape": "ShapeSmallCircle",
-    "KwinBorderSize": "NoSides",
+    "KwinBorderSize": "None",
     "TitleAlignment": "AlignCenterFullWidth",
     "DrawTitleBarSeparator": "false",
     "TitleBarTopMargin": "4.5",
-    "TitleBarBottomMargin": "4.5"
+    "TitleBarBottomMargin": "4.5",
+    "RoundAllCornersWhenNoBorders": "false"
   },
   "blurStrength": 10,
   "islands": {

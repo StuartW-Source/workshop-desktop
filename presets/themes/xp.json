@@ -34,33 +34,97 @@
   },
   "plasmaStyle": "workshop",
   "plasmaRadius": 6,
-  "decoration": {"library": "org.kde.kwin.aurorae", "theme": "__aurorae__svg__WorkshopXP",
-                 "build": "workshop-xp-decoration.py", "borderSize": "Normal"},
-  "cornerRadius": 7,
+  "decoration": {
+    "library": "org.kde.kwin.aurorae",
+    "theme": "__aurorae__svg__WorkshopXP",
+    "build": "workshop-xp-decoration.py",
+    "borderSize": "Normal"
+  },
   "icons": "Tela-circle-blue",
   "cursor": "Workshop-Cursor-XP",
-  "cursorColours": {"body": "#ffffff", "outline": "#000000"},
+  "cursorColours": {
+    "body": "#ffffff",
+    "outline": "#000000"
+  },
   "font": "Tahoma",
-  "fontFiles": ["/usr/share/wine/fonts/tahoma.ttf", "/usr/share/wine/fonts/tahomabd.ttf"],
+  "fontFiles": [
+    "/usr/share/wine/fonts/tahoma.ttf",
+    "/usr/share/wine/fonts/tahomabd.ttf"
+  ],
   "fontSize": 9,
-  "titleFont": {"family": "Trebuchet MS", "size": 10, "bold": true},
+  "titleFont": {
+    "family": "Trebuchet MS",
+    "size": 10,
+    "bold": true
+  },
   "mono": "Liberation Mono",
   "monoSize": 10,
-  "terminal": {"bg": "#000000", "fg": "#c0c0c0", "accent": "#316ac5"},
+  "terminal": {
+    "bg": "#000000",
+    "fg": "#c0c0c0",
+    "accent": "#316ac5"
+  },
   "klassy": {
     "WindowCornerRadius": "7",
     "ButtonShape": "ShapeSmallSquare",
-    "KwinBorderSize": "NoSides",
+    "KwinBorderSize": "None",
     "TitleAlignment": "AlignLeft",
     "DrawTitleBarSeparator": "false",
     "TitleBarTopMargin": "4.5",
-    "TitleBarBottomMargin": "4.5"
+    "TitleBarBottomMargin": "4.5",
+    "RoundAllCornersWhenNoBorders": "false"
   },
   "blurStrength": 4,
   "layout": "xp",
   "taskbar": {
-    "bar": [[0, "#3d80f0"], [0.06, "#2d6be6"], [0.14, "#245edb"], [0.5, "#2257d4"], [0.88, "#1f4fc9"], [1, "#1a44b3"]],
-    "tray": [[0, "#26a2f3"], [0.08, "#1592ea"], [0.5, "#0f87e3"], [0.9, "#0c79d8"], [1, "#0a69c6"]],
+    "bar": [
+      [
+        0,
+        "#3d80f0"
+      ],
+      [
+        0.06,
+        "#2d6be6"
+      ],
+      [
+        0.14,
+        "#245edb"
+      ],
+      [
+        0.5,
+        "#2257d4"
+      ],
+      [
+        0.88,
+        "#1f4fc9"
+      ],
+      [
+        1,
+        "#1a44b3"
+      ]
+    ],
+    "tray": [
+      [
+        0,
+        "#26a2f3"
+      ],
+      [
+        0.08,
+        "#1592ea"
+      ],
+      [
+        0.5,
+        "#0f87e3"
+      ],
+      [
+        0.9,
+        "#0c79d8"
+      ],
+      [
+        1,
+        "#0a69c6"
+      ]
+    ],
     "trayEdge": "#0b3fa8"
   },
   "islands": {

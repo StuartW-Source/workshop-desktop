@@ -31,7 +31,7 @@ step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 REPO_PKGS=(python-pyqt6 python-dbus python-pillow ttf-ibm-plex ttf-jetbrains-mono spectacle
            layer-shell-qt qt6-shadertools)
 AUR_PKGS=(plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasma6-applets-window-title
-          kwin-effects-better-blur-dx kwin-effect-rounded-corners-git klassy kando-bin konsave
+          kwin-effects-better-blur-dx klassy kando-bin konsave
           tela-circle-icon-theme-git bibata-cursor-theme-bin)
 missing() { local m=(); for p in "$@"; do pacman -Q "$p" &>/dev/null || m+=("$p"); done; echo "${m[@]:-}"; }
 if (( packages )); then
