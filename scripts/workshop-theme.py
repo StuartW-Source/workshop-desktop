@@ -691,7 +691,7 @@ def end_fade(fader):
     if not fader:
         return
     proc, done = fader
-    time.sleep(0.35)  # let plasmashell/KWin repaint with the new theme before fading
+    time.sleep(0.6)  # let the new wallpaper load and plasmashell/KWin repaint before fading
     done.write_text("1")
     try:
         proc.wait(timeout=5)

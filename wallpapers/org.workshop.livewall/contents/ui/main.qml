@@ -108,7 +108,15 @@ WallpaperItem {
         if (back.ready)                 // already loaded (switching back and forth)
             fade.restart();
     }
-    onImageUrlChanged: show(imageUrl)
+    // cross-fade between virtual desktops; a new picture (theme switch, wallpaper picker) swaps
+    // as soon as it has loaded, so a theme switch's cover never fades onto the old picture
+    property int lastDesktop: desktopIndex
+    property bool instant: false
+    onImageUrlChanged: {
+        instant = desktopIndex === lastDesktop;
+        lastDesktop = desktopIndex;
+        show(imageUrl);
+    }
     Connections {
         target: root.back
         function onReadyChanged() {
@@ -121,7 +129,7 @@ WallpaperItem {
         target: root.back
         property: "opacity"
         to: 1
-        duration: 450
+        duration: root.instant ? 0 : 450
         easing.type: Easing.InOutQuad
         onFinished: {
             const old = root.front;

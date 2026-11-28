@@ -14,8 +14,9 @@ const blacklist = [
 
 function kind(w) {
     const cls = w.windowClass || "";
-    if (blacklist.indexOf(cls) >= 0 || cls.indexOf("workshop-launcher") >= 0)
-        return "";          // the launcher's own cards animate themselves
+    if (blacklist.indexOf(cls) >= 0 || cls.indexOf("workshop-launcher") >= 0
+            || (w.caption || "").indexOf("workshop-") === 0)
+        return "";          // Workshop's own overlays (theme cover, launcher, cards) animate themselves
     if (w.lockScreen || w.outline)
         return "";
     if (w.appletPopup || w.popupMenu || w.dropdownMenu || w.notification || w.criticalNotification
