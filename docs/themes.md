@@ -71,7 +71,7 @@ A deliberately different, nostalgic theme. New theme-file options it uses (all o
 - `decoration`: `{library, theme, build, borderSize}`: a non-Klassy window decoration (here
   Aurorae `__aurorae__svg__WorkshopXP`, built by `workshop-xp-decoration.py` on the first switch)
   and its border size (`Normal`: XP's frame; other themes `NoSides`).
-- `cornerRadius`: the rounded-corners effect's radius (7, matching the title bar; default 18).
+- (`cornerRadius` was removed on 2026-11-28 with the rounded-corners effect: windows are now rounded only at the top by the decoration.)
 - `titleFont`: `{family, size, bold}` for window titles.
 - `terminal`: `{bg, fg, accent}` for Konsole / Ghostty (XP: black console, grey text).
 - `islands.panelBg`: a solid strip behind the islands (XP's blue taskbar).
