@@ -39,6 +39,7 @@ RECENT = 12
 FOLDERS = [  # icons are monochrome action icons, drawn as glyphs on the chips
     ("recent", "Recent", "document-open-recent"),
     ("all", "All", "view-list-icons"),
+    ("files", "Files", "document-multiple"),
     ("internet", "Internet", "globe"),
     ("development", "Development", "code-context"),
     ("games", "Games", "input-gamepad"),
@@ -233,7 +234,7 @@ def folders(apps):
     for a in apps:
         counts[a["folder"]] = counts.get(a["folder"], 0) + 1
     return [{"key": k, "name": n, "icon": i, "count": len(apps) if k == "all" else counts.get(k, 0)}
-            for k, n, i in FOLDERS if k in ("recent", "all") or counts.get(k)]
+            for k, n, i in FOLDERS if k in ("recent", "all", "files") or counts.get(k)]
 
 
 _ORIG_SHELL_INTEGRATION = None  # the value before run_daemon() set layer-shell
@@ -342,6 +343,168 @@ def search(apps, usage, text, folder="recent"):
     return [a for _, a in hits[:MAX_RESULTS]]
 
 
+# ---- extras: calculator, commands, recent files ---------------------------------------------
+import ast
+import math
+import xml.etree.ElementTree as ET
+from urllib.parse import unquote, urlparse
+
+RECENT_XBEL = HOME / ".local" / "share" / "recently-used.xbel"
+CALC_NAMES = {k: getattr(math, k) for k in ("pi", "e", "tau", "sqrt", "sin", "cos", "tan", "asin",
+                                            "acos", "atan", "log10", "log2", "exp", "floor", "ceil",
+                                            "factorial", "radians", "degrees", "hypot")}
+CALC_NAMES.update({"ln": math.log, "log": math.log10, "abs": abs, "round": round, "min": min, "max": max})
+CALC_OPS = {ast.Add: lambda a, b: a + b, ast.Sub: lambda a, b: a - b, ast.Mult: lambda a, b: a * b,
+            ast.Div: lambda a, b: a / b, ast.FloorDiv: lambda a, b: a // b, ast.Mod: lambda a, b: a % b,
+            ast.Pow: lambda a, b: a ** b}
+LOOKS_LIKE_MATHS = re.compile(r"^[\d\s.()+\-*/%^x×÷]+$")
+
+
+def calc(expr):
+    """Evaluate arithmetic safely (numbers, + - * / // % ^ **, maths functions and constants).
+    Returns the result as text, or None if it isn't a sum."""
+    expr = expr.strip().replace("^", "**").replace("×", "*").replace("÷", "/").replace(",", "")
+    expr = re.sub(r"(?<=\d)\s*x\s*(?=[\d(])", "*", expr)   # 3x4 / 3 x 4
+    if not expr:
+        return None
+
+    def ev(n):
+        if isinstance(n, ast.Expression):
+            return ev(n.body)
+        if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)) and not isinstance(n.value, bool):
+            return n.value
+        if isinstance(n, ast.BinOp) and type(n.op) in CALC_OPS:
+            a, b = ev(n.left), ev(n.right)
+            if isinstance(n.op, ast.Pow) and abs(b) > 1000:
+                raise ValueError("too big")
+            return CALC_OPS[type(n.op)](a, b)
+        if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)):
+            v = ev(n.operand)
+            return -v if isinstance(n.op, ast.USub) else v
+        if isinstance(n, ast.Name) and n.id in CALC_NAMES and not callable(CALC_NAMES[n.id]):
+            return CALC_NAMES[n.id]
+        if (isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and callable(CALC_NAMES.get(n.func.id))
+                and not n.keywords and len(n.args) <= 4):
+            args = [ev(a) for a in n.args]
+            if n.func.id == "factorial" and args and args[0] > 1000:
+                raise ValueError("too big")
+            return CALC_NAMES[n.func.id](*args)
+        raise ValueError("not maths")
+
+    try:
+        v = ev(ast.parse(expr, mode="eval"))
+    except (SyntaxError, ValueError, TypeError, ZeroDivisionError, OverflowError, RecursionError):
+        return None
+    if isinstance(v, float):
+        if v != v or v in (float("inf"), float("-inf")):
+            return None
+        if v.is_integer() and abs(v) < 1e15:
+            v = int(v)
+        else:
+            return f"{v:.10g}"
+    return str(v)
+
+
+_recent_cache = (0.0, [])
+
+
+def recent_files():
+    """Recently opened files and folders (the freedesktop recently-used.xbel that KDE and GTK
+    apps write), newest first, existing local paths only. Cached until the file changes."""
+    global _recent_cache
+    try:
+        mtime = RECENT_XBEL.stat().st_mtime
+    except OSError:
+        return []
+    if mtime == _recent_cache[0]:
+        return _recent_cache[1]
+    out = []
+    try:
+        for b in ET.parse(RECENT_XBEL).getroot().iter("bookmark"):
+            href = b.get("href", "")
+            if not href.startswith("file://"):
+                continue
+            path = unquote(urlparse(href).path).rstrip("/") or "/"
+            out.append((b.get("visited") or b.get("modified") or "", path))
+    except (ET.ParseError, OSError):
+        return _recent_cache[1]
+    out.sort(reverse=True)
+    seen, files = set(), []
+    for _, path in out:
+        if (path in seen or path.startswith(("/tmp/", "/run/", "/proc/", "/dev/"))
+                or not os.path.exists(path)):
+            continue
+        seen.add(path)
+        isdir = os.path.isdir(path)
+        home = str(HOME)
+        where = os.path.dirname(path)
+        where = "~" + where[len(home):] if where.startswith(home) else where
+        files.append({"kind": "file", "id": path, "path": path, "dir": isdir,
+                      "name": os.path.basename(path) or path, "comment": where or "/"})
+    _recent_cache = (mtime, files)
+    return files
+
+
+def file_hits(q, limit):
+    files = recent_files()
+    if not q:
+        return files[:limit]
+    hits = []
+    for f in files:
+        n = f["name"].lower()
+        if n.startswith(q):
+            hits.append((0, f))
+        elif q in n:
+            hits.append((1, f))
+        elif q in f["path"].lower():
+            hits.append((2, f))
+    hits.sort(key=lambda h: h[0])   # stable: newest first within a rank
+    return [f for _, f in hits[:limit]]
+
+
+def terminal_cmd(cmd):
+    """Run a shell command in a terminal that stays open afterwards."""
+    if shutil.which("ghostty"):
+        return ["ghostty", "--wait-after-command=true", "-e", "sh", "-c", cmd]
+    if shutil.which("konsole"):
+        return ["konsole", "--hold", "-e", "sh", "-c", cmd]
+    return ["xterm", "-hold", "-e", "sh", "-c", cmd]
+
+
+def search_all(apps, usage, text, folder="recent"):
+    """Apps plus the extras: `=sum` (or plain arithmetic) calculates, `>cmd` runs a command,
+    and recent files and folders appear under the apps (and in the Files folder)."""
+    t = text.strip()
+    if t.startswith(">"):
+        cmd = t[1:].strip()
+        if not cmd:
+            return [{"kind": "hint", "id": "", "name": "Type a command to run",
+                     "comment": "↵ runs it in the background, the second row in a terminal",
+                     "icon": "utilities-terminal"}]
+        return [{"kind": "cmd", "id": cmd, "name": cmd, "comment": "run", "icon": "system-run"},
+                {"kind": "term", "id": cmd, "name": cmd, "comment": "run in a terminal",
+                 "icon": "utilities-terminal"}]
+    if t.startswith("="):
+        r = calc(t[1:])
+        if r is None:
+            return [{"kind": "hint", "id": "", "name": "= …" if not t[1:].strip() else "…",
+                     "comment": "sums: + − × ÷ ^ %, sqrt(), sin(), ln(), pi",
+                     "icon": "accessories-calculator"}]
+        return [{"kind": "calc", "id": r, "name": "= " + r, "comment": "↵ copy", "icon": "accessories-calculator"}]
+    if folder == "files":
+        return file_hits(t.lower(), MAX_RESULTS)
+    out = []
+    if t and LOOKS_LIKE_MATHS.match(t) and re.search(r"\d\s*[-+*/%^x×÷]", t):
+        r = calc(t)   # plain arithmetic works without the =
+        if r is not None:
+            out.append({"kind": "calc", "id": r, "name": "= " + r, "comment": "↵ copy",
+                        "icon": "accessories-calculator"})
+    out += search(apps, usage, text, folder)
+    if t and folder in ("recent", "all"):
+        out += file_hits(t.lower(), 6)
+    return out
+
+
 # ---- colours --------------------------------------------------------------------------------
 def kde_colour(group, key, fallback):
     c = configparser.RawConfigParser(strict=False, interpolation=None)
@@ -386,6 +549,7 @@ def run_daemon():
     from PyQt6.QtCore import (QObject, QFileSystemWatcher, QTimer, QUrl, pyqtClassInfo, pyqtProperty,
                               pyqtSignal, pyqtSlot)
     from PyQt6.QtDBus import QDBusAbstractAdaptor, QDBusConnection
+    from PyQt6.QtCore import QMimeDatabase
     from PyQt6.QtGui import QGuiApplication
     from PyQt6.QtQml import QQmlApplicationEngine
 
@@ -393,6 +557,8 @@ def run_daemon():
     app.setApplicationName("workshop-launcher")
     app.setDesktopFileName("workshop-launcher")
     app.setQuitOnLastWindowClosed(False)
+
+    mimes = QMimeDatabase()
 
     class Backend(QObject):
         toggled = pyqtSignal()
@@ -411,7 +577,30 @@ def run_daemon():
 
         @pyqtSlot(str, str, result="QVariantList")
         def search(self, text, folder):
-            return search(self.apps, self.usage, text, folder)
+            res = search_all(self.apps, self.usage, text, folder)
+            for r in res:   # file icons from their type
+                if r.get("kind") == "file" and "icon" not in r:
+                    r["icon"] = "folder" if r["dir"] else mimes.mimeTypeForFile(r["path"]).iconName()
+            return res
+
+        @pyqtSlot(str, str)
+        def runCommand(self, cmd, how):   # how: "bg" (detached) or "term"
+            argv = terminal_cmd(cmd) if how == "term" else ["sh", "-c", cmd]
+            subprocess.Popen(argv, start_new_session=True, env=app_env(), cwd=str(HOME),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        @pyqtSlot(str)
+        def openPath(self, path):
+            subprocess.Popen(["xdg-open", path], start_new_session=True, env=app_env(),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        @pyqtSlot(str)
+        def copyText(self, text):
+            # through Klipper so it stays on the clipboard (and in its history) after we close
+            r = subprocess.run(["qdbus6", "org.kde.klipper", "/klipper",
+                                "org.kde.klipper.klipper.setClipboardContents", text], capture_output=True)
+            if r.returncode != 0:
+                QGuiApplication.clipboard().setText(text)
 
         @pyqtSlot(result="QVariantList")
         def folders(self):

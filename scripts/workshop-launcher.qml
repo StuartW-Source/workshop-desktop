@@ -4,6 +4,9 @@
 // Type to search (names and what apps do), Left/Right with an empty field (or Ctrl+Left/Right)
 // to change folder, Up/Down/Tab/PageUp/PageDown to move, Enter to launch, Esc or a click
 // outside the card to close. With no matches, Enter hands the text to KRunner.
+// Extras: "=sum" (or plain arithmetic) calculates and Enter copies the answer; ">command" runs
+// a command (second row: in a terminal); recent files and folders show under the apps and in
+// the Files folder.
 import QtQuick
 import QtQuick.Window
 import QtQuick.Layouts
@@ -89,8 +92,17 @@ Window {
         if (results.length === 0) {
             if (field.text.trim() !== "")
                 backend.searchEverything(field.text.trim());
-        } else {
-            backend.launch(results[Math.max(0, Math.min(i, results.length - 1))].id);
+            close();
+            return;
+        }
+        const r = results[Math.max(0, Math.min(i, results.length - 1))];
+        switch (r.kind || "app") {
+        case "hint": return;                                  // nothing to do yet
+        case "calc": backend.copyText(r.id); break;           // copy the answer
+        case "cmd": backend.runCommand(r.id, "bg"); break;
+        case "term": backend.runCommand(r.id, "term"); break;
+        case "file": backend.openPath(r.path); break;
+        default: backend.launch(r.id);
         }
         close();
     }
@@ -307,9 +319,9 @@ Window {
                             Layout.maximumWidth: row.width * 0.55
                             Layout.alignment: Qt.AlignVCenter
                             text: row.modelData.name
-                            color: win.ink
+                            color: row.modelData.kind === "calc" ? win.accent : win.ink
                             font.family: win.c.font
-                            font.pixelSize: 19
+                            font.pixelSize: row.modelData.kind === "calc" ? 24 : 19
                             font.letterSpacing: 0.3
                             elide: Text.ElideRight
                         }
@@ -354,7 +366,7 @@ Window {
                 Layout.fillWidth: true
                 Layout.topMargin: 4
                 horizontalAlignment: Text.AlignHCenter
-                text: "←/→ folders   ↑/↓ apps   ↵ open   esc close"
+                text: "←/→ folders   ↑/↓ move   ↵ open   =sum   >command   esc close"
                 color: win.dim
                 opacity: 0.6
                 font.family: win.c.font
