@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Workshop versions of Plasma's on-screen displays, log-out screen and boot splash.
+"""Workshop versions of Plasma's on-screen displays, log-out screen, lock screen and splash.
 
     workshop-shell.py          install them (safe to re-run; re-run after Plasma updates)
     workshop-shell.py --undo   go back to Plasma's own
@@ -14,6 +14,12 @@ How each one is swapped in, touching nothing else:
     shell package (org.workshop.desktop) holds only that (shell/logout); the greeter alone is
     pointed at it (PLASMA_DEFAULT_SHELL in a per-user D-Bus service file that replaces the
     system one). plasmashell keeps using Plasma's desktop shell.
+  - Lock screen: the same Workshop shell package also holds lockscreen/: Plasma's own lock
+    screen files, copied fresh from Plasma (authentication stays exactly Plasma's), with only
+    MainBlock.qml (the password card) replaced by shell/lockscreen. The greeter is started by
+    KWin with KWin's environment, so PLASMA_DEFAULT_SHELL goes in a drop-in for
+    plasma-kwin_wayland.service: it takes effect from the next login. Try it safely first:
+        /usr/lib/kscreenlocker_greet --testing --shell org.workshop.desktop
   - Splash: a look-and-feel package per style (shell/splash, shell/splash-xp); workshop-theme
     sets ksplashrc to the theme's. The splash shows the theme's wallpaper through the link
     ~/.local/share/workshop/splash-wallpaper, kept by workshop-wallpaper.
@@ -40,6 +46,9 @@ SHELL_PKG = DATA / "plasma/shells/org.workshop.desktop"
 DBUS_SERVICE = DATA / "dbus-1/services/org.kde.LogoutPrompt.service"
 GREETER = "/usr/lib/ksmserver-logout-greeter"
 LOGOUT_ICONS = ("moon", "reboot", "shutdown", "logout")
+LOCK_SYS = Path("/usr/share/plasma/shells/org.kde.plasma.desktop/contents/lockscreen")
+LOCK_MINE = ("MainBlock.qml",)   # the only lock screen files that are Workshop's
+KWIN_DROPIN = CONFIG / "systemd/user/plasma-kwin_wayland.service.d/workshop-lockscreen.conf"
 
 SPLASHES = {"org.workshop.splash": ("splash", "Workshop", "the theme's wallpaper with a slim accent bar"),
             "org.workshop.splash.xp": ("splash-xp", "Workshop XP", "black, a wordmark and the sliding blocks")}
@@ -77,7 +86,7 @@ def install_logout():
     (SHELL_PKG / "metadata.json").write_text("""{
     "KPackageStructure": "Plasma/Shell",
     "KPlugin": {
-        "Description": "Workshop: the log-out screen only (everything else is Plasma's desktop shell)",
+        "Description": "Workshop: the log-out and lock screens only (everything else is Plasma's desktop shell)",
         "Id": "org.workshop.desktop",
         "License": "GPL-2.0+",
         "Name": "Workshop"
@@ -92,11 +101,29 @@ def install_logout():
         shutil.copy(LOGOUT_SYS / js, dest / js)
     for name in LOGOUT_ICONS:
         shutil.copy(REPO / "plasmoids/shared" / f"wi-{name}.svg", dest / "images" / f"wi-{name}.svg")
+    install_lockscreen()
     DBUS_SERVICE.parent.mkdir(parents=True, exist_ok=True)
     DBUS_SERVICE.write_text("[D-BUS Service]\nName=org.kde.LogoutPrompt\n"
                             f"Exec=/usr/bin/env PLASMA_DEFAULT_SHELL=org.workshop.desktop {GREETER}\n")
     reload_dbus()
     print("log-out screen: installed")
+
+
+def install_lockscreen():
+    """Plasma's lock screen with the Workshop password card, in the Workshop shell package."""
+    if not (LOCK_SYS / "LockScreen.qml").exists():
+        print("lock screen: Plasma's lock screen isn't where expected; skipped")
+        return
+    dest = SHELL_PKG / "contents/lockscreen"
+    shutil.rmtree(dest, ignore_errors=True)
+    shutil.copytree(LOCK_SYS, dest)
+    for name in LOCK_MINE:
+        shutil.copy(SHELL / "lockscreen" / name, dest / name)
+    KWIN_DROPIN.parent.mkdir(parents=True, exist_ok=True)
+    KWIN_DROPIN.write_text("# Workshop lock screen (scripts/workshop-shell.py): KWin starts the lock screen greeter\n"
+                           "[Service]\nEnvironment=PLASMA_DEFAULT_SHELL=org.workshop.desktop\n")
+    subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
+    print("lock screen: installed (used from the next login)")
 
 
 def reload_dbus():
@@ -155,6 +182,15 @@ def check():
     elif any((LOGOUT_SYS / js).read_bytes() != (SHELL_PKG / "contents/logout" / js).read_bytes()
              for js in ("timer.js", "controlsowner.js") if (LOGOUT_SYS / js).exists()):
         out.append(("Plasma's log-out screen changed since the Workshop one was installed", fix))
+    lock = SHELL_PKG / "contents/lockscreen"
+    if (LOCK_SYS / "LockScreen.qml").exists():
+        if not (lock / "MainBlock.qml").exists() or not KWIN_DROPIN.exists():
+            out.append(("Workshop lock screen isn't installed", fix))
+        else:
+            stale = [f.name for f in LOCK_SYS.iterdir() if f.is_file() and f.name not in LOCK_MINE
+                     and (not (lock / f.name).exists() or (lock / f.name).read_bytes() != f.read_bytes())]
+            if stale:
+                out.append(("Plasma's lock screen changed since the Workshop one was installed", fix))
     for pid in SPLASHES:
         if not (DATA / "plasma/look-and-feel" / pid / "contents/splash/Splash.qml").exists():
             out.append((f"splash {pid} isn't installed", fix))
@@ -166,6 +202,8 @@ def undo():
     DROPIN.unlink(missing_ok=True)
     subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
     shutil.rmtree(SHELL_PKG, ignore_errors=True)
+    KWIN_DROPIN.unlink(missing_ok=True)
+    subprocess.run(["systemctl", "--user", "daemon-reload"], check=False)
     DBUS_SERVICE.unlink(missing_ok=True)
     reload_dbus()
     for pid in SPLASHES:
@@ -173,7 +211,8 @@ def undo():
     subprocess.run(["kwriteconfig6", "--file", "ksplashrc", "--group", "KSplash", "--key", "Theme",
                     "org.kde.breeze.desktop"], check=False)
     SPLASH_LINK.unlink(missing_ok=True)
-    print("Plasma's own OSD, log-out screen and splash are back (the OSD after plasmashell restarts)")
+    print("Plasma's own OSD, log-out screen, lock screen and splash are back "
+          "(the OSD and lock screen after logging out and in)")
 
 
 def main():

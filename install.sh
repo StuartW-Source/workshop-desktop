@@ -93,9 +93,10 @@ step "Check"
 python3 $S/workshop-check.py || true
 cat <<EOF
 
-Done. Log out and back in once: the Workshop volume/brightness popups need plasmashell to
-start afresh, and the splash shows at login.
+Done. Log out and back in once: the Workshop volume/brightness popups and lock screen need a
+fresh session, and the splash shows at login.
 
 Optional, needs your password once:
   sudo $PWD/scripts/workshop-login-sync.sh --auto   # login screen follows the theme
+  $PWD/scripts/workshop-plymouth.py                  # Workshop boot splash (asks for sudo)
 EOF

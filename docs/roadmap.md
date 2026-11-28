@@ -15,4 +15,4 @@ Other ideas from the same list, not scheduled: scenes (saved app sets per deskto
 command palette (emoji, web search, unit/currency, quick actions), local-AI answers in the
 launcher, quick note card, Easy Effects presets on the media pill, device batteries, focus mode,
 updates and storage/health cards in the Pit Board, more retro themes (98-style, Aqua-style),
-restyled lock screen (the boot splash, log-out screen, OSD and Alt+Tab switcher were done 2026-11-28), hot corners, export/import of the whole setup.
+(the lock screen, boot and login splashes, log-out screen, OSD and Alt+Tab switcher were done 2026-11-28), hot corners, export/import of the whole setup.

@@ -25,7 +25,8 @@ below in order, applies a theme and finishes with a health check. It's safe to r
 Log out and back in once afterwards (the new volume popups and splash need a fresh session).
 Then put your wallpapers in `~/Pictures/Wallpapers/<theme>/` (one folder per theme; the XP
 theme paints its own). Optional, once, needs your password: make the login screen follow the
-theme with `sudo scripts/workshop-login-sync.sh --auto`.
+theme with `sudo scripts/workshop-login-sync.sh --auto`, and install the boot splash with
+`scripts/workshop-plymouth.py`.
 
 <details><summary>Packages and the steps it runs</summary>
 
@@ -48,7 +49,7 @@ scripts/workshop-bar.py                 # rebuild the panels (backs up first)
 scripts/workshop-launcher-setup.py      # launcher on Meta / Alt+F1, clipboard on Meta+V
 scripts/workshop-patch-plugins.sh       # performance patches for two third-party widgets
 scripts/workshop-livewall.sh            # animated wallpaper plugin
-scripts/workshop-shell.py               # Workshop OSD, log-out screen and splash (--undo)
+scripts/workshop-shell.py               # Workshop OSD, lock and log-out screens, splash (--undo)
 workshop-wallpaper folders              # ~/Pictures/Wallpapers/<theme>
 scripts/workshop-cursors.py             # a recoloured cursor per theme
 workshop-check --install-autostart      # health check at login
@@ -85,9 +86,13 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
   light-blue notification area with the Pit Board and a "4:24 PM" clock) and the launcher for a
   start menu with All Programs and a Turn off computer dialog. All its graphics are drawn by the
   scripts; no original artwork is copied. Switching away restores your bar exactly.
-- **Lock screen** uses the theme's wallpaper, colours and font.
-- **Alt+Tab, volume/brightness popups, log-out screen and login splash** are Workshop's own,
-  in the same card style, and follow the theme (XP has its own switcher and splash).
+- **Alt+Tab, volume/brightness popups, lock screen, log-out screen and login splash** are
+  Workshop's own, in the same card style, and follow the theme (XP has its own switcher and
+  splash). The lock screen keeps Plasma's own unlocking; only the password card is Workshop's.
+- **Boot splash** (optional, needs sudo once): `scripts/workshop-plymouth.py` builds a Plymouth
+  splash from the current theme (its wallpaper, the "workshop" mark and an accent bar; XP gets
+  its own) and rebuilds the boot image. Run it again after changing theme; `--undo` restores
+  the previous one.
 
 ## What's on the desktop
 
@@ -133,7 +138,7 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
 ```bash
 tests/run.sh
 ```
-About 57 standard-library tests in under a second, never touching the running desktop: every
+About 59 standard-library tests in under a second, never touching the running desktop: every
 script compiles and uses no undefined names, shell and QML syntax, theme files, the
 calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the shell pieces and snap layouts, and that
 the installer covers every step and package.
@@ -164,7 +169,7 @@ windows only when XP is used.
 - `presets/` — themes and the Kando dial theme
 - `wallpapers/` — the animated wallpaper plugin
 - `kwin/` — the popup animation effect and the Alt+Tab switchers
-- `shell/` — the OSD, log-out screen and splash screens
+- `shell/` — the OSD, lock and log-out screens, and the login splash screens
 - `tests/` — the test suite
 - `docs/` — `themes.md`, `launcher.md`, `live-wallpapers.md`, `changelog.md`, `roadmap.md`
 

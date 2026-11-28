@@ -377,3 +377,24 @@ main page has no empty space under it.
   (A KWin QML script was tried first; windows created by KWin scripts didn't appear here.)
 - New Workshop icon `wi-logout`.
 
+## Lock screen and boot splash (2026-11-28)
+- **Lock screen**: the password prompt is a Workshop card over Plasma's blurred wallpaper and
+  clock: picture (or initial), name, a pill password field with a round accent unlock button,
+  messages ("Unlocking failed", Caps Lock), media controls; Sleep / Switch user underneath
+  (`shell/lockscreen/MainBlock.qml`). Everything else, including authentication, is Plasma's
+  own lock screen, copied fresh from Plasma into the Workshop shell package by
+  `workshop-shell.py`; the health check flags it when a Plasma update changes those files.
+  KWin starts the lock screen greeter with its own environment, so `PLASMA_DEFAULT_SHELL` is set
+  in a drop-in for `plasma-kwin_wayland.service` (from the next login). Tried in the greeter's
+  test mode (`kscreenlocker_greet --testing --shell org.workshop.desktop`): the card, and a wrong
+  password giving "Unlocking failed".
+- **Boot splash**: `scripts/workshop-plymouth.py` builds a Plymouth script theme from the
+  current theme (blurred, darkened wallpaper; "workshop" in the theme's monospace font with the
+  accent dot; an accent progress bar; a pill password field if a disk password is asked for).
+  Under XP: black, "Workshop xp" and three blue blocks sliding through a rounded box. It's built
+  as you, then installed with sudo (copied to `/usr/share/plymouth/themes/workshop`, made the
+  default, boot image rebuilt with `limine-mkinitcpio`). `--preview` draws a picture of it;
+  `--undo` goes back to the previous theme (recorded in `~/.config/workshop/plymouth-previous`).
+  It can't follow theme switches by itself (it lives in the boot image).
+- The Limine boot menu was left alone (it boots straight through).
+

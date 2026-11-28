@@ -639,7 +639,7 @@ class Shell(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             saved = {k: getattr(sh, k) for k in ("DATA", "QML_ROOT", "OSD_MINE", "DROPIN", "SHELL_PKG",
-                                                 "DBUS_SERVICE", "SPLASH_LINK", "subprocess")}
+                                                 "DBUS_SERVICE", "SPLASH_LINK", "KWIN_DROPIN", "subprocess")}
             try:
                 sh.DATA = d / "data"
                 sh.QML_ROOT = sh.DATA / "workshop/qml"
@@ -648,6 +648,7 @@ class Shell(unittest.TestCase):
                 sh.SHELL_PKG = sh.DATA / "plasma/shells/org.workshop.desktop"
                 sh.DBUS_SERVICE = sh.DATA / "dbus-1/services/org.kde.LogoutPrompt.service"
                 sh.SPLASH_LINK = sh.DATA / "workshop/splash-wallpaper"
+                sh.KWIN_DROPIN = d / "config/plasma-kwin_wayland.service.d/workshop-lockscreen.conf"
                 class NoRun:   # nothing reaches systemd, D-Bus or kconfig
                     @staticmethod
                     def run(*a, **k):
@@ -658,12 +659,51 @@ class Shell(unittest.TestCase):
                 self.assertEqual(sh.check(), [])
                 self.assertIn(str(sh.QML_ROOT), sh.DROPIN.read_text())
                 self.assertIn("PLASMA_DEFAULT_SHELL=org.workshop.desktop", sh.DBUS_SERVICE.read_text())
+                self.assertIn("PLASMA_DEFAULT_SHELL=org.workshop.desktop", sh.KWIN_DROPIN.read_text())
+                # the lock screen is Plasma's own, apart from the password card
+                lock = sh.SHELL_PKG / "contents/lockscreen"
+                self.assertEqual((lock / "MainBlock.qml").read_text(),
+                                 (REPO / "shell/lockscreen/MainBlock.qml").read_text())
+                self.assertEqual((lock / "LockScreenUi.qml").read_bytes(), (sh.LOCK_SYS / "LockScreenUi.qml").read_bytes())
                 with contextlib.redirect_stdout(io.StringIO()):
                     sh.undo()
-                self.assertFalse(sh.DROPIN.exists() or sh.SHELL_PKG.exists() or sh.DBUS_SERVICE.exists())
+                self.assertFalse(sh.DROPIN.exists() or sh.SHELL_PKG.exists() or sh.DBUS_SERVICE.exists()
+                                 or sh.KWIN_DROPIN.exists())
             finally:
                 for k, v in saved.items():
                     setattr(sh, k, v)
+
+    def test_lock_card_keeps_plasmas_interface(self):
+        """LockScreenUi.qml and NoPasswordUnlock.qml use these on MainBlock."""
+        qml = (REPO / "shell/lockscreen/MainBlock.qml").read_text()
+        for name in ("passwordInputVisible", "mainPasswordBox", "lockScreenUiVisible", "showPassword",
+                     "notificationMessage", "actionItems", "userListModel", "showUserList", "userList",
+                     "authenticationTypeItem", "visibleBoundary", "_children"):
+            with self.subTest(prop=name):
+                self.assertRegex(qml, rf"property [\w ]*{name}\b")
+        for needle in ("signal passwordResult(string password)", "PasswordSync", "onClearPassword",
+                       "function playHighlightAnimation", "authenticator.authenticatorTypes"):
+            self.assertIn(needle, qml)
+
+    def test_boot_splash_builds_both_styles(self):
+        ply = load("workshop-plymouth.py")
+        with tempfile.TemporaryDirectory() as d:
+            saved = ply.STAGE
+            try:
+                ply.STAGE = Path(d) / "workshop"
+                for theme, files in (("graphite", ("wordmark.png", "track.png", "fill.png")),
+                                     ("xp", ("wordmark.png", "box.png", "block.png"))):
+                    with self.subTest(theme=theme), contextlib.redirect_stdout(io.StringIO()):
+                        ply.build(theme)
+                        for f in files + ("entry.png", "bullet.png", "workshop.script", "workshop.plymouth"):
+                            self.assertTrue((ply.STAGE / f).exists(), f)
+                        script = (ply.STAGE / "workshop.script").read_text()
+                        self.assertIn("Plymouth.SetDisplayPasswordFunction", script)
+                        self.assertNotIn("%(", script)
+                        self.assertEqual(script.count("{"), script.count("}"))
+                        self.assertIn("ModuleName=script", (ply.STAGE / "workshop.plymouth").read_text())
+            finally:
+                ply.STAGE = saved
 
     def test_snap_layouts_wired(self):
         js = (SCRIPTS / "workshop-snap.js").read_text()
