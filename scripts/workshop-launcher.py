@@ -4,6 +4,7 @@
     workshop-launcher            run the launcher (stays resident, hidden until toggled)
     workshop-launcher toggle     show/hide it (starts it first if needed)
     workshop-launcher reindex    rebuild the app list now
+    workshop-launcher power shutdown|reboot [--test]   ask to confirm, then shut down / restart
     workshop-launcher top [N]    print the N most-used apps as JSON (id, name, icon)
     workshop-launcher launch ID  bring the app forward if it's open, else start it (counts as used)
 
@@ -235,11 +236,26 @@ def folders(apps):
             for k, n, i in FOLDERS if k in ("recent", "all") or counts.get(k)]
 
 
+_ORIG_SHELL_INTEGRATION = None  # the value before run_daemon() set layer-shell
+
+
 def start_app(did):
     """Start an app from its .desktop file. gtk-launch hands it to the session and exits
     (kstart --application waited for a window forever, and never opened some apps such as
     Dolphin while its daemon ran). Run through a detached shell so no zombie is left behind."""
-    subprocess.run(["sh", "-c", 'gtk-launch "$1" >/dev/null 2>&1 &', "sh", did.removesuffix(".desktop")])
+    subprocess.run(["sh", "-c", 'gtk-launch "$1" >/dev/null 2>&1 &', "sh", did.removesuffix(".desktop")],
+                   env=app_env())
+
+
+def app_env():
+    """The session environment for apps we start, without the launcher's own layer-shell setting
+    (a Qt app that inherits it becomes a panel-style surface with no title bar)."""
+    env = dict(os.environ)
+    if _ORIG_SHELL_INTEGRATION is None:
+        env.pop("QT_WAYLAND_SHELL_INTEGRATION", None)
+    else:
+        env["QT_WAYLAND_SHELL_INTEGRATION"] = _ORIG_SHELL_INTEGRATION
+    return env
 
 
 # KWin script: bring the app's most recent window forward (un-minimise, switch to its desktop,
@@ -357,13 +373,16 @@ def theme():
         "bg": kde_colour("Colors:View", "BackgroundNormal", "#1b1e24"),
         "fg": kde_colour("Colors:View", "ForegroundNormal", "#e6e6e6"),
         "accent": pal.get("accent") or kde_colour("Colors:Selection", "BackgroundNormal", "#3daee9"),
+        "danger": pal.get("danger") or kde_colour("Colors:View", "ForegroundNegative", "#e5484d"),
         "font": mono_font(),
     }
 
 
 # ---- app ------------------------------------------------------------------------------------
 def run_daemon():
-    os.environ["QT_WAYLAND_SHELL_INTEGRATION"] = "layer-shell"  # overlay layer, above panels
+    global _ORIG_SHELL_INTEGRATION
+    _ORIG_SHELL_INTEGRATION = os.environ.get("QT_WAYLAND_SHELL_INTEGRATION")
+    os.environ["QT_WAYLAND_SHELL_INTEGRATION"] = "layer-shell"  # overlay layer, above panels (not passed to apps)
     from PyQt6.QtCore import (QObject, QFileSystemWatcher, QTimer, QUrl, pyqtClassInfo, pyqtProperty,
                               pyqtSignal, pyqtSlot)
     from PyQt6.QtDBus import QDBusAbstractAdaptor, QDBusConnection
@@ -378,6 +397,7 @@ def run_daemon():
     class Backend(QObject):
         toggled = pyqtSignal()
         themeChanged = pyqtSignal()
+        powerRequested = pyqtSignal(str, bool)   # action, test mode
 
         def __init__(self):
             super().__init__()
@@ -412,6 +432,15 @@ def run_daemon():
             subprocess.Popen(["qdbus6", "org.kde.krunner", "/App", "org.kde.krunner.App.query", text],
                              start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+        @pyqtSlot(str)
+        def doPower(self, action):
+            # KDE's own logout-and-shutdown / reboot: apps are asked to close (and save) first;
+            # no countdown, the card was the confirmation
+            method = {"shutdown": "logoutAndShutdown", "reboot": "logoutAndReboot"}.get(action)
+            if method:
+                subprocess.Popen(["qdbus6", "org.kde.Shutdown", "/Shutdown", f"org.kde.Shutdown.{method}"],
+                                 start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
         @pyqtSlot()
         def reloadUsage(self):
             self.usage = load_usage()
@@ -442,6 +471,11 @@ def run_daemon():
         def activateOrLaunch(self, did):   # bring an open app forward, or start it
             backend.activateOrLaunch(did)
 
+        @pyqtSlot(str, bool)
+        def confirmPower(self, action, test):   # show the power confirmation card
+            if action in ("shutdown", "reboot"):
+                backend.powerRequested.emit(action, test)
+
         @pyqtSlot(str)
         def launchNew(self, did):          # called back by the KWin script: no open window
             start_app(did)
@@ -462,7 +496,8 @@ def run_daemon():
     engine = QQmlApplicationEngine()
     engine.setInitialProperties({"backend": backend})
     engine.load(QUrl.fromLocalFile(str(QML)))
-    if not engine.rootObjects():
+    engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power.qml")))
+    if len(engine.rootObjects()) < 2:
         sys.exit("workshop-launcher: failed to load the QML")
     if "--show" in sys.argv:
         QTimer.singleShot(200, backend.toggled.emit)
@@ -475,6 +510,13 @@ def main():
         if not dbus_call("toggle"):
             subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--show"],
                              start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    elif cmd == "power" and len(sys.argv) > 2 and sys.argv[2] in ("shutdown", "reboot"):
+        # ask first: the resident launcher shows the confirmation card
+        test = "true" if "--test" in sys.argv else "false"
+        r = subprocess.run(["qdbus6", SERVICE, PATH, f"{IFACE}.confirmPower", sys.argv[2], test],
+                           capture_output=True)
+        if r.returncode != 0:
+            sys.exit("workshop-launcher isn't running; start it first (workshop-launcher &)")
     elif cmd == "reindex":
         dbus_call("reindex")
     elif cmd == "launch" and len(sys.argv) > 2:

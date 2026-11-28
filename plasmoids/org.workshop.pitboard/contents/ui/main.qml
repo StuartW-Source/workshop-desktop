@@ -5,6 +5,7 @@
 //   - your most-used apps (from the launcher's usage, `workshop-launcher top`)
 //   - shortcuts: Settings, Files, Terminal, All apps, Theme, Wallpaper, Screenshot, Lock
 //   - Theme: switch theme in place;  Wallpaper: pick from the current theme's folder
+//   - Power: Restart / Shut down, each confirmed on a centred card (workshop-launcher power)
 //   - Bar blur slider (workshop-theme blur 0-15)
 // While closed it only reads the mouse battery, every 5 minutes.
 import QtQuick
@@ -245,9 +246,9 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 26
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 30.5
         Layout.minimumWidth: Kirigami.Units.gridUnit * 20
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 24
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 28
 
         // ---- main page ----
         ColumnLayout {
@@ -287,6 +288,47 @@ PlasmoidItem {
                 Tile { icon: "photo"; mask: true; label: i18n("Wallpaper"); onClicked: root.page = "wallpapers" }
                 Tile { icon: "camera-photo"; mask: true; label: i18n("Screenshot"); onClicked: root.runAndClose("spectacle -r") }
                 Tile { icon: "system-lock-screen"; mask: true; label: i18n("Lock"); onClicked: root.runAndClose("loginctl lock-session") }
+            }
+
+            // power: each opens a centred confirmation card (workshop-launcher power ...)
+            Heading { text: i18n("Power"); Layout.topMargin: Kirigami.Units.smallSpacing }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                Repeater {
+                    model: [
+                        { action: "reboot", label: i18n("Restart"), icon: "system-reboot" },
+                        { action: "shutdown", label: i18n("Shut down"), icon: "system-shutdown" },
+                    ]
+                    delegate: Rectangle {
+                        id: pw
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 2.8
+                        radius: height / 2
+                        color: pwMouse.containsMouse ? root.tileHover : root.tileBg
+                        Behavior on color { ColorAnimation { duration: 90 } }
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: Kirigami.Units.smallSpacing
+                            Kirigami.Icon {
+                                source: pw.modelData.icon
+                                isMask: true
+                                color: pwMouse.containsMouse ? workshopPalette.danger : root.ink
+                                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                Layout.preferredHeight: Layout.preferredWidth
+                            }
+                            PlasmaComponents.Label { text: pw.modelData.label }
+                        }
+                        MouseArea {
+                            id: pwMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.runAndClose(root.bin + "workshop-launcher\" power " + pw.modelData.action)
+                        }
+                    }
+                }
             }
 
             // bar blur: 0 = solid pills, up to 15 = strong blur behind see-through pills

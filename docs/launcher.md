@@ -50,3 +50,13 @@ Meta. `--undo` puts Meta back on Plasma's launcher and removes the autostart.
 ## Not yet tested
 Typing into the open launcher and launching an app (needs a real key press). Meta was tested
 through kglobalaccel's invokeShortcut.
+
+## Power confirmation
+`scripts/workshop-power.qml`, loaded by the resident launcher next to the launcher window, so it
+opens instantly. `workshop-launcher power shutdown|reboot` (the quick panel's Restart / Shut
+down) shows a centred card over a soft dim: "Shut down PC?" / "Restart PC?", No (focused by
+default, accent ring) and Yes (theme warning colour). No timers. Esc, N or a click outside
+cancels; Y, or Enter/Space on Yes, confirms. Confirming calls KDE's `logoutAndShutdown` /
+`logoutAndReboot`, so apps are asked to close (and save) first. Colours follow the theme
+(Plasma colour scheme + the Workshop palette's danger colour). `--test` makes Yes only close
+the card.
