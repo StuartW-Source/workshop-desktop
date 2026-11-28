@@ -7,8 +7,8 @@
 #   sudo scripts/workshop-login-sync.sh --no-auto  remove that unit
 #
 # What it does, the same way System Settings' "Apply Plasma settings" does:
-# - copies your colours, fonts and cursor (kdeglobals, plasmarc, kcminputrc) and your Workshop
-#   Plasma style into the login screen's own home (/var/lib/plasmalogin), and clears its cache;
+# - copies your colours, fonts and cursor (kdeglobals, plasmarc, kcminputrc), your Workshop
+#   Plasma style and Workshop cursor set into the login screen's own home (/var/lib/plasmalogin), and clears its cache;
 # - shows the lock screen's wallpaper (the current theme's) on the login screen:
 #   /etc/plasmalogin.conf [Greeter] WallpaperPluginId + [Greeter][Wallpaper][org.kde.image].
 # Your files are read as you and written as the plasmalogin user, so nothing is copied that you
@@ -50,6 +50,13 @@ if [[ $style == workshop-* ]] && as_user test -d "$USER_HOME/.local/share/plasma
     # tar as the user, untar as the greeter: no ownership or permissions carried over
     as_user tar -C "$USER_HOME/.local/share/plasma/desktoptheme" -cf - --no-xattrs "$style" \
         | as_greeter tar -C "$GHOME/.local/share/plasma/desktoptheme" -xf - --no-same-owner --no-same-permissions
+fi
+cursor=$(as_user kreadconfig6 --file kcminputrc --group Mouse --key cursorTheme || true)
+if [[ $cursor == Workshop-Cursor-* ]] && as_user test -d "$USER_HOME/.local/share/icons/$cursor"; then
+    as_greeter mkdir -p "$GHOME/.local/share/icons"
+    as_greeter rm -rf "$GHOME/.local/share/icons/$cursor"
+    as_user tar -C "$USER_HOME/.local/share/icons" -cf - --no-xattrs "$cursor" \
+        | as_greeter tar -C "$GHOME/.local/share/icons" -xf - --no-same-owner --no-same-permissions
 fi
 rm -rf "${GHOME:?}/.cache"
 

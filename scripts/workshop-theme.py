@@ -442,6 +442,8 @@ def apply(name, fade=True, wallpaper=True):
 
     def prepare():  # nothing here changes the screen, so it runs while the fade overlay starts
         b = build(t)
+        if t["cursor"].startswith("Workshop-Cursor-") and not (HOME / ".icons" / t["cursor"]).is_dir():
+            sh(sys.executable, str(SCRIPTS / "workshop-cursors.py"), name)   # recoloured Bibata
         sh("klassy-settings", "-i", str(b["klassy"]))
         return b
 
