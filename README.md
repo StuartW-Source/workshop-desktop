@@ -82,13 +82,19 @@ Three presets, each defined in one file under `presets/themes/`:
 
 | Theme | Look | Icons / cursor / font |
 |---|---|---|
-| `graphite` | near-black monochrome; pill bar, 18 px rounded windows, flat thin gauges | Tela-circle-grey-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
-| `mist` | pale-grey monochrome, same shapes as Graphite | Tela-circle-grey-light, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
-| `midnight` | dark navy, periwinkle accent, same shapes as Graphite | Tela-circle-blue-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
-| `crimson` | deep wine, rose-red accent, same shapes as Graphite | Tela-circle-red-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
-| `forest` | deep green, jade accent, same shapes as Graphite | Tela-circle-green-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
+| `graphite` | near-black monochrome; pill bar, 18 px rounded windows, flat thin gauges | Tela-circle-grey-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
+| `mist` | pale-grey monochrome, same shapes as Graphite | Tela-circle-grey-light, Workshop cursor, IBM Plex Sans + JetBrains Mono |
+| `midnight` | dark navy, periwinkle accent, same shapes as Graphite | Tela-circle-blue-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
+| `crimson` | deep wine, rose-red accent, same shapes as Graphite | Tela-circle-red-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
+| `forest` | deep green, jade accent, same shapes as Graphite | Tela-circle-green-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
 
 Garage, Neon Tokyo and Blueprint were retired (removed; they are in the git history).
+
+Each theme has its own cursor (Bibata Modern recoloured by `scripts/workshop-cursors.py`: light
+with a tinted outline on the dark themes, dark on Mist; built on the first switch). Midnight,
+Crimson and Forest also tint app windows slightly toward their accent (`"windowTint"` in the
+theme JSON), so apps look part of the theme rather than near-black. Icons in the launcher,
+quick panel and cards are Workshop's own line set (`scripts/workshop-icons.py`).
 
 Switch from the lamp buttons in the bar, or from a terminal:
 

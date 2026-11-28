@@ -2,6 +2,7 @@
   "name": "midnight",
   "title": "Midnight",
   "description": "Dark navy, periwinkle accent: pill bar, rounded windows, flat thin gauges.",
+  "windowTint": 0.07,
   "colors": {
     "window": "#0f1522",
     "view": "#0b111c",

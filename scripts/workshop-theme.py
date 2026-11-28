@@ -67,7 +67,23 @@ def load(name):
     f = THEMES / f"{name}.json"
     if not f.exists():
         sys.exit(f"unknown theme {name!r}; have: {', '.join(p.stem for p in sorted(THEMES.glob('*.json')))}")
-    return json.loads(f.read_text())
+    return tinted(json.loads(f.read_text()))
+
+
+TINTED = ("window", "view", "alt", "button", "header")
+
+
+def tinted(t):
+    """"windowTint": mix the window, view, button and title-bar colours a little toward the
+    accent, so apps take on the theme's colour instead of reading as near-black."""
+    f = float(t.get("windowTint", 0))
+    if f > 0:
+        c = t["colors"]
+        acc = hex_to_rgb(c["accent"])
+        for k in TINTED:
+            base = hex_to_rgb(c[k])
+            c[k] = "#%02x%02x%02x" % tuple(round(b + (a - b) * f) for b, a in zip(base, acc))
+    return t
 
 
 def tag(t):
@@ -460,6 +476,9 @@ def apply(name, fade=True, wallpaper=True):
         kw("kwinrc", "Effect-better-blur-dx", "BlurStrength", bar_blur() or t["blurStrength"])
 
         def kdeglobals():  # colour scheme, icons and fonts all write kdeglobals
+            # the tool skips a scheme that's "already set", even if its colours were rebuilt:
+            # forget the current name first so it always writes the colours
+            sh("kwriteconfig6", "--file", "kdeglobals", "--group", "General", "--key", "ColorScheme", "--delete")
             sh("plasma-apply-colorscheme", b["scheme"])
             sh("/usr/lib/plasma-changeicons", t["icons"])
             apply_fonts(t)

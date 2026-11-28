@@ -2,6 +2,7 @@
   "name": "crimson",
   "title": "Crimson",
   "description": "Deep red, crimson accent: pill bar, rounded windows, flat thin gauges.",
+  "windowTint": 0.05,
   "colors": {
     "window": "#22090d",
     "view": "#1a0609",
