@@ -2,6 +2,8 @@
 //
 // Tray icon: a mouse with a battery bar beside it (green / amber below 30 % / red below 15 %).
 // Popup (rounded, in the theme's colours):
+//   - quick toggles (workshop-controls): Do not disturb, night light, mic, audio output
+//   - the latest notifications (Plasma's history model), with a page for all and Clear
 //   - your most-used apps (from the launcher's usage, `workshop-launcher top`)
 //   - shortcuts: Settings, Files, Terminal, All apps, Theme, Wallpaper, Screenshot, Lock
 //   - Theme: switch theme in place;  Wallpaper: pick from the current theme's folder
@@ -15,6 +17,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
+import org.kde.notificationmanager as NotificationManager
 import "shared"
 
 PlasmoidItem {
@@ -47,7 +50,40 @@ PlasmoidItem {
 
     property var topApps: []
     property string theme: ""
-    property string page: "main"      // main | themes | wallpapers
+    property string page: "main"      // main | themes | wallpapers | notifications | outputs
+
+    // ---- quick toggles (workshop-controls) ------------------------------------------------------
+    readonly property string ctlCmd: bin + "workshop-controls\" state"
+    property var ctl: ({ dnd: false, night: false, mic_muted: false, sinks: [] })
+    readonly property var currentSink: (ctl.sinks || []).find(s => s.default) || null
+    function control(args) {
+        run(bin + "workshop-controls\" " + args);
+    }
+
+    // ---- notification history (Plasma's own model) ----------------------------------------------
+    NotificationManager.Notifications {
+        id: notifs
+        showExpired: true
+        showDismissed: true
+        showJobs: false
+        groupMode: NotificationManager.Notifications.GroupDisabled
+        sortMode: NotificationManager.Notifications.SortByDate
+    }
+    function clearNotifications() {
+        notifs.clear(NotificationManager.Notifications.ClearExpired);
+        for (let i = notifs.count - 1; i >= 0; i--)
+            notifs.close(notifs.index(i, 0));
+    }
+    function ago(d) {
+        if (!d)
+            return "";
+        const m = Math.floor((Date.now() - d.getTime()) / 60000);
+        if (m < 1) return i18n("now");
+        if (m < 60) return i18n("%1 min", m);
+        const h = Math.floor(m / 60);
+        if (h < 24) return i18n("%1 h", h);
+        return Qt.formatDate(d, "d MMM");
+    }
     property bool busy: false
 
     readonly property var themes: [
@@ -91,6 +127,10 @@ PlasmoidItem {
                 try { root.topApps = JSON.parse(out); } catch (e) { root.topApps = []; }
             } else if (src === root.themeCmd) {
                 root.theme = out;
+            } else if (src === root.ctlCmd) {
+                try { root.ctl = JSON.parse(out); } catch (e) {}
+            } else if (src.indexOf("workshop-controls\" ") >= 0) {
+                root.run(root.ctlCmd);   // a toggle finished: read the new state
             } else if (src === root.blurCmd) {
                 root.barBlur = parseInt(out) || 0;
             } else if (src.indexOf("workshop-theme\" ") >= 0) {
@@ -114,6 +154,7 @@ PlasmoidItem {
         root.run(root.themeCmd);
         root.run(root.blurCmd);
         root.run(root.batteryCmd);
+        root.run(root.ctlCmd);
     }
 
     function launchApp(id) {
@@ -225,6 +266,113 @@ PlasmoidItem {
             onClicked: tile.clicked()
         }
     }
+
+    // a pill toggle: icon + label, filled with the accent tint while on
+    component Toggle: Rectangle {
+        id: tg
+        property string icon
+        property string label
+        property bool on: false
+        signal clicked
+        Layout.fillWidth: true
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 2.6
+        radius: height / 2
+        readonly property color hi: Kirigami.Theme.highlightColor
+        color: on ? Qt.rgba(hi.r, hi.g, hi.b, tgMouse.containsMouse ? 0.45 : 0.32)
+                  : (tgMouse.containsMouse ? root.tileHover : root.tileBg)
+        Behavior on color { ColorAnimation { duration: 110 } }
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: Kirigami.Units.largeSpacing
+            anchors.rightMargin: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.smallSpacing
+            Kirigami.Icon {
+                source: tg.icon
+                isMask: true
+                color: root.ink
+                Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                Layout.preferredHeight: Layout.preferredWidth
+            }
+            PlasmaComponents.Label {
+                Layout.fillWidth: true
+                text: tg.label
+                elide: Text.ElideRight
+                font: Kirigami.Theme.smallFont
+            }
+        }
+        MouseArea {
+            id: tgMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: tg.clicked()
+        }
+    }
+
+    // one notification row: app icon, summary, body, age, close
+    component NoteRow: Rectangle {
+        id: nr
+        required property int index
+        required property var model
+        Layout.fillWidth: true
+        width: ListView.view ? ListView.view.width : implicitWidth
+        height: Kirigami.Units.gridUnit * 3.1
+        radius: 14
+        color: nrMouse.containsMouse ? root.tileHover : root.tileBg
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: Kirigami.Units.largeSpacing
+            anchors.rightMargin: Kirigami.Units.smallSpacing
+            spacing: Kirigami.Units.largeSpacing
+            Kirigami.Icon {
+                source: nr.model.applicationIconName || nr.model.iconName || "preferences-desktop-notification"
+                Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                Layout.preferredHeight: Layout.preferredWidth
+            }
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                RowLayout {
+                    Layout.fillWidth: true
+                    PlasmaComponents.Label {
+                        Layout.fillWidth: true
+                        text: nr.model.summary || nr.model.applicationName || ""
+                        font.weight: Font.Medium
+                        elide: Text.ElideRight
+                    }
+                    PlasmaComponents.Label {
+                        text: root.ago(nr.model.updated || nr.model.created)
+                        opacity: 0.55
+                        font: Kirigami.Theme.smallFont
+                    }
+                }
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true
+                    text: (nr.model.body || "").replace(/<[^>]*>/g, "")
+                    opacity: 0.7
+                    elide: Text.ElideRight
+                    maximumLineCount: 1
+                    font: Kirigami.Theme.smallFont
+                }
+            }
+            PlasmaComponents.ToolButton {
+                icon.name: "window-close"
+                display: PlasmaComponents.AbstractButton.IconOnly
+                onClicked: notifs.close(notifs.index(nr.index, 0))
+            }
+        }
+        MouseArea {   // click opens it (the app's default action), if it has one
+            id: nrMouse
+            anchors.fill: parent
+            anchors.rightMargin: Kirigami.Units.gridUnit * 2.4
+            hoverEnabled: true
+            onClicked: {
+                if (nr.model.hasDefaultAction)
+                    notifs.invokeDefaultAction(notifs.index(nr.index, 0), NotificationManager.Notifications.Close);
+            }
+        }
+    }
+
     component Heading: RowLayout {
         property alias text: lbl.text
         property bool back: false
@@ -246,9 +394,9 @@ PlasmoidItem {
 
     fullRepresentation: Item {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 30.5
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 42
         Layout.minimumWidth: Kirigami.Units.gridUnit * 20
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 28
+        Layout.minimumHeight: Kirigami.Units.gridUnit * 34
 
         // ---- main page ----
         ColumnLayout {
@@ -257,7 +405,66 @@ PlasmoidItem {
             visible: root.page === "main"
             spacing: Kirigami.Units.smallSpacing
 
-            Heading { text: i18n("Most used") }
+            // quick toggles
+            GridLayout {
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: Kirigami.Units.smallSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
+                Toggle {
+                    icon: root.ctl.dnd ? "notifications-disabled" : "notifications"
+                    label: i18n("Do not disturb")
+                    on: root.ctl.dnd
+                    onClicked: root.control("dnd " + (root.ctl.dnd ? "off" : "on"))
+                }
+                Toggle {
+                    icon: "night-light-symbolic"
+                    label: i18n("Night light")
+                    on: root.ctl.night
+                    onClicked: root.control("night " + (root.ctl.night ? "off" : "on"))
+                }
+                Toggle {
+                    icon: root.ctl.mic_muted ? "microphone-sensitivity-muted" : "microphone-sensitivity-high"
+                    label: root.ctl.mic_muted ? i18n("Mic muted") : i18n("Mic on")
+                    on: root.ctl.mic_muted
+                    onClicked: root.control("mic toggle")
+                }
+                Toggle {
+                    icon: "audio-speakers-symbolic"
+                    label: root.currentSink ? root.currentSink.desc : i18n("Audio output")
+                    onClicked: root.page = "outputs"
+                }
+            }
+
+            // latest notifications (hidden when there are none)
+            RowLayout {
+                visible: notifs.count > 0
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                Heading { text: i18n("Notifications (%1)", notifs.count); Layout.fillWidth: true }
+                PlasmaComponents.ToolButton {
+                    text: i18n("All")
+                    visible: notifs.count > 2
+                    onClicked: root.page = "notifications"
+                }
+                PlasmaComponents.ToolButton {
+                    icon.name: "edit-clear-all"
+                    text: i18n("Clear")
+                    onClicked: root.clearNotifications()
+                }
+            }
+            ListView {
+                visible: notifs.count > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: Math.min(count, 2) * (Kirigami.Units.gridUnit * 3.1 + spacing)
+                interactive: false
+                clip: true
+                spacing: Kirigami.Units.smallSpacing
+                model: notifs
+                delegate: NoteRow {}
+            }
+
+            Heading { text: i18n("Most used"); Layout.topMargin: Kirigami.Units.smallSpacing }
             GridLayout {
                 Layout.fillWidth: true
                 columns: 4
@@ -376,6 +583,85 @@ PlasmoidItem {
                             root.barBlur = Math.round(blurSlider.value);
                             root.run(root.bin + "workshop-theme\" blur " + root.barBlur);
                         }
+                    }
+                }
+            }
+            Item { Layout.fillHeight: true }
+        }
+
+        // ---- notifications page ----
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            visible: root.page === "notifications"
+            spacing: Kirigami.Units.smallSpacing
+            RowLayout {
+                Layout.fillWidth: true
+                Heading { text: i18n("Notifications (%1)", notifs.count); back: true; Layout.fillWidth: true }
+                PlasmaComponents.ToolButton {
+                    icon.name: "edit-clear-all"
+                    text: i18n("Clear all")
+                    enabled: notifs.count > 0
+                    onClicked: root.clearNotifications()
+                }
+            }
+            ListView {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: Kirigami.Units.smallSpacing
+                model: notifs
+                delegate: NoteRow {}
+                PlasmaComponents.Label {
+                    anchors.centerIn: parent
+                    visible: notifs.count === 0
+                    text: i18n("No notifications")
+                    opacity: 0.6
+                }
+            }
+        }
+
+        // ---- audio output page ----
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            visible: root.page === "outputs"
+            spacing: Kirigami.Units.smallSpacing
+            Heading { text: i18n("Audio output"); back: true }
+            Repeater {
+                model: root.ctl.sinks || []
+                delegate: Rectangle {
+                    id: sk
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 2.6
+                    radius: height / 2
+                    readonly property color hi: Kirigami.Theme.highlightColor
+                    color: modelData.default ? Qt.rgba(hi.r, hi.g, hi.b, 0.32)
+                                             : (skMouse.containsMouse ? root.tileHover : root.tileBg)
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Kirigami.Units.largeSpacing
+                        anchors.rightMargin: Kirigami.Units.largeSpacing
+                        Kirigami.Icon {
+                            source: /head|arctis|chat|game/i.test(sk.modelData.desc) ? "audio-headphones" : "audio-speakers-symbolic"
+                            isMask: true
+                            color: root.ink
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                            Layout.preferredHeight: Layout.preferredWidth
+                        }
+                        PlasmaComponents.Label {
+                            Layout.fillWidth: true
+                            text: sk.modelData.desc
+                            elide: Text.ElideRight
+                        }
+                    }
+                    MouseArea {
+                        id: skMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.control("sink '" + sk.modelData.name + "'")
                     }
                 }
             }

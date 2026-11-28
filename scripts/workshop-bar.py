@@ -314,7 +314,7 @@ def backup():
 # The tray remembers one popup size (popupWidth/Height on the tray applet, written when
 # plasmashell exits). Make sure it's big enough for the quick panel (bar blur slider included);
 # a bigger size you set by resizing is kept.
-TRAY_POPUP_MIN = (480, 680)
+TRAY_POPUP_MIN = (480, 880)
 
 
 def restart_shell():
