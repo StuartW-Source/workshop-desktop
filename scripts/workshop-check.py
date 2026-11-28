@@ -120,11 +120,11 @@ def checks():
         spec.loader.exec_module(shell)
         shell_problems = shell.check()
     except Exception as e:   # noqa: BLE001 - a broken check must not hide the others
-        shell_problems = [(f"can't check the OSD, log-out screen and splash: {e}", "")]
+        shell_problems = [(f"can't check the OSD, lock and log-out screens and splash: {e}", "")]
     for msg, fix in shell_problems:
         add(False, "shell", msg, fix)
     if not shell_problems:
-        add(True, "shell", "Workshop OSD, log-out screen and splash installed")
+        add(True, "shell", "Workshop OSD, lock and log-out screens and splash installed")
 
     # launcher (and its KWin scripts: snap layouts, game mode watcher) and tools
     up = run("qdbus6", "org.workshop.Launcher", "/Launcher").returncode == 0

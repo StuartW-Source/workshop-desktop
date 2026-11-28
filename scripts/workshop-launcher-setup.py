@@ -10,6 +10,7 @@ shortcut that toggles the Workshop launcher over D-Bus, along with Alt+F1 (Kicko
 longer on the bar). Meta+V moves the same way from Plasma's clipboard popup to the Workshop
 clipboard history card.
 """
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -82,7 +83,10 @@ def install():
     acc.setShortcutKeys(CLIP_ID, keys(KEY_META_V), dbus.UInt32(0x2))
     # restart a running launcher so it picks up QML/script changes
     subprocess.run(["pkill", "-f", r"^python3 .*workshop-launcher( |$)"])
-    subprocess.Popen([str(BIN)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # in its own systemd unit, so it outlives the terminal this ran from (and its KWin scripts,
+    # snap layouts and the game mode watcher, stay loaded)
+    run = ["systemd-run", "--user", "--collect", "--quiet", str(BIN)] if shutil.which("systemd-run") else [str(BIN)]
+    subprocess.Popen(run, start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     got = [hex(int(s[0][0])) for s in acc.shortcutKeys(TOGGLE_ID)]
     clip = [hex(int(s[0][0])) for s in acc.shortcutKeys(CLIP_ID)]
     print("Meta and Alt+F1 open the Workshop launcher", got, "; Meta+V the clipboard history", clip)

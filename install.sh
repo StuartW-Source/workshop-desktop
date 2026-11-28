@@ -4,6 +4,8 @@
 #   ./install.sh                 everything (asks before installing any package)
 #   ./install.sh --theme forest  the theme to finish on (default: the current one, else graphite)
 #   ./install.sh --no-packages   skip the package check
+#   ./install.sh --boot-splash   also install the Plymouth boot splash without asking (sudo)
+#   ./install.sh --no-boot-splash  don't offer it
 #
 # Safe to re-run: every step is. Your current Plasma settings are backed up first to
 # backups/<date-time>/ (and workshop-bar.py keeps its own backup of the panels). At the end it
@@ -14,11 +16,14 @@ S=scripts
 
 theme=""
 packages=1
+boot_splash=ask
 while [[ $# -gt 0 ]]; do
   case $1 in
     --theme) theme=$2; shift 2 ;;
     --no-packages) packages=0; shift ;;
-    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    --boot-splash) boot_splash=yes; shift ;;
+    --no-boot-splash) boot_splash=no; shift ;;
+    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -82,11 +87,27 @@ step "Bar";                     python3 $S/workshop-bar.py
 step "Launcher";                python3 $S/workshop-launcher-setup.py
 step "Widget performance fixes"; $S/workshop-patch-plugins.sh
 step "Live wallpapers";         $S/workshop-livewall.sh
-step "OSD, log-out, splash";   python3 $S/workshop-shell.py
+step "Restyled screens";        python3 $S/workshop-shell.py   # OSD, lock and log-out screens, login splash
 step "Wallpaper folders";       python3 $S/workshop-wallpaper.py folders >/dev/null && echo "~/Pictures/Wallpapers/<theme>"
 step "Cursors";                 python3 $S/workshop-cursors.py
 step "Login self-check";        python3 $S/workshop-check.py --install-autostart
 step "Theme: $theme";           python3 $S/workshop-theme.py "$theme"
+
+# ---- boot splash (optional: needs sudo, rebuilds the boot image) ---------------------------
+if command -v plymouth-set-default-theme >/dev/null && [[ $boot_splash != no ]]; then
+  step "Boot splash"
+  if [[ $boot_splash == ask ]]; then
+    if [[ -t 0 ]]; then
+      read -r -p "Install the Workshop boot splash (Plymouth, needs sudo, rebuilds the boot image)? [y/N] " ok
+      [[ $ok == [yY]* ]] && boot_splash=yes
+    fi
+  fi
+  if [[ $boot_splash == yes ]]; then
+    python3 $S/workshop-plymouth.py || echo "boot splash not installed; run scripts/workshop-plymouth.py later"
+  else
+    echo "skipped (later: scripts/workshop-plymouth.py)"
+  fi
+fi
 
 # ---- check ---------------------------------------------------------------------------------
 step "Check"
@@ -94,9 +115,10 @@ python3 $S/workshop-check.py || true
 cat <<EOF
 
 Done. Log out and back in once: the Workshop volume/brightness popups and lock screen need a
-fresh session, and the splash shows at login.
+fresh session, and the splash shows at login. Meta+Z (snap layouts), Alt+Tab and the launcher
+work straight away.
 
 Optional, needs your password once:
   sudo $PWD/scripts/workshop-login-sync.sh --auto   # login screen follows the theme
-  $PWD/scripts/workshop-plymouth.py                  # Workshop boot splash (asks for sudo)
+  $PWD/scripts/workshop-plymouth.py                  # boot splash, if you skipped it above
 EOF

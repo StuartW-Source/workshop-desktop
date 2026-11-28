@@ -19,6 +19,10 @@ cd ~/workshop-desktop
 ./install.sh                 # or: ./install.sh --theme forest
 ```
 
+Options: `--theme <name>` (the theme to finish on), `--no-packages` (skip the package check),
+`--boot-splash` / `--no-boot-splash` (install the Plymouth boot splash without asking, or don't
+offer it; by default it asks, since it needs sudo and rebuilds the boot image).
+
 `install.sh` lists any missing packages and asks before installing them (pacman, then paru or
 yay for the AUR), backs up your Plasma settings to `backups/<date-time>/`, runs every setup step
 below in order, applies a theme and finishes with a health check. It's safe to run again.
@@ -27,8 +31,8 @@ Log out and back in once afterwards (the volume popups, lock screen and splash n
 session).
 Then put your wallpapers in `~/Pictures/Wallpapers/<theme>/` (one folder per theme; the XP
 theme paints its own). Optional, once, needs your password: make the login screen follow the
-theme with `sudo scripts/workshop-login-sync.sh --auto`, and install the boot splash with
-`scripts/workshop-plymouth.py`.
+theme with `sudo scripts/workshop-login-sync.sh --auto` (and, if you skipped it during the
+install, the boot splash with `scripts/workshop-plymouth.py`).
 
 <details><summary>Packages and the steps it runs</summary>
 
@@ -52,6 +56,7 @@ scripts/workshop-launcher-setup.py      # launcher on Meta / Alt+F1, clipboard o
 scripts/workshop-patch-plugins.sh       # performance patches for two third-party widgets
 scripts/workshop-livewall.sh            # animated wallpaper plugin
 scripts/workshop-shell.py               # Workshop OSD, lock and log-out screens, splash (--undo)
+scripts/workshop-plymouth.py            # boot splash (optional: asks first, needs sudo)
 workshop-wallpaper folders              # ~/Pictures/Wallpapers/<theme>
 scripts/workshop-cursors.py             # a recoloured cursor per theme
 workshop-check --install-autostart      # health check at login
