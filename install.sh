@@ -28,8 +28,9 @@ done
 step() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
 # ---- packages: list what's missing, ask before installing -------------------------------------
-REPO_PKGS=(python-pyqt6 python-dbus python-pillow ttf-ibm-plex ttf-jetbrains-mono spectacle
-           layer-shell-qt qt6-shadertools)
+REPO_PKGS=(python-pyqt6 python-dbus python-pillow python-numpy ttf-ibm-plex ttf-jetbrains-mono spectacle
+           layer-shell-qt qt6-shadertools qt6-declarative nodejs pacman-contrib cava
+           power-profiles-daemon gamemode)
 AUR_PKGS=(plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasma6-applets-window-title
           kwin-effects-better-blur-dx klassy kando-bin konsave
           tela-circle-icon-theme-git bibata-cursor-theme-bin)
