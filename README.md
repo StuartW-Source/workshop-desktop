@@ -42,6 +42,25 @@ paru -S --needed plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasm
 `kwin-effects-better-blur-dx` and `kwin-effect-rounded-corners-git` need rebuilding after Plasma
 updates (KWin only loads effects built for its exact version; `paru -S` them again).
 
+### Settings
+The quick panel's **Workshop settings** row opens one page with everything adjustable: bar
+blur, animated wallpaper on/off, wallpaper effect strength (0-150 % of the theme's), pausing
+behind maximised windows, the folder the launcher opens on (Recent, All or Files), popup
+animations, day/night themes and the login health check. All apply live. From a terminal:
+`workshop-settings` (JSON) and `workshop-settings <key> <value>`.
+
+### Tests
+```bash
+tests/run.sh          # about 0.3 s; -v lists every test
+```
+Standard library only, and nothing touches the running desktop (HOME is a temporary folder).
+Covers: every script compiles and uses no undefined names (the check that would have caught
+the theme-switch crash), shell scripts parse, QML syntax (via Qt's `qmlformat`), theme files,
+window tint, the day/night schedule, the calculator (sums and refusing unsafe input), launcher
+prefixes and recent files, wallpaper memory and live strength, cursor recolouring, that every
+icon referenced exists, settings parsing, and that the installer runs every step. Run it after
+changing any script.
+
 ### Health check
 `workshop-check` lists every part with ✓ / ✗ and the fix for anything wrong: packages, KWin
 effects actually loading, Workshop widgets, the live wallpaper plugin, the patched visualizer

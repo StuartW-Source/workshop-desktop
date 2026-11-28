@@ -1,0 +1,418 @@
+"""Tests for the Workshop scripts. Run from the repo:
+
+    python3 -m unittest discover -s tests -v      (or: tests/run.sh)
+
+Nothing here touches the running desktop: every module is loaded with HOME pointed at a
+temporary folder, and nothing that talks to Plasma or KWin is called. Uses only the standard
+library (plus Qt's qmlformat for the QML syntax check, skipped if it isn't installed).
+"""
+import ast
+import builtins
+import importlib.util
+import json
+import os
+import re
+import shutil
+import struct
+import subprocess
+import symtable
+import sys
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+from datetime import datetime
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+SCRIPTS = REPO / "scripts"
+THEMES = REPO / "presets" / "themes"
+SHARED = REPO / "plasmoids" / "shared"
+TMP_HOME = Path(tempfile.mkdtemp(prefix="workshop-test-home-"))
+os.environ["HOME"] = str(TMP_HOME)   # before any module computes Path.home()
+
+_cache = {}
+
+
+def load(file):
+    """Import scripts/<file> as a module (once), with HOME = a temporary folder."""
+    if file not in _cache:
+        spec = importlib.util.spec_from_file_location(file.replace("-", "_").removesuffix(".py"), SCRIPTS / file)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        _cache[file] = m
+    return _cache[file]
+
+
+def tearDownModule():
+    shutil.rmtree(TMP_HOME, ignore_errors=True)
+
+
+# ---- static checks ----------------------------------------------------------------------------
+MODULE_DUNDERS = {"__file__", "__name__", "__doc__", "__spec__", "__loader__", "__builtins__",
+                  "__package__", "__annotations__", "__dict__", "__class__"}
+
+
+def undefined_names(path):
+    """Names a module's code uses but never defines (the kind of bug that broke every faded
+    theme switch when FADE_QML was removed). Uses the compiler's own symbol tables."""
+    src = Path(path).read_text()
+    top = symtable.symtable(src, str(path), "exec")
+    defined = set(dir(builtins)) | MODULE_DUNDERS
+    for s in top.get_symbols():
+        if s.is_assigned() or s.is_imported() or s.is_namespace():
+            defined.add(s.get_name())
+    tables = []
+
+    def walk(t):
+        for c in t.get_children():
+            tables.append(c)
+            walk(c)
+    walk(top)
+    for t in tables:   # `global x` + assignment inside a function defines a module name too
+        for s in t.get_symbols():
+            if s.is_declared_global() and s.is_assigned():
+                defined.add(s.get_name())
+    missing = set()
+    for s in top.get_symbols():
+        if s.is_referenced() and s.get_name() not in defined:
+            missing.add(s.get_name())
+    for t in tables:
+        for s in t.get_symbols():
+            if s.is_referenced() and s.is_global() and not s.is_assigned() and s.get_name() not in defined:
+                missing.add(s.get_name())
+    return sorted(missing)
+
+
+class Static(unittest.TestCase):
+    def test_python_compiles(self):
+        for f in sorted(SCRIPTS.glob("*.py")):
+            with self.subTest(script=f.name):
+                compile(f.read_text(), str(f), "exec")
+
+    def test_no_undefined_names(self):
+        for f in sorted(SCRIPTS.glob("*.py")):
+            with self.subTest(script=f.name):
+                self.assertEqual(undefined_names(f), [], f"{f.name} uses names it never defines")
+
+    def test_undefined_name_check_catches_a_missing_constant(self):
+        bad = TMP_HOME / "bad.py"
+        bad.write_text("X = 1\ndef f():\n    return X + FADE_QML\n")
+        self.assertEqual(undefined_names(bad), ["FADE_QML"])
+
+    def test_shell_scripts_parse(self):
+        for f in sorted(SCRIPTS.glob("*.sh")) + [REPO / "install.sh"]:
+            with self.subTest(script=f.name):
+                r = subprocess.run(["bash", "-n", str(f)], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_qml_syntax(self):
+        qmlformat = shutil.which("qmlformat") or "/usr/lib/qt6/bin/qmlformat"
+        if not Path(qmlformat).exists():
+            self.skipTest("qmlformat not installed")
+        files = [p for p in REPO.rglob("*.qml")
+                 if "backups" not in p.parts and "/contents/ui/shared/" not in str(p)]
+        self.assertGreater(len(files), 10)
+        for f in sorted(files):
+            with self.subTest(qml=str(f.relative_to(REPO))):
+                r = subprocess.run([qmlformat, str(f)], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, r.stderr[-500:])
+
+    def test_json_files_parse(self):
+        for f in list(THEMES.glob("*.json")) + list(REPO.glob("plasmoids/*/metadata.json")) \
+                + list(REPO.glob("kwin/*/metadata.json")) + list(REPO.glob("wallpapers/*/metadata.json")):
+            with self.subTest(file=str(f.relative_to(REPO))):
+                json.loads(f.read_text())
+
+
+# ---- themes -----------------------------------------------------------------------------------
+HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
+
+
+class Themes(unittest.TestCase):
+    NAMES = ["graphite", "mist", "midnight", "crimson", "forest"]
+
+    def test_the_five_themes_exist(self):
+        self.assertEqual(sorted(p.stem for p in THEMES.glob("*.json")), sorted(self.NAMES))
+
+    def test_theme_fields(self):
+        for n in self.NAMES:
+            t = json.loads((THEMES / f"{n}.json").read_text())
+            with self.subTest(theme=n):
+                self.assertEqual(t["name"], n)
+                for k in ("title", "colors", "plasmaStyle", "icons", "cursor", "font", "klassy", "wallpapers", "live"):
+                    self.assertIn(k, t)
+                for k, v in t["colors"].items():
+                    self.assertRegex(v, HEX, f"colors.{k}")
+                self.assertEqual(t["cursor"], f"Workshop-Cursor-{t['title']}")
+                for k in ("body", "outline"):
+                    self.assertRegex(t["cursorColours"][k], HEX)
+                self.assertGreaterEqual(float(t.get("windowTint", 0)), 0)
+                self.assertLessEqual(float(t.get("windowTint", 0)), 0.15)
+                self.assertIn(t["live"].get("effect", "none"),
+                              ["none", "sweep", "haze", "stars", "embers", "fireflies"])
+
+    def test_tint_moves_colours_toward_the_accent(self):
+        wt = load("workshop-theme.py")
+        t = {"windowTint": 0.5, "colors": {"accent": "#ffffff", "window": "#000000", "view": "#000000",
+                                            "alt": "#000000", "button": "#000000", "header": "#000000"}}
+        wt.tinted(t)
+        self.assertEqual(t["colors"]["window"], "#808080")
+        self.assertEqual(t["colors"]["accent"], "#ffffff")   # the accent itself is untouched
+
+    def test_no_tint_leaves_colours_alone(self):
+        wt = load("workshop-theme.py")
+        t = json.loads((THEMES / "graphite.json").read_text())
+        before = dict(t["colors"])
+        self.assertEqual(wt.tinted(t)["colors"], before)
+
+    def test_load_applies_the_tint(self):
+        wt = load("workshop-theme.py")
+        raw = json.loads((THEMES / "forest.json").read_text())["colors"]["window"]
+        self.assertNotEqual(wt.load("forest")["colors"]["window"], raw)
+
+
+# ---- day / night schedule ---------------------------------------------------------------------
+class AutoTheme(unittest.TestCase):
+    def slot(self, h, m=0, **cfg):
+        wt = load("workshop-theme.py")
+        c = {**wt.AUTO_DEFAULT, **cfg}
+        theme, started = wt.auto_slot(c, datetime(2026, 11, 28, h, m))
+        return theme, datetime.fromtimestamp(started)
+
+    def test_day_and_night(self):
+        self.assertEqual(self.slot(12)[0], "mist")
+        self.assertEqual(self.slot(19, 0)[0], "graphite")
+        self.assertEqual(self.slot(6, 59)[0], "graphite")
+        self.assertEqual(self.slot(7, 0)[0], "mist")
+
+    def test_before_the_first_switch_uses_yesterdays_night(self):
+        theme, started = self.slot(3)
+        self.assertEqual(theme, "graphite")
+        self.assertEqual(started, datetime(2026, 11, 27, 19, 0))
+
+    def test_night_switch_earlier_than_day_switch(self):
+        # a night owl: "day" theme from 22:00, "night" theme from 06:00
+        self.assertEqual(self.slot(23, dayAt="22:00", nightAt="06:00")[0], "mist")
+        self.assertEqual(self.slot(12, dayAt="22:00", nightAt="06:00")[0], "graphite")
+
+    def test_bad_times_are_refused(self):
+        wt = load("workshop-theme.py")
+        for bad in ("24:00", "7", "07:60", "x:y"):
+            with self.subTest(time=bad):
+                with self.assertRaises(ValueError):
+                    wt.hhmm(bad)
+
+
+# ---- launcher ---------------------------------------------------------------------------------
+class Calculator(unittest.TestCase):
+    def test_sums(self):
+        calc = load("workshop-launcher.py").calc
+        cases = {"2+2": "4", "2^10": "1024", "sqrt(16)": "4", "10/4": "2.5", "3x4": "12", "7 × 6": "42",
+                 "1,000*2": "2000", "pi*2": "6.283185307", "12 % 5": "2", "-3+1": "-2", "ln(1)": "0"}
+        for expr, want in cases.items():
+            with self.subTest(expr=expr):
+                self.assertEqual(calc(expr), want)
+
+    def test_not_sums_or_unsafe(self):
+        calc = load("workshop-launcher.py").calc
+        for expr in ("", "hello", "1/0", "__import__('os')", "open('x')", "9**9999", "factorial(5000)",
+                     "().__class__", "(lambda: 1)()", "[1,2]", "sqrt", "2+"):
+            with self.subTest(expr=expr):
+                self.assertIsNone(calc(expr))
+
+
+class LauncherSearch(unittest.TestCase):
+    APPS = [{"id": "org.kde.dolphin.desktop", "name": "Dolphin", "generic": "File Manager", "comment": "",
+             "folder": "system", "icon": "dolphin", "terms": "file manager system filemanager dolphin",
+             "match": ["dolphin"]}]
+
+    def test_prefixes(self):
+        l = load("workshop-launcher.py")
+        self.assertEqual(l.search_all(self.APPS, {}, "=6*7")[0]["kind"], "calc")
+        self.assertEqual(l.search_all(self.APPS, {}, "=6*7")[0]["id"], "42")
+        cmd = l.search_all(self.APPS, {}, ">ls -la")
+        self.assertEqual([r["kind"] for r in cmd], ["cmd", "term"])
+        self.assertEqual(cmd[0]["id"], "ls -la")
+        self.assertEqual(l.search_all(self.APPS, {}, ">")[0]["kind"], "hint")
+
+    def test_plain_arithmetic_tops_the_list(self):
+        l = load("workshop-launcher.py")
+        self.assertEqual(l.search_all(self.APPS, {}, "12*7")[0]["name"], "= 84")
+
+    def test_apps_still_found(self):
+        l = load("workshop-launcher.py")
+        self.assertIn("Dolphin", [r["name"] for r in l.search_all(self.APPS, {}, "dolph")])
+
+    def test_recent_files_from_xbel(self):
+        l = load("workshop-launcher.py")
+        d = TMP_HOME / "docs"
+        d.mkdir(exist_ok=True)
+        (d / "report.txt").write_text("x")
+        xbel = TMP_HOME / "recently-used.xbel"
+        xbel.write_text(f"""<?xml version="1.0"?><xbel version="1.0">
+<bookmark href="file://{d}/report.txt" visited="2026-11-28T10:00:00Z"/>
+<bookmark href="file://{d}/gone.txt" visited="2026-11-28T11:00:00Z"/>
+<bookmark href="file:///proc/version" visited="2026-11-28T12:00:00Z"/>
+<bookmark href="https://example.com/" visited="2026-11-28T13:00:00Z"/>
+<bookmark href="file://{d}/" visited="2026-11-28T09:00:00Z"/></xbel>""")
+        l.RECENT_XBEL = xbel
+        l._recent_cache = (0.0, [])
+        l.SKIP_PREFIXES = ("/proc/",)   # the test's own files live under /tmp
+        files = l.recent_files()
+        self.assertEqual([f["name"] for f in files], ["report.txt", "docs"])   # newest first
+        self.assertTrue(files[1]["dir"])
+        self.assertEqual(files[0]["comment"], "~/docs")
+        self.assertEqual([f["name"] for f in l.file_hits("rep", 5)], ["report.txt"])
+
+
+# ---- wallpapers -------------------------------------------------------------------------------
+class Wallpapers(unittest.TestCase):
+    def setUp(self):
+        self.wl = load("workshop-wallpaper.py")
+        self.wl.MEMORY = TMP_HOME / "theme-wallpapers.json"
+        self.wl.MEMORY.unlink(missing_ok=True)
+        self.wl.LIVE_SETTINGS = TMP_HOME / "live.json"
+        self.wl.LIVE_SETTINGS.unlink(missing_ok=True)
+        self.a, self.b = TMP_HOME / "a.png", TMP_HOME / "b.png"
+        self.a.write_bytes(b"png")
+        self.b.write_bytes(b"png")
+
+    def test_remember_all_then_per_screen(self):
+        self.wl.remember("forest", "all", self.a)
+        self.wl.remember("forest", 1, self.b)
+        self.assertEqual(self.wl.remembered("forest"), [("all", str(self.a)), ("1", str(self.b))])
+        self.wl.remember("forest", "all", self.b)   # "all" replaces per-screen picks
+        self.assertEqual(self.wl.remembered("forest"), [("all", str(self.b))])
+
+    def test_per_desktop_picks_survive_an_all_screens_pick(self):
+        mem = {"forest": {"all": str(self.a), "desktops": {"1": str(self.b)}}}
+        self.wl.MEMORY.write_text(json.dumps(mem))
+        self.wl.remember("forest", "all", self.b)
+        saved = json.loads(self.wl.MEMORY.read_text())["forest"]
+        self.assertEqual(saved["desktops"], {"1": str(self.b)})
+        self.assertNotIn(("desktops", saved["desktops"]), self.wl.remembered("forest"))
+
+    def test_missing_files_are_forgotten(self):
+        self.wl.remember("mist", "all", TMP_HOME / "nope.png")
+        self.assertEqual(self.wl.remembered("mist"), [])
+
+    def test_live_strength_scales_the_theme_effect(self):
+        base = self.wl.live_config(self.a, "forest")["Intensity"]
+        self.wl.LIVE_SETTINGS.write_text(json.dumps({"strength": 50, "pauseOnMaximized": False}))
+        cfg = self.wl.live_config(self.a, "forest")
+        self.assertEqual(cfg["Intensity"], round(base / 2))
+        self.assertFalse(cfg["PauseOnMaximized"])
+        self.assertEqual(cfg["Effect"], "fireflies")
+
+
+# ---- cursors ----------------------------------------------------------------------------------
+def xcursor(images):
+    """A minimal Xcursor file: images = [(nominal size, w, h, [ARGB pixel ints])]."""
+    n = len(images)
+    out, toc, body = bytearray(struct.pack("<4sIII", b"Xcur", 16, 0x10000, n)), bytearray(), bytearray()
+    pos = 16 + n * 12
+    for size, w, h, px in images:
+        chunk = struct.pack("<9I", 36, 0xFFFD0002, size, 1, w, h, 0, 0, 0) + struct.pack(f"<{w * h}I", *px)
+        toc += struct.pack("<III", 0xFFFD0002, size, pos)
+        body += chunk
+        pos += len(chunk)
+    return bytes(out + toc + body)
+
+
+class Cursors(unittest.TestCase):
+    def test_recolour_maps_white_to_body_and_black_to_outline(self):
+        wc = load("workshop-cursors.py")
+        white, black, clear = 0xFFFFFFFF, 0xFF000000, 0x00000000
+        data = xcursor([(24, 2, 2, [white, black, clear, white]), (96, 1, 1, [white])])
+        out = wc.recolour(data, body=(255, 0, 0), outline=(0, 0, 255))
+        magic, _, _, n = struct.unpack_from("<4sIII", out, 0)
+        self.assertEqual((magic, n), (b"Xcur", 1))           # the 96 px image is dropped
+        _, sub, pos = struct.unpack_from("<III", out, 16)
+        self.assertEqual(sub, 24)
+        px = struct.unpack_from("<4I", out, pos + 36)
+        self.assertEqual(px[0], 0xFFFF0000)   # white -> body (red)
+        self.assertEqual(px[1], 0xFF0000FF)   # black -> outline (blue)
+        self.assertEqual(px[2], 0)            # transparent stays transparent
+
+    def test_not_an_xcursor(self):
+        with self.assertRaises(ValueError):
+            load("workshop-cursors.py").recolour(b"nope" * 8, (0, 0, 0), (0, 0, 0))
+
+
+# ---- icons ------------------------------------------------------------------------------------
+class Icons(unittest.TestCase):
+    def test_svgs_match_the_generator_and_parse(self):
+        icons = load("workshop-icons.py").ICONS
+        files = {p.stem[3:] for p in SHARED.glob("wi-*.svg")}
+        self.assertEqual(files, set(icons), "run scripts/workshop-icons.py")
+        for name in icons:
+            ET.parse(SHARED / f"wi-{name}.svg")
+
+    def test_every_referenced_icon_exists(self):
+        """wi("name"), "wi:name" and wi-name.svg used anywhere must be a real icon."""
+        icons = set(load("workshop-icons.py").ICONS)
+        launcher_folders = [k for k, _, _ in load("workshop-launcher.py").FOLDERS]
+        used = {}
+        pat = re.compile(r'wi\("([a-z-]+)"\)|"wi:([a-z-]+)"|wi-([a-z-]+)\.svg|icon: "([a-z-]+)" \}')
+        for f in list(REPO.rglob("*.qml")) + list(SCRIPTS.glob("*.py")):
+            if "backups" in f.parts or "/contents/ui/shared/" in str(f):
+                continue
+            for m in pat.finditer(f.read_text()):
+                name = next(g for g in m.groups() if g)
+                if name == "name":   # the helper's own comment: "wi:name"
+                    continue
+                if m.group(4) and f.name != "main.qml":
+                    continue
+                used.setdefault(name, f.name)
+        # the launcher's chips use the folder keys as icon names
+        for k in launcher_folders:
+            used.setdefault(k, "workshop-launcher.py FOLDERS")
+        # icon: "..." in the quick panel's folder picker is a wi() name; theme icons are elsewhere
+        missing = {n: f for n, f in used.items() if n not in icons and not n.startswith(("audio-", "edit-", "go-", "window-"))}
+        self.assertEqual(missing, {})
+
+
+# ---- settings and check -----------------------------------------------------------------------
+class Settings(unittest.TestCase):
+    def test_flags(self):
+        ws = load("workshop-settings.py")
+        for v in ("on", "true", "1", "yes"):
+            self.assertTrue(ws.flag(v))
+        for v in ("off", "false", "0", "no"):
+            self.assertFalse(ws.flag(v))
+        with self.assertRaises(SystemExit):
+            ws.flag("maybe")
+
+    def test_launcher_folder(self):
+        ws = load("workshop-settings.py")
+        ws.LAUNCHER = TMP_HOME / "launcher.json"
+        ws.set_value("launcherFolder", "files")
+        self.assertEqual(json.loads(ws.LAUNCHER.read_text())["defaultFolder"], "files")
+        with self.assertRaises(SystemExit):
+            ws.set_value("launcherFolder", "games")
+        with self.assertRaises(SystemExit):
+            ws.set_value("noSuchSetting", "1")
+
+
+class Check(unittest.TestCase):
+    def test_every_effect_and_package_has_a_fix(self):
+        wc = load("workshop-check.py")
+        for fx, (what, fix) in wc.EFFECTS.items():
+            self.assertTrue(what and fix, fx)
+        # the installer and the check agree on the package list
+        sh = (REPO / "install.sh").read_text()
+        for p in wc.REPO_PKGS + wc.AUR_PKGS:
+            self.assertIn(p, sh, f"{p} missing from install.sh")
+
+    def test_install_runs_every_setup_script(self):
+        sh = (REPO / "install.sh").read_text()
+        for f in ("install-cli.sh", "workshop-plasmoids.sh", "workshop-colorizer-presets.py",
+                  "workshop-desktops.sh", "workshop-kwin.sh", "workshop-shortcuts.py", "workshop-kando.py",
+                  "workshop-bar.py", "workshop-launcher-setup.py", "workshop-patch-plugins.sh",
+                  "workshop-livewall.sh", "workshop-cursors.py", "workshop-check.py", "workshop-theme.py"):
+            with self.subTest(step=f):
+                self.assertIn(f, sh)
+
+
+if __name__ == "__main__":
+    unittest.main()

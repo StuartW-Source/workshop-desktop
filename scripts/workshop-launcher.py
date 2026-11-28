@@ -351,6 +351,7 @@ import xml.etree.ElementTree as ET
 from urllib.parse import unquote, urlparse
 
 RECENT_XBEL = HOME / ".local" / "share" / "recently-used.xbel"
+SKIP_PREFIXES = ("/tmp/", "/run/", "/proc/", "/dev/")   # temporary files aren't worth showing
 CALC_NAMES = {k: getattr(math, k) for k in ("pi", "e", "tau", "sqrt", "sin", "cos", "tan", "asin",
                                             "acos", "atan", "log10", "log2", "exp", "floor", "ceil",
                                             "factorial", "radians", "degrees", "hypot")}
@@ -432,7 +433,7 @@ def recent_files():
     out.sort(reverse=True)
     seen, files = set(), []
     for _, path in out:
-        if (path in seen or path.startswith(("/tmp/", "/run/", "/proc/", "/dev/"))
+        if (path in seen or path.startswith(SKIP_PREFIXES)
                 or not os.path.exists(path)):
             continue
         seen.add(path)
