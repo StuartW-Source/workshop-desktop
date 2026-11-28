@@ -22,8 +22,11 @@ PlasmoidItem {
     readonly property real load: cpu.value || 0
 
     WorkshopPalette { id: workshopPalette }
+    // game mode: hidden on the bar (and its sensors stopped)
+    Plasmoid.status: workshopPalette.gameMode ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus
 
     Sensors.Sensor {
+        enabled: !workshopPalette.gameMode   // game mode: no sampling
         id: cpu
         sensorId: "cpu/all/usage"
         updateRateLimit: 1000

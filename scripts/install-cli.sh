@@ -3,7 +3,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 mkdir -p "$HOME/.local/bin"
-for tool in workshop-wallpaper workshop-theme workshop-launcher workshop-controls workshop-check workshop-settings workshop-wait-change; do
+for tool in workshop-wallpaper workshop-theme workshop-launcher workshop-controls workshop-check workshop-settings workshop-wait-change workshop-gamemode; do
   src="$here/$tool.py"
   [[ -f "$src" ]] || src="$here/$tool.sh"
   [[ -f "$src" ]] || continue

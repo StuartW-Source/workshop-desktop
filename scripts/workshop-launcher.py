@@ -762,6 +762,12 @@ def run_daemon():
         def launchNew(self, did):          # called back by the KWin script: no open window
             start_app(did)
 
+        @pyqtSlot(int, bool)
+        def gameWindow(self, pid, started):   # from the game mode watcher (workshop-gamewatch.js)
+            subprocess.Popen([sys.executable, str(HERE / "workshop-gamemode.py"),
+                              "game-started" if started else "game-ended", str(pid)],
+                             start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
         @pyqtSlot()
         def clipboard(self):               # show/hide the clipboard history card
             backend.clipboardToggled.emit()
@@ -788,9 +794,23 @@ def run_daemon():
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power-xp.qml")))      # XP theme: turn off dialog
     if len(engine.rootObjects()) < 5:
         sys.exit("workshop-launcher: failed to load the QML")
+    load_gamewatch()
     if "--show" in sys.argv:
         QTimer.singleShot(200, backend.toggled.emit)
     sys.exit(app.exec())
+
+
+def load_gamewatch():
+    """Load the game mode watcher into KWin (replacing an older copy), for as long as KWin runs."""
+    name = "workshop-gamewatch"
+    q = ["qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting."]
+    subprocess.run(q[:3] + [q[3] + "unloadScript", name], capture_output=True)
+    r = subprocess.run(q[:3] + [q[3] + "loadScript", str(HERE / "workshop-gamewatch.js"), name],
+                       capture_output=True, text=True)
+    sid = r.stdout.strip()
+    if sid.lstrip("-").isdigit() and int(sid) >= 0:
+        subprocess.run(["qdbus6", "org.kde.KWin", f"/Scripting/Script{sid}", "org.kde.kwin.Script.run"],
+                       capture_output=True)
 
 
 def main():

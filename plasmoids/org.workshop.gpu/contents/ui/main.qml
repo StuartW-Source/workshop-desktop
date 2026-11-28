@@ -23,13 +23,17 @@ PlasmoidItem {
     readonly property real vram: mem.value || 0
 
     WorkshopPalette { id: workshopPalette }
+    // game mode: hidden on the bar (and its sensors stopped)
+    Plasmoid.status: workshopPalette.gameMode ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus
 
     Sensors.Sensor {
+        enabled: !workshopPalette.gameMode   // game mode: no sampling
         id: gpu
         sensorId: "gpu/gpu0/usage"
         updateRateLimit: 1000
     }
     Sensors.Sensor {
+        enabled: !workshopPalette.gameMode   // game mode: no sampling
         id: mem
         sensorId: "gpu/all/usedPercent" // VRAM used
         updateRateLimit: 2000

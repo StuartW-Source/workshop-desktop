@@ -40,6 +40,8 @@ Item {
     readonly property color led: pick("led", "#ff6a00")
     // XP theme: tray icons in full colour from the icon theme instead of line glyphs
     readonly property bool colourIcons: pick("trayIcons", "") === "colour"
+    // game mode (workshop-gamemode): the bar's gauges hide and stop their sensors
+    readonly property bool gameMode: pick("gameMode", false) === true
     readonly property color panelInk: Kirigami.Theme.textColor
     // recessed areas (LED strips, unlit lamps, odometer drums) and their rims
     readonly property color well: Qt.rgba(ink.r, ink.g, ink.b, 0.07)

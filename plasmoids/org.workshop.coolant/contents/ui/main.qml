@@ -26,13 +26,17 @@ PlasmoidItem {
     readonly property bool hot: cpuT >= cpuWarn || gpuT >= gpuWarn
 
     WorkshopPalette { id: workshopPalette }
+    // game mode: hidden on the bar (and its sensors stopped)
+    Plasmoid.status: workshopPalette.gameMode ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus
 
     Sensors.Sensor {
+        enabled: !workshopPalette.gameMode   // game mode: no sampling
         id: cpu
         sensorId: "cpu/all/maximumTemperature"
         updateRateLimit: 2000
     }
     Sensors.Sensor {
+        enabled: !workshopPalette.gameMode   // game mode: no sampling
         id: gpu
         sensorId: "gpu/gpu0/temp2" // junction
         updateRateLimit: 2000

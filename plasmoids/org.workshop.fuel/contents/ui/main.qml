@@ -24,18 +24,23 @@ PlasmoidItem {
     readonly property bool high: usedPctSensor.status === 2 /* Sensor.Status.Ready */ && usedPct >= highUse
 
     WorkshopPalette { id: workshopPalette }
+    // game mode: hidden on the bar (and its sensors stopped)
+    Plasmoid.status: workshopPalette.gameMode ? PlasmaCore.Types.HiddenStatus : PlasmaCore.Types.ActiveStatus
 
     Sensors.Sensor {
+        enabled: !workshopPalette.gameMode   // game mode: no sampling
         id: usedPctSensor
         sensorId: "memory/physical/usedPercent"
         updateRateLimit: 2000
     }
     Sensors.Sensor {
+        enabled: !workshopPalette.gameMode   // game mode: no sampling
         id: usedSensor
         sensorId: "memory/physical/used"
         updateRateLimit: 2000
     }
     Sensors.Sensor {
+        enabled: !workshopPalette.gameMode   // game mode: no sampling
         id: totalSensor
         sensorId: "memory/physical/total"
         updateRateLimit: 60000

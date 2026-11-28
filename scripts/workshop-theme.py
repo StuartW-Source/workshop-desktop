@@ -517,7 +517,13 @@ def apply_colorizer(preset_dir, overrides):
 
 def apply_widgets_palette(t):
     WORKSHOP.mkdir(parents=True, exist_ok=True)
-    (WORKSHOP / "palette.json").write_text(json.dumps(t["widgets"], indent=2) + "\n")
+    pal = dict(t["widgets"])
+    try:   # game mode's flag survives a theme switch
+        if json.loads((WORKSHOP / "gamemode.json").read_text()).get("on"):
+            pal["gameMode"] = True
+    except (OSError, ValueError):
+        pass
+    (WORKSHOP / "palette.json").write_text(json.dumps(pal, indent=2) + "\n")
 
 
 def apply_kando(t):

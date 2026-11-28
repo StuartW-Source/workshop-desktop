@@ -258,6 +258,40 @@ class XPLayout(unittest.TestCase):
         self.assertIn("hint-top-margin", panel)
 
 
+class GameMode(unittest.TestCase):
+    def test_is_game_reads_steam_app_id(self):
+        gm = load("workshop-gamemode.py")
+        env = dict(os.environ, SteamAppId="4000")
+        p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"], env=env)
+        try:
+            self.assertTrue(gm.is_game(p.pid))
+        finally:
+            p.kill()
+        q = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"],
+                             env={k: v for k, v in os.environ.items() if not k.startswith(("Steam", "STEAM"))})
+        try:
+            self.assertFalse(gm.is_game(q.pid))
+        finally:
+            q.kill()
+
+    def test_game_ended_never_undoes_a_manual_game_mode(self):
+        gm = load("workshop-gamemode.py")
+        gm.STATE = TMP_HOME / "gamemode.json"
+        gm.STATE.write_text(json.dumps({"on": True, "byAuto": False, "auto": True, "game": 0, "saved": {}}))
+        called = []
+        gm.turn_off = lambda: called.append("off")
+        sys.argv = ["workshop-gamemode", "game-ended", "1"]
+        gm.main()
+        self.assertEqual(called, [])
+
+    def test_gauges_hide_in_game_mode(self):
+        for w in ("tachometer", "gpu", "coolant", "fuel"):
+            qml = (REPO / "plasmoids" / f"org.workshop.{w}" / "contents/ui/main.qml").read_text()
+            with self.subTest(widget=w):
+                self.assertIn("workshopPalette.gameMode ? PlasmaCore.Types.HiddenStatus", qml)
+                self.assertEqual(qml.count("Sensors.Sensor {"), qml.count("enabled: !workshopPalette.gameMode"))
+
+
 class Detach(unittest.TestCase):
     def test_switches_never_run_inside_plasmashell(self):
         """A theme switch or bar rebuild started from a widget must leave plasmashell's unit first,

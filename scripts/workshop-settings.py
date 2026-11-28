@@ -13,6 +13,7 @@ Keys:
     popupAnimations    on|off      Workshop scale-and-fade for popups (off = Plasma's own)
     autoTheme          on|off      day/night theme schedule (times in the theme switcher)
     loginCheck         on|off      health check at login (a notification only if needed)
+    gameModeAuto       on|off      game mode by itself for fullscreen Steam games
 """
 import importlib.util
 import json
@@ -78,6 +79,7 @@ def get():
         "popupAnimations": kread("kwinrc", "Plugins", "workshoppopupsEnabled") == "true",
         "autoTheme": bool(auto.get("enabled")),
         "loginCheck": AUTOSTART_CHECK.exists(),
+        "gameModeAuto": bool(read_json(WORKSHOP / "gamemode.json", {"auto": True}).get("auto", True)),
     }
 
 
@@ -112,6 +114,8 @@ def set_value(key, value):
         set_popups(flag(value))
     elif key == "autoTheme":
         run(str(HOME / ".local/bin/workshop-theme"), "auto", "on" if flag(value) else "off")
+    elif key == "gameModeAuto":
+        run(sys.executable, str(SCRIPTS / "workshop-gamemode.py"), "auto", "on" if flag(value) else "off")
     elif key == "loginCheck":
         if flag(value):
             run(sys.executable, str(SCRIPTS / "workshop-check.py"), "--install-autostart")

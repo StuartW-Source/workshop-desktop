@@ -70,7 +70,8 @@ PlasmoidItem {
     // ---- Workshop settings (workshop-settings) ------------------------------------------------
     readonly property string settingsCmd: bin + "workshop-settings\""
     property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true,
-                              launcherFolder: "recent", popupAnimations: true, autoTheme: false, loginCheck: true })
+                              launcherFolder: "recent", popupAnimations: true, autoTheme: false, loginCheck: true,
+                              gameModeAuto: true })
     function setSetting(key, value) {
         const s = Object.assign({}, settings);
         s[key] = value;
@@ -80,6 +81,9 @@ PlasmoidItem {
 
     // ---- quick toggles (workshop-controls) ------------------------------------------------------
     readonly property string ctlCmd: bin + "workshop-controls\" state"
+    // game mode (workshop-gamemode)
+    readonly property string gmCmd: bin + "workshop-gamemode\" status"
+    property var gm: ({ on: false, auto: true, byAuto: false })
     property var ctl: ({ dnd: false, night: false, mic_muted: false, sinks: [] })
     readonly property var currentSink: (ctl.sinks || []).find(s => s.default) || null
     function control(args) {
@@ -156,10 +160,16 @@ PlasmoidItem {
                 try { root.topApps = JSON.parse(out); } catch (e) { root.topApps = []; }
             } else if (src === root.themeCmd) {
                 root.theme = out;
+            } else if (src === root.gmCmd) {
+                try { root.gm = JSON.parse(out); } catch (e) {}
+            } else if (src.indexOf("workshop-gamemode\" ") >= 0) {
+                root.run(root.gmCmd);
+                root.run(root.ctlCmd);   // game mode turns Do Not Disturb on / back
             } else if (src === root.ctlCmd) {
                 try { root.ctl = JSON.parse(out); } catch (e) {}
             } else if (src.indexOf("workshop-controls\" ") >= 0) {
-                root.run(root.ctlCmd);   // a toggle finished: read the new state
+                root.run(root.ctlCmd);
+        root.run(root.gmCmd);   // a toggle finished: read the new state
             } else if (src === root.blurCmd) {
                 root.barBlur = parseInt(out) || 0;
             } else if (src === root.settingsCmd) {
@@ -559,6 +569,17 @@ PlasmoidItem {
                     label: root.currentSink ? root.currentSink.desc : i18n("Audio output")
                     onClicked: root.goTo("outputs")
                 }
+                Toggle {   // game mode: across both columns
+                    Layout.columnSpan: 2
+                    icon: root.wi("games")
+                    label: root.gm.on ? (root.gm.byAuto ? i18n("Game mode: on (game running)") : i18n("Game mode: on"))
+                                      : i18n("Game mode")
+                    on: root.gm.on
+                    onClicked: {
+                        root.gm = Object.assign({}, root.gm, { on: !root.gm.on });
+                        root.run(root.bin + "workshop-gamemode\" " + (root.gm.on ? "on" : "off"));
+                    }
+                }
             }
 
             // latest notifications (hidden when there are none)
@@ -874,6 +895,12 @@ PlasmoidItem {
                 hint: i18n("Times and themes: in the theme switcher")
                 checked: root.settings.autoTheme
                 onToggled: root.setSetting("autoTheme", !root.settings.autoTheme)
+            }
+            SettingSwitch {
+                label: i18n("Game mode for Steam games")
+                hint: i18n("On by itself when a game goes fullscreen, off when it closes")
+                checked: root.settings.gameModeAuto
+                onToggled: root.setSetting("gameModeAuto", !root.settings.gameModeAuto)
             }
             SettingSwitch {
                 label: i18n("Health check at login")

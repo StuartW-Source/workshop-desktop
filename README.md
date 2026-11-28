@@ -42,6 +42,14 @@ paru -S --needed plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasm
 `kwin-effects-better-blur-dx` and `kwin-effect-rounded-corners-git` need rebuilding after Plasma
 updates (KWin only loads effects built for its exact version; `paru -S` them again).
 
+### Game mode
+Turn it on from the Pit Board (or `workshop-gamemode on|off`), or let it happen by itself: when
+a Steam game goes fullscreen, game mode starts, and it ends when the game's last window closes.
+While on: performance power profile, still wallpapers, no blur, Do Not Disturb, the bar's gauges
+hidden and not sampling, and the game registered with Feral GameMode. Everything goes back to
+exactly how it was afterwards. A game mode you turned on yourself stays on until you turn it off.
+The automatic part can be switched off in Workshop settings.
+
 ### Settings
 The quick panel's **Workshop settings** row opens one page with everything adjustable: bar
 blur, animated wallpaper on/off, wallpaper effect strength (0-150 % of the theme's), pausing
