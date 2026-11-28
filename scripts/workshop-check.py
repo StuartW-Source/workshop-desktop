@@ -108,10 +108,33 @@ def checks():
         else:
             add(True, "widgets", f"{what} patch up to date")
 
-    # launcher and tools
+    # Alt+Tab switcher, OSD, log-out screen and splash (re-install after Plasma updates)
+    switcher = kread("kwinrc", "TabBox", "LayoutName")
+    sw_ok = switcher.startswith("org.workshop.switcher") and (HOME / ".local/share/kwin/tabbox" / switcher).is_dir()
+    add(sw_ok, "shell", "Workshop window switcher in use" if sw_ok else f"window switcher is {switcher or 'the default'}",
+        f"re-run {SCRIPTS}/workshop-kwin.sh")
+    try:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("workshop_shell", SCRIPTS / "workshop-shell.py")
+        shell = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(shell)
+        shell_problems = shell.check()
+    except Exception as e:   # noqa: BLE001 - a broken check must not hide the others
+        shell_problems = [(f"can't check the OSD, log-out screen and splash: {e}", "")]
+    for msg, fix in shell_problems:
+        add(False, "shell", msg, fix)
+    if not shell_problems:
+        add(True, "shell", "Workshop OSD, log-out screen and splash installed")
+
+    # launcher (and its KWin scripts: snap layouts, game mode watcher) and tools
     up = run("qdbus6", "org.workshop.Launcher", "/Launcher").returncode == 0
     add(up, "launcher", "launcher running" if up else "launcher isn't running",
         "start it: workshop-launcher &  (or log out and in)")
+    if up:
+        snap = run("qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.isScriptLoaded",
+                   "workshop-snap").stdout.strip() == "true"
+        add(snap, "launcher", "snap layouts ready (Meta+Z)" if snap else "snap layouts script isn't loaded in KWin",
+            "restart the launcher: pkill -f bin/workshop-launcher; workshop-launcher &")
     nolink = [t for t in TOOLS if not (HOME / ".local/bin" / t).exists()]
     add(not nolink, "tools", "command-line tools linked" if not nolink else "missing: " + " ".join(nolink),
         f"run {SCRIPTS}/install-cli.sh")

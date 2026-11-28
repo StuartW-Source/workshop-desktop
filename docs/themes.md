@@ -71,8 +71,9 @@ A deliberately different, nostalgic theme. New theme-file options it uses (all o
 - `decoration`: `{library, theme, build, borderSize}`: a non-Klassy window decoration (here
   Aurorae `__aurorae__svg__WorkshopXP`, built by `workshop-xp-decoration.py` on the first switch)
   and its border size (`Normal`: XP's frame; other themes `NoSides`).
-- (`cornerRadius` was removed on 2026-11-28 with the rounded-corners effect: windows are now rounded only at the top by the decoration.)
 - `titleFont`: `{family, size, bold}` for window titles.
+- `switcher`: the Alt+Tab switcher (default `org.workshop.switcher`; XP `org.workshop.switcher.xp`).
+- `splash`: the login splash (default `org.workshop.splash`; XP `org.workshop.splash.xp`).
 - `terminal`: `{bg, fg, accent}` for Konsole / Ghostty (XP: black console, grey text).
 - `islands.panelBg`: a solid strip behind the islands (XP's blue taskbar).
 - `wallpaperBuild`: a script that paints the theme's wallpaper if its folder has none.

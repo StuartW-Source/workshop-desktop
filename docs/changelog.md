@@ -345,3 +345,35 @@ main page has no empty space under it.
   follow the colour scheme); fonts are only re-sent to apps when they differ (only XP's do); the
   blur effect is only reconfigured when its strength changes. Result: plasmashell 1.2-1.4 s of
   CPU per switch (was 2.0-2.3 s), nothing frozen.
+
+## Window switcher, OSD, log-out screen, splash, snap layouts (2026-11-28)
+- **Alt+Tab**: a KWin window switcher in the launcher's card style (`kwin/switcher`,
+  `org.workshop.switcher`): live previews with rounded corners, the current one ringed in the
+  accent, its title large at the top. XP gets its own (`kwin/switcher-xp`): a blue box of app
+  icons with the title in a sunken strip. Installed by `workshop-kwin.sh`; the theme file's
+  `switcher` key picks one (it rides on the decoration reload, so it costs nothing extra).
+- **On-screen displays** (volume, brightness, mic, keyboard layout, power profile): a pill with
+  the icon in an accent disc, a slim accent track and the value in the theme's monospace font
+  (`shell/osd`). Plasma's OSD QML module is copied with the Workshop QML in
+  `~/.local/share/workshop/qml` (its compiled part linked to Plasma's own) and plasmashell alone
+  is pointed at it with `QML_IMPORT_PATH` in a systemd drop-in. Needs plasmashell to restart once.
+- **Log-out screen**: the desktop dimmed and blurred behind one card: picture, name, Sleep /
+  Restart / Shut down / Log out tiles and Cancel; with a countdown, only the asked-for action
+  (`shell/logout`). A Workshop shell package holding only `logout/` is used by Plasma's greeter
+  alone (`PLASMA_DEFAULT_SHELL` in a per-user D-Bus service file).
+- **Splash**: the theme's wallpaper, blurred and darkened, with "workshop" and a slim accent bar
+  that fills as Plasma starts; XP: black, a "Workshop xp" wordmark and the three sliding blocks
+  (`shell/splash`, `shell/splash-xp`; the theme file's `splash` key). The wallpaper comes from
+  `~/.local/share/workshop/splash-wallpaper`, a link kept with the lock screen's image.
+- All of these follow the colour scheme, so they change with the theme by themselves.
+  `scripts/workshop-shell.py` installs them (`--undo`, `--check`); `workshop-check` reports when
+  a Plasma update changed what they replace.
+- **Snap layouts** (Meta+Z, or drag a window's title to the top middle of the screen): a strip
+  of six layouts drops down under the bar; pick a space (arrows and Enter, a click, or drop the
+  window on it). Then snap assist offers the other windows on that screen for each remaining
+  space. The KWin side (`scripts/workshop-snap.js`: shortcut, drag detection) reports to the
+  launcher, which draws the overlay (`scripts/workshop-snap.qml`) and moves windows with
+  one-shot KWin scripts. While no window is dragged the pointer handler returns at once.
+  (A KWin QML script was tried first; windows created by KWin scripts didn't appear here.)
+- New Workshop icon `wi-logout`.
+

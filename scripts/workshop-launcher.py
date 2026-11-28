@@ -281,23 +281,43 @@ if (best) {
 """
 
 
-def activate_or_launch(did, keys):
-    """Bring an already-open app forward, or start it. Runs a one-shot KWin script."""
-    run = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / "workshop-launcher-activate.js"
-    run.write_text(ACTIVATE_JS % {"keys": json.dumps(keys), "did": json.dumps(did)})
-    name = f"workshop-activate-{time.time_ns()}"
+def run_kwin_js(code, tag):
+    """Run a one-shot KWin script. False if KWin scripting isn't available."""
+    run = Path(os.environ.get("XDG_RUNTIME_DIR", "/tmp")) / f"workshop-{tag}.js"
+    run.write_text(code)
+    name = f"workshop-{tag}-{time.time_ns()}"
     r = subprocess.run(["qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.loadScript",
                         str(run), name], capture_output=True, text=True)
     sid = r.stdout.strip()
     if r.returncode != 0 or not sid.lstrip("-").isdigit() or int(sid) < 0:
-        start_app(did)  # KWin scripting unavailable: just start it
-        return
+        return False
     subprocess.run(["qdbus6", "org.kde.KWin", f"/Scripting/Script{sid}", "org.kde.kwin.Script.run"],
                    capture_output=True)
     # unload a moment later: unloading straight away can cancel the script's D-Bus callback
     subprocess.Popen(["sh", "-c", f"sleep 2; qdbus6 org.kde.KWin /Scripting "
                       f"org.kde.kwin.Scripting.unloadScript {name}"],
                      start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return True
+
+
+def activate_or_launch(did, keys):
+    """Bring an already-open app forward, or start it. Runs a one-shot KWin script."""
+    if not run_kwin_js(ACTIVATE_JS % {"keys": json.dumps(keys), "did": json.dumps(did)}, "activate"):
+        start_app(did)  # KWin scripting unavailable: just start it
+
+
+# Snap layouts (workshop-snap.qml): move a window into a space; focus one.
+SNAP_PLACE_JS = """
+const m = %(move)s;
+for (const w of workspace.windowList()) {
+    if (String(w.internalId) !== m.id) continue;
+    if (m.focus) { if (w.minimized) w.minimized = false; workspace.activeWindow = w; break; }
+    if (w.minimized) w.minimized = false;
+    if (w.maximizable) w.setMaximize(false, false);
+    w.frameGeometry = {x: m.x, y: m.y, width: m.width, height: m.height};
+    break;
+}
+"""
 
 
 def count_use(did):
@@ -567,6 +587,9 @@ def run_daemon():
         themeChanged = pyqtSignal()
         powerRequested = pyqtSignal(str, bool)   # action, test mode
         clipboardToggled = pyqtSignal()
+        snapOpen = pyqtSignal("QVariantMap")    # Meta+Z (workshop-snap.js)
+        snapDrag = pyqtSignal("QVariantMap")    # a window dragged to the top of the screen
+        snapDrop = pyqtSignal("QVariantMap")
 
         def __init__(self):
             super().__init__()
@@ -723,6 +746,23 @@ def run_daemon():
                 subprocess.Popen(["qdbus6", "org.kde.Shutdown", "/Shutdown", f"org.kde.Shutdown.{method}"],
                                  start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+        def snap_info(self, text):
+            """workshop-snap.js's JSON, with an icon for each window offered in snap assist."""
+            info = json.loads(text)
+            for o in info.get("others", []):
+                key = (o.get("app") or "").lower().removesuffix(".desktop")
+                app = next((a for a in self.apps if key and (key in a["match"] or a["id"].lower() == key + ".desktop")), None)
+                o["icon"] = app["icon"] if app else (key or "application-x-executable")
+            return info
+
+        @pyqtSlot(str, int, int, int, int)
+        def snapPlace(self, wid, x, y, w, h):
+            run_kwin_js(SNAP_PLACE_JS % {"move": json.dumps({"id": wid, "x": x, "y": y, "width": w, "height": h})}, "snap")
+
+        @pyqtSlot(str)
+        def snapFocus(self, wid):
+            run_kwin_js(SNAP_PLACE_JS % {"move": json.dumps({"id": wid, "focus": True})}, "snap")
+
         @pyqtSlot()
         def reloadUsage(self):
             self.usage = load_usage()
@@ -774,6 +814,18 @@ def run_daemon():
         def clipboard(self):               # show/hide the clipboard history card
             backend.clipboardToggled.emit()
 
+        @pyqtSlot(str)
+        def snapOpen(self, info):          # from workshop-snap.js: Meta+Z
+            backend.snapOpen.emit(backend.snap_info(info))
+
+        @pyqtSlot(str)
+        def snapDrag(self, info):          # a window is being dragged near the top of the screen
+            backend.snapDrag.emit(backend.snap_info(info))
+
+        @pyqtSlot(str)
+        def snapDrop(self, info):
+            backend.snapDrop.emit(backend.snap_info(info))
+
     xp_loaded = []
 
     def ensure_xp():
@@ -803,21 +855,23 @@ def run_daemon():
     engine.load(QUrl.fromLocalFile(str(QML)))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power.qml")))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-clipboard.qml")))
-    if len(engine.rootObjects()) < 3:
+    engine.load(QUrl.fromLocalFile(str(HERE / "workshop-snap.qml")))
+    if len(engine.rootObjects()) < 4:
         sys.exit("workshop-launcher: failed to load the QML")
     ensure_xp()
-    load_gamewatch()
+    load_kwin_script("workshop-gamewatch")
+    load_kwin_script("workshop-snap")
     if "--show" in sys.argv:
         QTimer.singleShot(200, backend.toggled.emit)
     sys.exit(app.exec())
 
 
-def load_gamewatch():
-    """Load the game mode watcher into KWin (replacing an older copy), for as long as KWin runs."""
-    name = "workshop-gamewatch"
+def load_kwin_script(name):
+    """Load one of the launcher's KWin scripts (the game mode watcher, snap layouts) into KWin,
+    replacing an older copy, for as long as KWin runs."""
     q = ["qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting."]
     subprocess.run(q[:3] + [q[3] + "unloadScript", name], capture_output=True)
-    r = subprocess.run(q[:3] + [q[3] + "loadScript", str(HERE / "workshop-gamewatch.js"), name],
+    r = subprocess.run(q[:3] + [q[3] + "loadScript", str(HERE / f"{name}.js"), name],
                        capture_output=True, text=True)
     sid = r.stdout.strip()
     if sid.lstrip("-").isdigit() and int(sid) >= 0:

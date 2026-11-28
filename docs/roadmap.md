@@ -7,7 +7,7 @@ Planned next (chosen 2026-11-28, from the suggestions list):
    gauges; turns itself off when the game closes (fullscreen Steam games detected).
 2. **Mixer page in the Pit Board** (done 2026-11-28; Easy Effects isn't installed, so no presets): per-app volume sliders, input level meter, mic-monitor
    toggle; Easy Effects preset switching alongside.
-3. **Snap layouts**: Meta while dragging a window (or Meta+Z) shows a themed overlay of layouts
+3. **Snap layouts** (done 2026-11-28: Meta+Z, or drag a window to the top middle of the screen): a themed overlay of layouts
    (halves, thirds, quarters, 2+1); drop a window into a slot, then fill the others from a list
    of open windows.
 
@@ -15,4 +15,4 @@ Other ideas from the same list, not scheduled: scenes (saved app sets per deskto
 command palette (emoji, web search, unit/currency, quick actions), local-AI answers in the
 launcher, quick note card, Easy Effects presets on the media pill, device batteries, focus mode,
 updates and storage/health cards in the Pit Board, more retro themes (98-style, Aqua-style),
-per-theme boot splash and restyled lock screen, hot corners, export/import of the whole setup.
+restyled lock screen (the boot splash, log-out screen, OSD and Alt+Tab switcher were done 2026-11-28), hot corners, export/import of the whole setup.

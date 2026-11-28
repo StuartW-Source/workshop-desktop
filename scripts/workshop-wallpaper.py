@@ -262,6 +262,13 @@ def set_lockscreen(path):
     subprocess.run(base + ["--key", "WallpaperPlugin", "org.kde.image"], check=False)
     subprocess.run(base + ["--group", "Wallpaper", "--group", "org.kde.image", "--group", "General",
                            "--key", "Image", Path(path).as_uri()], check=False)
+    # and the Workshop splash (scripts/workshop-shell.py) shows it at the next login
+    link = HOME / ".local" / "share" / "workshop" / "splash-wallpaper"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    tmp = link.with_name(".splash-wallpaper.tmp")
+    tmp.unlink(missing_ok=True)
+    tmp.symlink_to(Path(path).resolve())
+    tmp.replace(link)
 
 
 def set_wallpaper(image, screen="all", keep=True, theme=None, **_ignored):

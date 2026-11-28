@@ -32,6 +32,16 @@ kw --group Plugins --key slidingpopupsEnabled false
 kw --group Plugins --key fadingpopupsEnabled false
 kw --group Plugins --key workshoppopupsEnabled true
 
+# --- Window switcher (Alt+Tab): the Workshop card (kwin/switcher), and an XP one -------------
+# workshop-theme picks the layout per theme (kwinrc [TabBox] LayoutName).
+tbdir="$HOME/.local/share/kwin/tabbox"
+mkdir -p "$tbdir"
+for sw in switcher:org.workshop.switcher switcher-xp:org.workshop.switcher.xp; do
+  rm -rf "${tbdir:?}/${sw#*:}" && cp -r "$here/kwin/${sw%%:*}" "$tbdir/${sw#*:}"
+done
+theme_now=$(cat "$HOME/.config/workshop/theme" 2>/dev/null || true)
+kw --group TabBox --key LayoutName "$([[ $theme_now == xp ]] && echo org.workshop.switcher.xp || echo org.workshop.switcher)"
+
 # --- Desktop cube (built in; default shortcut Meta+C) --------------------------
 kw --group Plugins --key cubeEnabled true
 

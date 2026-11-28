@@ -595,8 +595,12 @@ def apply(name, fade=False, wallpaper=True):
         # Config writes that share a file stay in one sequence; independent ones run side by
         # side. kwinrc keys are written first, before Klassy and KWin reload.
         deco = t.get("decoration", {"library": "org.kde.klassy", "theme": "Klassy"})
+        switcher = t.get("switcher", "org.workshop.switcher")   # Alt+Tab (kwin/switcher*)
         deco_key = json.dumps([deco, t.get("roundedCorners", True),
-                               Path(b["klassy"]).read_text() if "decoration" not in t else ""])
+                               Path(b["klassy"]).read_text() if "decoration" not in t else "", switcher])
+        kw("kwinrc", "TabBox", "LayoutName", switcher)   # read by KWin on the reconfigure below
+        kw("ksplashrc", "KSplash", "Theme", t.get("splash", "org.workshop.splash"))   # next login
+        kw("ksplashrc", "KSplash", "Engine", "KSplashQML")
         deco_was = DECO_FILE.read_text() if DECO_FILE.exists() else ""
         blur_was = kread("kwinrc", "Effect-better-blur-dx", "BlurStrength")
         kw("kwinrc", "org.kde.kdecoration2", "library", deco["library"])  # an old profile may have Breeze

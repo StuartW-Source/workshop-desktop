@@ -82,6 +82,7 @@ step "Bar";                     python3 $S/workshop-bar.py
 step "Launcher";                python3 $S/workshop-launcher-setup.py
 step "Widget performance fixes"; $S/workshop-patch-plugins.sh
 step "Live wallpapers";         $S/workshop-livewall.sh
+step "OSD, log-out, splash";   python3 $S/workshop-shell.py
 step "Wallpaper folders";       python3 $S/workshop-wallpaper.py folders >/dev/null && echo "~/Pictures/Wallpapers/<theme>"
 step "Cursors";                 python3 $S/workshop-cursors.py
 step "Login self-check";        python3 $S/workshop-check.py --install-autostart
@@ -92,6 +93,9 @@ step "Check"
 python3 $S/workshop-check.py || true
 cat <<EOF
 
-Done. Optional, needs your password once:
+Done. Log out and back in once: the Workshop volume/brightness popups need plasmashell to
+start afresh, and the splash shows at login.
+
+Optional, needs your password once:
   sudo $PWD/scripts/workshop-login-sync.sh --auto   # login screen follows the theme
 EOF

@@ -173,5 +173,7 @@
     "tint": "#ffffff",
     "intensity": 55
   },
-  "roundedCorners": false
+  "roundedCorners": false,
+  "switcher": "org.workshop.switcher.xp",
+  "splash": "org.workshop.splash.xp"
 }

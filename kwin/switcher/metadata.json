@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Description": "Workshop: window previews on a card in the theme's colours, the current one ringed in the accent",
+        "Icon": "preferences-system-windows-switcher-thumbnail-grid",
+        "Id": "org.workshop.switcher",
+        "License": "GPL",
+        "Name": "Workshop",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

@@ -1,8 +1,8 @@
 # Workshop desktop
 
 A complete custom desktop for **KDE Plasma 6** on **CachyOS (Wayland)**: a floating pill bar,
-custom widgets, a keyboard-first launcher, a quick panel, animated wallpapers and eight
-switchable themes, all applied live with a cross-fade. Plasma 6 / Qt 6 only.
+custom widgets, a keyboard-first launcher, a quick panel, snap layouts, animated wallpapers
+and eight switchable themes, all applied live. Plasma 6 / Qt 6 only.
 
 | Graphite | Mist | Midnight |
 |---|---|---|
@@ -22,6 +22,7 @@ cd ~/workshop-desktop
 yay for the AUR), backs up your Plasma settings to `backups/<date-time>/`, runs every setup step
 below in order, applies a theme and finishes with a health check. It's safe to run again.
 
+Log out and back in once afterwards (the new volume popups and splash need a fresh session).
 Then put your wallpapers in `~/Pictures/Wallpapers/<theme>/` (one folder per theme; the XP
 theme paints its own). Optional, once, needs your password: make the login screen follow the
 theme with `sudo scripts/workshop-login-sync.sh --auto`.
@@ -40,13 +41,14 @@ scripts/install-cli.sh                  # CLI tools into ~/.local/bin
 scripts/workshop-plasmoids.sh           # build and install the Workshop widgets
 scripts/workshop-colorizer-presets.py   # Panel Colorizer base preset and island overrides
 scripts/workshop-desktops.sh            # four virtual desktops
-scripts/workshop-kwin.sh                # blur, popup animations, cube, wobbly windows, corners
+scripts/workshop-kwin.sh                # blur, popups, Alt+Tab switcher, cube, wobbly, corners
 scripts/workshop-shortcuts.py           # cube Meta+Shift+C, wobbly toggle Meta+Shift+W
 scripts/workshop-kando.py               # Kando pie menu (Meta+Space)
 scripts/workshop-bar.py                 # rebuild the panels (backs up first)
 scripts/workshop-launcher-setup.py      # launcher on Meta / Alt+F1, clipboard on Meta+V
 scripts/workshop-patch-plugins.sh       # performance patches for two third-party widgets
 scripts/workshop-livewall.sh            # animated wallpaper plugin
+scripts/workshop-shell.py               # Workshop OSD, log-out screen and splash (--undo)
 workshop-wallpaper folders              # ~/Pictures/Wallpapers/<theme>
 scripts/workshop-cursors.py             # a recoloured cursor per theme
 workshop-check --install-autostart      # health check at login
@@ -84,6 +86,8 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
   start menu with All Programs and a Turn off computer dialog. All its graphics are drawn by the
   scripts; no original artwork is copied. Switching away restores your bar exactly.
 - **Lock screen** uses the theme's wallpaper, colours and font.
+- **Alt+Tab, volume/brightness popups, log-out screen and login splash** are Workshop's own,
+  in the same card style, and follow the theme (XP has its own switcher and splash).
 
 ## What's on the desktop
 
@@ -95,6 +99,8 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
 - **Launcher** (Meta or Alt+F1): search apps by name or what they do, folders, recent files,
   `=` calculator (Enter copies), `>` commands. Apps already open come forward.
 - **Clipboard history** (Meta+V) in the same card style.
+- **Snap layouts** (Meta+Z, or drag a window to the top middle of the screen): pick a space in
+  one of six layouts, then fill the others from your open windows (snap assist).
 - **Pit Board** (quick panel, right end of the bar):
   - toggles: Do not disturb, night light, mic, output, **game mode**;
   - notifications, most used apps, shortcuts, power (with a confirmation card);
@@ -127,9 +133,9 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
 ```bash
 tests/run.sh
 ```
-About 50 standard-library tests in under a second, never touching the running desktop: every
+About 57 standard-library tests in under a second, never touching the running desktop: every
 script compiles and uses no undefined names, shell and QML syntax, theme files, the
-calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, and that
+calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the shell pieces and snap layouts, and that
 the installer covers every step and package.
 
 ## Performance
@@ -157,7 +163,8 @@ windows only when XP is used.
 - `scripts/` — setup steps, CLI tools, launcher, theme engine
 - `presets/` — themes and the Kando dial theme
 - `wallpapers/` — the animated wallpaper plugin
-- `kwin/` — the popup animation effect
+- `kwin/` — the popup animation effect and the Alt+Tab switchers
+- `shell/` — the OSD, log-out screen and splash screens
 - `tests/` — the test suite
 - `docs/` — `themes.md`, `launcher.md`, `live-wallpapers.md`, `changelog.md`, `roadmap.md`
 

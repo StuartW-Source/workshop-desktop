@@ -1,0 +1,12 @@
+{
+    "KPackageStructure": "KWin/WindowSwitcher",
+    "KPlugin": {
+        "Description": "Workshop XP: a grid of app icons on a blue box, the current one framed, its title below",
+        "Icon": "preferences-system-windows-switcher-big-icons",
+        "Id": "org.workshop.switcher.xp",
+        "License": "GPL",
+        "Name": "Workshop XP",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "declarativeappletscript"
+}

@@ -7,7 +7,9 @@ temporary folder, and nothing that talks to Plasma or KWin is called. Uses only 
 library (plus Qt's qmlformat for the QML syntax check, skipped if it isn't installed).
 """
 import builtins
+import contextlib
 import importlib.util
+import io
 import json
 import os
 import re
@@ -591,9 +593,95 @@ class Check(unittest.TestCase):
         for f in ("install-cli.sh", "workshop-plasmoids.sh", "workshop-colorizer-presets.py",
                   "workshop-desktops.sh", "workshop-kwin.sh", "workshop-shortcuts.py", "workshop-kando.py",
                   "workshop-bar.py", "workshop-launcher-setup.py", "workshop-patch-plugins.sh",
-                  "workshop-livewall.sh", "workshop-cursors.py", "workshop-check.py", "workshop-theme.py"):
+                  "workshop-livewall.sh", "workshop-cursors.py", "workshop-check.py", "workshop-theme.py",
+                  "workshop-shell.py"):
             with self.subTest(step=f):
                 self.assertIn(f, sh)
+
+
+# ---- switcher, OSD, log-out, splash, snap layouts ----------------------------------------------
+class Shell(unittest.TestCase):
+    def test_switchers_and_splashes_exist_for_every_theme(self):
+        kwin = (SCRIPTS / "workshop-kwin.sh").read_text()
+        sh = load("workshop-shell.py")
+        for n in Themes.NAMES:
+            t = json.loads((THEMES / f"{n}.json").read_text())
+            with self.subTest(theme=n):
+                sw = t.get("switcher", "org.workshop.switcher")
+                self.assertIn(sw, kwin)
+                folder = "switcher-xp" if sw.endswith(".xp") else "switcher"
+                meta = json.loads((REPO / "kwin" / folder / "metadata.json").read_text())
+                self.assertEqual(meta["KPlugin"]["Id"], sw)
+                self.assertIn(t.get("splash", "org.workshop.splash"), sh.SPLASHES)
+
+    def test_shell_sources_exist(self):
+        sh = load("workshop-shell.py")
+        for f in ("osd/Osd.qml", "osd/OsdItem.qml", "logout/Logout.qml", "logout/LogoutControls.qml"):
+            self.assertTrue((REPO / "shell" / f).exists(), f)
+        for pid, (folder, _, _) in sh.SPLASHES.items():
+            self.assertTrue((REPO / "shell" / folder / "Splash.qml").exists(), pid)
+        for name in sh.LOGOUT_ICONS:
+            self.assertTrue((SHARED / f"wi-{name}.svg").exists(), name)
+
+    def test_osd_qmldir_drops_only_the_prefer_line(self):
+        sh = load("workshop-shell.py")
+        if not (sh.OSD_SYS / "qmldir").exists():
+            self.skipTest("Plasma's OSD module isn't installed")
+        mine = sh.osd_qmldir()
+        self.assertNotIn("prefer ", mine)
+        self.assertIn("module org.kde.plasma.workspace.osd", mine)
+        self.assertIn("Osd ", mine)
+
+    def test_shell_install_and_undo_in_a_sandbox(self):
+        sh = load("workshop-shell.py")
+        if not (sh.OSD_SYS / "qmldir").exists() or not sh.LOGOUT_SYS.exists():
+            self.skipTest("Plasma isn't installed")
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            saved = {k: getattr(sh, k) for k in ("DATA", "QML_ROOT", "OSD_MINE", "DROPIN", "SHELL_PKG",
+                                                 "DBUS_SERVICE", "SPLASH_LINK", "subprocess")}
+            try:
+                sh.DATA = d / "data"
+                sh.QML_ROOT = sh.DATA / "workshop/qml"
+                sh.OSD_MINE = sh.QML_ROOT / "org/kde/plasma/workspace/osd"
+                sh.DROPIN = d / "config/plasma-plasmashell.service.d/workshop-osd.conf"
+                sh.SHELL_PKG = sh.DATA / "plasma/shells/org.workshop.desktop"
+                sh.DBUS_SERVICE = sh.DATA / "dbus-1/services/org.kde.LogoutPrompt.service"
+                sh.SPLASH_LINK = sh.DATA / "workshop/splash-wallpaper"
+                class NoRun:   # nothing reaches systemd, D-Bus or kconfig
+                    @staticmethod
+                    def run(*a, **k):
+                        return subprocess.CompletedProcess(a, 0, "", "")
+                sh.subprocess = NoRun
+                with contextlib.redirect_stdout(io.StringIO()):
+                    sh.install_osd(); sh.install_logout(); sh.install_splashes()
+                self.assertEqual(sh.check(), [])
+                self.assertIn(str(sh.QML_ROOT), sh.DROPIN.read_text())
+                self.assertIn("PLASMA_DEFAULT_SHELL=org.workshop.desktop", sh.DBUS_SERVICE.read_text())
+                with contextlib.redirect_stdout(io.StringIO()):
+                    sh.undo()
+                self.assertFalse(sh.DROPIN.exists() or sh.SHELL_PKG.exists() or sh.DBUS_SERVICE.exists())
+            finally:
+                for k, v in saved.items():
+                    setattr(sh, k, v)
+
+    def test_snap_layouts_wired(self):
+        js = (SCRIPTS / "workshop-snap.js").read_text()
+        qml = (SCRIPTS / "workshop-snap.qml").read_text()
+        py = (SCRIPTS / "workshop-launcher.py").read_text()
+        for sig in ("snapOpen", "snapDrag", "snapDrop"):
+            with self.subTest(signal=sig):
+                self.assertIn(f'"{sig}"', js)            # KWin calls it
+                self.assertIn(f"def {sig}(self, info)", py)   # the launcher receives it
+                self.assertIn(f"function on{sig[0].upper()}{sig[1:]}(", qml)   # the overlay handles it
+        self.assertIn('load_kwin_script("workshop-snap")', py)
+        self.assertIn('"workshop-snap.qml"', py)
+        # every layout's spaces tile the screen exactly
+        import re as _re
+        block = qml[qml.index("readonly property var layouts"):qml.index("property string mode")]
+        for line in _re.findall(r"\[\[.*\]\]", block):
+            spaces = json.loads(_re.sub(r"(\d)/(\d)", lambda m: str(int(m.group(1)) / int(m.group(2))), line))
+            self.assertAlmostEqual(sum(s[2] * s[3] for s in spaces), 1.0, places=6, msg=line)
 
 
 if __name__ == "__main__":
