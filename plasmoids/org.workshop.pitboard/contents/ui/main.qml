@@ -237,55 +237,64 @@ PlasmoidItem {
 
     // ---- tray icon -------------------------------------------------------------------------------
     compactRepresentation: MouseArea {
-        // on the bar itself (not in the tray), so size it like the tray's icons
-        Layout.minimumWidth: Math.round(Kirigami.Units.iconSizes.smallMedium * 1.35)   // whole pixels: no seam
+        id: button
+        // on the bar itself (not in the tray): the same side padding as the theme and wallpaper
+        // buttons, and as wide as the icon plus the battery bar, so the bar never runs into the
+        // tray next to it (whole pixels: no seam)
+        readonly property int iconSize: Kirigami.Units.iconSizes.smallMedium
+        readonly property int sidePad: Math.round(iconSize * 0.175)
+        Layout.minimumWidth: content.width + 2 * sidePad
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
         hoverEnabled: true
         onClicked: root.expanded = !root.expanded
         // what the panel is (quick controls: two toggle switches), and the wireless mouse's battery
         // as a small level bar on its right
-        Kirigami.Icon {
-            id: mouseIcon
-            visible: !root.colourIcon
+        Row {
+            id: content
             anchors.centerIn: parent
-            anchors.horizontalCenterOffset: root.mouseBattery >= 0 ? -Math.round(width * 0.2) : 0
-            width: Kirigami.Units.iconSizes.smallMedium
-            height: width
-            source: root.wi("controls")
-            isMask: true
-            color: workshopPalette.panelInk
-            active: parent.containsMouse
-        }
-        // XP theme: a full-colour settings icon. Drawn from the file: Plasma picks the line
-        // ("symbolic") version of any icon shown by name in a panel.
-        Image {
-            visible: root.colourIcon
-            anchors.fill: mouseIcon
-            source: "file:///usr/share/icons/Tela-circle-blue/scalable/apps/preferences-system.svg"
-            sourceSize.width: width * 2
-            sourceSize.height: height * 2
-            smooth: true
-        }
-        Rectangle { // battery
-            visible: root.mouseBattery >= 0
-            anchors.verticalCenter: parent.verticalCenter
-            // wide enough to read the level at a glance
-            x: Math.round(mouseIcon.x + mouseIcon.width + Kirigami.Units.smallSpacing * 0.75)
-            width: Math.max(7, Math.round(mouseIcon.width * 0.36))
-            height: Math.round(mouseIcon.height * 0.9)
-            radius: 2
-            color: "transparent"
-            border.color: workshopPalette.panelInk
-            border.width: 1
-            Rectangle {
-                anchors.bottom: parent.bottom
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottomMargin: 2
-                width: parent.width - 4
-                height: Math.max(1, (parent.height - 4) * root.mouseBattery / 100)
-                radius: 1
-                color: root.batteryColor
+            spacing: Math.round(Kirigami.Units.smallSpacing * 0.75)
+            Item {
+                width: button.iconSize
+                height: button.iconSize
+                anchors.verticalCenter: parent.verticalCenter
+                Kirigami.Icon {
+                    visible: !root.colourIcon
+                    anchors.fill: parent
+                    source: root.wi("controls")
+                    isMask: true
+                    color: workshopPalette.panelInk
+                    active: button.containsMouse
+                }
+                // XP theme: a full-colour settings icon. Drawn from the file: Plasma picks the line
+                // ("symbolic") version of any icon shown by name in a panel.
+                Image {
+                    visible: root.colourIcon
+                    anchors.fill: parent
+                    source: "file:///usr/share/icons/Tela-circle-blue/scalable/apps/preferences-system.svg"
+                    sourceSize.width: width * 2
+                    sourceSize.height: height * 2
+                    smooth: true
+                }
+            }
+            Rectangle { // battery
+                visible: root.mouseBattery >= 0
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.max(7, Math.round(button.iconSize * 0.36))
+                height: Math.round(button.iconSize * 0.9)
+                radius: 2
+                color: "transparent"
+                border.color: workshopPalette.panelInk
+                border.width: 1
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottomMargin: 2
+                    width: parent.width - 4
+                    height: Math.max(1, (parent.height - 4) * root.mouseBattery / 100)
+                    radius: 1
+                    color: root.batteryColor
+                }
             }
         }
     }

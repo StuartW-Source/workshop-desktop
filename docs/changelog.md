@@ -467,4 +467,7 @@ temperature gauge.
   windows outside plasmashell. Opening the card re-reads the failed units; after an action the
   lamps re-check two minutes later. Checked with a deliberately failed test unit (since cleared)
   and by opening the updater (closed at its prompt; nothing was updated).
+- Fix (same evening): with the narrower button the mouse battery bar ran into the tray. The
+  quick panel button now lays out the icon and the bar as one centred row and is as wide as both
+  plus the same side padding as its neighbours.
 

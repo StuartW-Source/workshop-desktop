@@ -7,6 +7,13 @@
 #   ./install.sh --boot-splash   also install the Plymouth boot splash without asking (sudo)
 #   ./install.sh --no-boot-splash  don't offer it
 #
+# What it sets up: the bar (desktop dots, clock and media, warning lamps with a clickable card,
+# CPU/GPU/RAM readouts with their cards, theme/wallpaper/quick panel buttons and the tray), the
+# Workshop widgets, launcher (Meta), clipboard (Meta+V), snap layouts (Meta+Z), Kando, animated
+# wallpapers, the Alt+Tab switcher, volume popups, lock and log-out screens, login splash, window
+# corners, cursors, the command-line tools and the login health check; the Plymouth boot splash
+# if you say yes.
+#
 # Safe to re-run: every step is. Your current Plasma settings are backed up first to
 # backups/<date-time>/ (and workshop-bar.py keeps its own backup of the panels). At the end it
 # runs `workshop-check` and prints anything that still needs attention.
@@ -23,7 +30,7 @@ while [[ $# -gt 0 ]]; do
     --no-packages) packages=0; shift ;;
     --boot-splash) boot_splash=yes; shift ;;
     --no-boot-splash) boot_splash=no; shift ;;
-    -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
