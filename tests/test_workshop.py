@@ -295,6 +295,26 @@ class GameMode(unittest.TestCase):
                 self.assertEqual(qml.count("Sensors.Sensor {"), qml.count("enabled: !workshopPalette.gameMode"))
 
 
+class Mixer(unittest.TestCase):
+    def test_mixer_page(self):
+        qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
+        for needle in ('import org.kde.plasma.private.volume as PA', 'PA.SinkInputModel', 'PA.PreferredDevice.sink',
+                       'PA.PreferredDevice.source', 'PA.VolumeMonitor', 'root.goTo("mixer")', 'root.page === "inputs"',
+                       '"monitor "'):
+            with self.subTest(needle=needle):
+                self.assertIn(needle, qml)
+
+    def test_monitor_command_exists(self):
+        src = (SCRIPTS / "workshop-controls.py").read_text()
+        self.assertIn("module-loopback", src)
+        self.assertIn('"monitor": bool(monitor_modules())', src)
+
+    def test_game_mode_gauges_option(self):
+        gm = load("workshop-gamemode.py")
+        self.assertTrue(gm.DEFAULT["hideGauges"])
+        self.assertIn('"gameModeGauges"', (SCRIPTS / "workshop-settings.py").read_text())
+
+
 class Detach(unittest.TestCase):
     def test_switches_never_run_inside_plasmashell(self):
         """A theme switch or bar rebuild started from a widget must leave plasmashell's unit first,

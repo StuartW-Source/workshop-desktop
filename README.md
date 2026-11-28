@@ -48,7 +48,16 @@ a Steam game goes fullscreen, game mode starts, and it ends when the game's last
 While on: performance power profile, still wallpapers, no blur, Do Not Disturb, the bar's gauges
 hidden and not sampling, and the game registered with Feral GameMode. Everything goes back to
 exactly how it was afterwards. A game mode you turned on yourself stays on until you turn it off.
-The automatic part can be switched off in Workshop settings.
+The automatic part can be switched off in Workshop settings, and "Keep gauges during game mode"
+leaves the bar's gauges on (everything else still applies) if you want to watch load and
+temperatures while playing.
+
+### Sound
+The Pit Board's output toggle opens the **Sound** page: the output with mute and volume (tap its
+name to choose another output), the input with mute, volume and a live level meter (tap to
+choose another input), **Hear my mic** (plays your input through the output; use headphones),
+and a volume slider with mute for every app that's playing. It uses Plasma's own audio module,
+so everything updates live.
 
 ### Settings
 The quick panel's **Workshop settings** row opens one page with everything adjustable: bar

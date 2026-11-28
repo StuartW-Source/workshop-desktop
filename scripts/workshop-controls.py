@@ -6,12 +6,15 @@
     workshop-controls night on|off       night light, constant warm colour (KWin, applied live)
     workshop-controls mic toggle         mute / unmute the default microphone
     workshop-controls sink <name>        make an output the default (moves playing streams too)
+    workshop-controls source <name>      make an input the default
+    workshop-controls monitor on|off     hear your microphone through the default output
 """
 import json
 import subprocess
 import sys
 
 NIGHT_TEMP = 4200   # Kelvin while night light is on
+MONITOR_TAG = "WorkshopMicMonitor"   # media.name of the loopback, so it can be found again
 
 
 def run(*cmd):
@@ -25,6 +28,12 @@ def kw(file, group, key, value=None):
 
 def prop(service, path, iface, name):
     return run("qdbus6", service, path, "org.freedesktop.DBus.Properties.Get", iface, name).stdout.strip()
+
+
+def monitor_modules():
+    """Module ids of our mic-monitor loopback(s)."""
+    out = run("pactl", "list", "short", "modules").stdout
+    return [line.split()[0] for line in out.splitlines() if "module-loopback" in line and MONITOR_TAG in line]
 
 
 def state():
@@ -42,6 +51,7 @@ def state():
         "night": prop("org.kde.KWin.NightLight", "/org/kde/KWin/NightLight",
                       "org.kde.KWin.NightLight", "enabled") == "true",
         "mic_muted": "yes" in run("pactl", "get-source-mute", "@DEFAULT_SOURCE@").stdout,
+        "monitor": bool(monitor_modules()),
         "sinks": sinks,
     }
 
@@ -65,6 +75,15 @@ def main():
         kw("kwinrc", "NightColor", "Active", "true" if a[1] == "on" else "false")
     elif a[0] == "mic":
         run("pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle")
+    elif a[0] == "source" and len(a) > 1:
+        run("pactl", "set-default-source", a[1])
+    elif a[0] == "monitor" and len(a) > 1:
+        for mid in monitor_modules():
+            run("pactl", "unload-module", mid)
+        if a[1] == "on":   # low latency, follows the default input and output
+            run("pactl", "load-module", "module-loopback", "latency_msec=25",
+                f"sink_input_properties=media.name={MONITOR_TAG}",
+                f"source_output_properties=media.name={MONITOR_TAG}")
     elif a[0] == "sink" and len(a) > 1:
         run("pactl", "set-default-sink", a[1])
         # move what's already playing to the new output

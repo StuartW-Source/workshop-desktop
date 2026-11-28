@@ -18,6 +18,7 @@ import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
 import org.kde.notificationmanager as NotificationManager
+import org.kde.plasma.private.volume as PA
 import "shared"
 
 PlasmoidItem {
@@ -50,7 +51,21 @@ PlasmoidItem {
 
     property var topApps: []
     property string theme: ""
-    property string page: "main"      // main | themes | wallpapers | notifications | outputs | settings
+    property string page: "main"      // main | themes | wallpapers | notifications | outputs | inputs | mixer | settings
+
+    // ---- sound (Plasma's own audio module: live, no polling) ------------------------------------
+    readonly property int normalVolume: 65536   // 100 %
+    PA.SinkInputModel { id: paStreams }
+    PA.SourceModel { id: paSources }
+    function appName(o) {
+        if (!o) return "";
+        const p = o.properties || {};
+        return p["application.name"] || (o.client ? o.client.name : "") || o.name;
+    }
+    function appIcon(o) {
+        const p = (o && o.properties) || {};
+        return p["application.icon_name"] || (p["application.process.binary"] || appName(o)).toLowerCase();
+    }
     // pages open from the main page (or from each other); back goes one page up, and the main
     // page is the top: it has no back arrow
     property var pageStack: []
@@ -337,6 +352,99 @@ PlasmoidItem {
         }
     }
 
+    // a volume row: icon (click: mute), name (click: choose device), slider, percent
+    component VolumeRow: Rectangle {
+        id: vr
+        property var target: null          // a PulseAudio sink, source or stream
+        property string icon
+        property string label
+        property bool chooser: false        // the name opens a device list
+        property bool level: false          // live level meter under the slider (inputs)
+        signal choose
+        Layout.fillWidth: true
+        Layout.preferredHeight: col.implicitHeight + Kirigami.Units.largeSpacing * 2
+        radius: 14
+        color: root.tileBg
+        readonly property bool muted: !!(target && target.muted)
+        ColumnLayout {
+            id: col
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.smallSpacing
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Kirigami.Units.smallSpacing
+                // icon: click to mute / unmute
+                Rectangle {
+                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                    Layout.preferredHeight: Layout.preferredWidth
+                    radius: width / 2
+                    color: muteMouse.containsMouse ? root.tileHover : "transparent"
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: Kirigami.Units.iconSizes.smallMedium; height: width
+                        source: vr.icon
+                        opacity: vr.muted ? 0.35 : 1
+                    }
+                    Rectangle {   // a slash when muted
+                        visible: vr.muted
+                        anchors.centerIn: parent
+                        width: parent.width * 0.75; height: 2; rotation: -45
+                        color: workshopPalette.danger
+                    }
+                    MouseArea {
+                        id: muteMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: if (vr.target) vr.target.muted = !vr.target.muted
+                    }
+                }
+                PlasmaComponents.Label {
+                    Layout.fillWidth: true
+                    text: vr.label + (vr.chooser ? "  ›" : "")
+                    elide: Text.ElideRight
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: vr.chooser
+                        cursorShape: vr.chooser ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: vr.choose()
+                    }
+                }
+                PlasmaComponents.Label {
+                    text: vr.target ? Math.round(vr.target.volume / root.normalVolume * 100) + "%" : ""
+                    opacity: 0.7
+                    font: Kirigami.Theme.smallFont
+                }
+            }
+            PlasmaComponents.Slider {
+                Layout.fillWidth: true
+                from: 0
+                to: root.normalVolume
+                stepSize: root.normalVolume / 100
+                enabled: !!vr.target
+                value: vr.target ? vr.target.volume : 0
+                onMoved: if (vr.target) vr.target.volume = Math.round(value)
+            }
+            // live input level (Plasma's VolumeMonitor: peak, 0..1)
+            Rectangle {
+                visible: vr.level
+                Layout.fillWidth: true
+                Layout.preferredHeight: 4
+                radius: 2
+                color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.1)
+                PA.VolumeMonitor { id: meter; target: vr.level ? vr.target : null }
+                Rectangle {
+                    width: parent.width * Math.min(1, meter.volume)
+                    height: parent.height
+                    radius: 2
+                    color: meter.volume > 0.9 ? workshopPalette.danger : Kirigami.Theme.highlightColor
+                    Behavior on width { NumberAnimation { duration: 60 } }
+                }
+            }
+        }
+    }
+
     // a settings row: label, a short hint, and a pill switch
     component SettingSwitch: Rectangle {
         id: ss
@@ -567,7 +675,7 @@ PlasmoidItem {
                 Toggle {
                     icon: root.wi("speaker")
                     label: root.currentSink ? root.currentSink.desc : i18n("Audio output")
-                    onClicked: root.goTo("outputs")
+                    onClicked: root.goTo("mixer")
                 }
                 Toggle {   // game mode: across both columns
                     Layout.columnSpan: 2
@@ -947,6 +1055,104 @@ PlasmoidItem {
                     opacity: 0.6
                 }
             }
+        }
+
+        // ---- sound mixer page ----
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            visible: root.page === "mixer"
+            spacing: Kirigami.Units.smallSpacing
+            Heading { text: i18n("Sound"); back: true }
+
+            Heading { text: i18n("Output") }
+            VolumeRow {
+                target: PA.PreferredDevice.sink
+                icon: "audio-speakers"
+                label: target ? target.description : i18n("No output")
+                chooser: true
+                onChoose: root.goTo("outputs")
+            }
+
+            Heading { text: i18n("Input"); Layout.topMargin: Kirigami.Units.smallSpacing }
+            VolumeRow {
+                target: PA.PreferredDevice.source
+                icon: "audio-input-microphone"
+                label: target ? target.description : i18n("No input")
+                chooser: true
+                level: root.page === "mixer"   // the meter only runs while it's on screen
+                onChoose: root.goTo("inputs")
+            }
+            SettingSwitch {
+                label: i18n("Hear my mic")
+                hint: i18n("Plays your input through the output (use headphones)")
+                checked: !!root.ctl.monitor
+                onToggled: root.control("monitor " + (root.ctl.monitor ? "off" : "on"))
+            }
+
+            Heading { text: i18n("Apps"); Layout.topMargin: Kirigami.Units.smallSpacing }
+            Repeater {
+                model: paStreams
+                delegate: VolumeRow {
+                    required property var model
+                    target: model.PulseObject
+                    icon: root.appIcon(model.PulseObject)
+                    label: root.appName(model.PulseObject)
+                }
+            }
+            PlasmaComponents.Label {
+                visible: paStreams.count === 0
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.largeSpacing
+                horizontalAlignment: Text.AlignHCenter
+                text: i18n("Nothing is playing")
+                opacity: 0.6
+            }
+            Item { Layout.fillHeight: true }
+        }
+
+        // ---- audio input page ----
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            visible: root.page === "inputs"
+            spacing: Kirigami.Units.smallSpacing
+            Heading { text: i18n("Audio input"); back: true }
+            Repeater {
+                model: paSources
+                delegate: Rectangle {
+                    id: srcRow
+                    required property var model
+                    readonly property var o: model.PulseObject
+                    readonly property bool isDefault: !!(o && o.default)
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 2.6
+                    radius: height / 2
+                    readonly property color hi: Kirigami.Theme.highlightColor
+                    color: isDefault ? Qt.rgba(hi.r, hi.g, hi.b, 0.32) : (srcMouse.containsMouse ? root.tileHover : root.tileBg)
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: Kirigami.Units.largeSpacing
+                        anchors.rightMargin: Kirigami.Units.largeSpacing
+                        Kirigami.Icon {
+                            source: root.wi("mic")
+                            isMask: true
+                            color: root.ink
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                            Layout.preferredHeight: Layout.preferredWidth
+                        }
+                        PlasmaComponents.Label { Layout.fillWidth: true; text: srcRow.o ? srcRow.o.description : ""; elide: Text.ElideRight }
+                    }
+                    MouseArea {
+                        id: srcMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.control("source '" + srcRow.o.name + "'")
+                    }
+                }
+            }
+            Item { Layout.fillHeight: true }
         }
 
         // ---- audio output page ----
