@@ -127,3 +127,19 @@ button SVG holds `active / hover / pressed / inactive / …-center` states. Chec
   Search, Run. Its icons render at 32 px and scale down, since smaller sizes come back as line
   icons. Printers and Faxes is left out (no printer settings module installed).
 - Plasma's own volume icon stays a line glyph in the panel (not something a theme can change).
+
+### Fix: black desktop after switching away from XP from a widget (2026-11-28)
+Switching between XP and a Workshop theme rebuilds the bar, which restarts plasmashell. From a
+terminal that worked; from the theme switcher it didn't: widgets run commands through Plasma's
+executable engine, so the switch ran inside plasmashell's systemd unit, and stopping plasmashell
+killed it half way, before it started the shell again. Now `workshop-theme` (theme switches,
+`auto on`) and `workshop-bar.py` check `/proc/self/cgroup` and, inside plasmashell, re-run
+themselves as a transient user unit (`systemd-run --user --collect`) and exit
+(`workshop-common.detach_from_plasmashell`). Tested by clicking XP and then Crimson in the
+switcher.
+Also: widgets inside the system tray never received the refresh stamp (Plasma's scripting
+can't reach tray children), so the switcher showed the old theme and its icons kept the old
+style. They now run `workshop-wait-change` (inotify, no polling) on the theme file, which
+workshop-theme writes last, and reload when it returns. Clicking the current theme re-applies
+it instead of doing nothing. Tray popups are sized for the theme switcher (480 × 560) now that
+the Pit Board has its own popup.

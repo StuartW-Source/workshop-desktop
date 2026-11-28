@@ -22,7 +22,7 @@ PlasmoidItem {
     switchWidth: Kirigami.Units.gridUnit * 30
     switchHeight: Kirigami.Units.gridUnit * 22
 
-    WorkshopPalette { id: workshopPalette }
+    WorkshopPalette { id: workshopPalette; watch: true }   // in the tray: watch the theme files
 
     readonly property string tool: "\"$HOME/.local/bin/workshop-wallpaper\""
     // Which Plasma screen this widget is on. In the system tray Plasmoid.containment is the

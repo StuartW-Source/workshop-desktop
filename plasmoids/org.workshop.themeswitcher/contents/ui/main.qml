@@ -16,7 +16,11 @@ PlasmoidItem {
     toolTipMainText: i18n("Theme: %1", titleOf(current))
     toolTipSubText: busy ? i18n("Switching…") : i18n("Click a lamp to switch theme")
 
-    WorkshopPalette { id: workshopPalette }
+    WorkshopPalette {   // in the tray: watch the theme files instead of waiting for a stamp
+        id: workshopPalette
+        watch: true
+        onThemeFilesChanged: { root.run(root.readCmd); root.run(root.autoCmd); }
+    }
 
     readonly property var themes: [
         { name: "graphite", title: "Graphite", color: "#2b2d31", ring: "#e6e7ea", base: "#141518", accent: "#d4d7dd" },
@@ -99,7 +103,7 @@ PlasmoidItem {
     }
 
     function switchTo(name) {
-        if (busy || name === current)
+        if (busy)   // (the current theme too: re-applying is harmless, and `current` may be stale)
             return;
         busy = true;
         current = name;

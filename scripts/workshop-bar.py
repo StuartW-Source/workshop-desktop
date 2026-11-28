@@ -394,7 +394,7 @@ def backup():
 # The tray remembers one popup size (popupWidth/Height on the tray applet, written when
 # plasmashell exits). Make sure it's big enough for the quick panel (bar blur slider included);
 # a bigger size you set by resizing is kept.
-TRAY_POPUP_MIN = (480, 880)
+TRAY_POPUP_SIZE = (480, 560)   # the tray's popups: theme switcher, wallpapers (the Pit Board has its own)
 
 
 def restart_shell():
@@ -406,9 +406,9 @@ def restart_shell():
         if c.get(sec, "plugin", fallback="") != "org.kde.plasma.systemtray":
             continue
         groups = [g for g in sec.split("][")]
-        for key, want in zip(("popupWidth", "popupHeight"), TRAY_POPUP_MIN):
+        for key, want in zip(("popupWidth", "popupHeight"), TRAY_POPUP_SIZE):
             have = c.getint(sec, key, fallback=0)
-            if have < want:
+            if have != want:
                 args = ["kwriteconfig6", "--file", str(APPLETSRC)]
                 for g in groups:
                     args += ["--group", g]
@@ -436,7 +436,18 @@ def tray_fix_script():
             " n++; }); }); print(n + ' trays');")
 
 
+def detach():
+    """Rebuilding restarts plasmashell: if a widget started this, run it outside plasmashell."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("wp", Path(__file__).resolve().parent / "workshop-common.py")
+    wp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(wp)
+    wp.detach_from_plasmashell()
+
+
 def main():
+    if "--dry-run" not in sys.argv:
+        detach()
     if "--tray-fix" in sys.argv:
         r = subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
                             "org.kde.PlasmaShell.evaluateScript", tray_fix_script()],

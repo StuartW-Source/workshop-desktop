@@ -54,3 +54,29 @@ def notify_widgets():
               " }); });")
     subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell",
                     "org.kde.PlasmaShell.evaluateScript", script], capture_output=True, text=True)
+
+
+def detach_from_plasmashell():
+    """Re-run this command outside plasmashell if a widget started it.
+
+    Widgets run commands through Plasma's executable engine, so those processes live in
+    plasmashell's systemd unit. Anything that restarts plasmashell (a bar rebuild, e.g. when
+    switching to or from the XP theme) would then be killed together with it, half way, and
+    nothing would start the shell again: a black desktop. So in that case hand the command to a
+    transient user unit of its own (systemd-run) and let the original process exit."""
+    import os
+    import subprocess
+    import sys
+    if os.environ.get("WORKSHOP_DETACHED"):
+        return
+    try:
+        cgroup = open("/proc/self/cgroup").read()
+    except OSError:
+        return
+    if "plasma-plasmashell.service" not in cgroup:
+        return
+    r = subprocess.run(["systemd-run", "--user", "--collect", "--quiet", "--setenv=WORKSHOP_DETACHED=1",
+                        f"--setenv=HOME={os.environ.get('HOME', '')}", "--", sys.executable,
+                        os.path.abspath(sys.argv[0]), *sys.argv[1:]])
+    if r.returncode == 0:
+        sys.exit(0)

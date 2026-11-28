@@ -833,6 +833,8 @@ def main():
         else:
             print(bar_blur())
     elif cmd == "auto":
+        if args[1:2] == ["on"]:
+            wp.detach_from_plasmashell()   # turning it on applies the scheduled theme now
         auto_cmd(args[1:], a)
     elif cmd == "snapshot":
         cur = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else "graphite"
@@ -843,6 +845,8 @@ def main():
         if cur != "stock":
             apply(cur, fade=False)
     else:
+        # a theme switch may rebuild the bar and restart plasmashell: never run that inside it
+        wp.detach_from_plasmashell()
         apply(cmd, fade="--no-fade" not in flags, wallpaper="--no-wallpaper" not in flags)
 
 

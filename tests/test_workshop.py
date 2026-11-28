@@ -258,6 +258,28 @@ class XPLayout(unittest.TestCase):
         self.assertIn("hint-top-margin", panel)
 
 
+class Detach(unittest.TestCase):
+    def test_switches_never_run_inside_plasmashell(self):
+        """A theme switch or bar rebuild started from a widget must leave plasmashell's unit first,
+        or restarting plasmashell kills it half way (a black desktop)."""
+        self.assertIn("wp.detach_from_plasmashell()", (SCRIPTS / "workshop-theme.py").read_text())
+        self.assertIn("detach()", (SCRIPTS / "workshop-bar.py").read_text())
+
+    def test_detach_is_a_no_op_outside_plasmashell(self):
+        load("workshop-common.py").detach_from_plasmashell()   # returns; doesn't exit the tests
+
+    def test_wait_change_sees_a_write(self):
+        f = TMP_HOME / "watched"
+        f.write_text("a")
+        p = subprocess.Popen([sys.executable, str(SCRIPTS / "workshop-wait-change.py"), str(f)],
+                             stdout=subprocess.PIPE, text=True)
+        import time
+        time.sleep(0.4)
+        f.write_text("b")
+        out, _ = p.communicate(timeout=5)
+        self.assertEqual(out.strip(), str(f))
+
+
 # ---- day / night schedule ---------------------------------------------------------------------
 class AutoTheme(unittest.TestCase):
     def slot(self, h, m=0, **cfg):

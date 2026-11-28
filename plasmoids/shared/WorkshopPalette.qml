@@ -74,6 +74,32 @@ Item {
         reader.connectSource("cat \"" + paletteFile + "\" 2>/dev/null #" + Date.now() + Math.floor(Math.random() * 1e6));
     }
 
+    // Widgets inside the system tray never get the stamp below (Plasma's scripting can't reach
+    // them), so they set watch: true: a sleeping inotify watcher (workshop-wait-change.py)
+    // returns when the palette or theme file is written; reload, tell the widget, watch again.
+    property bool watch: false
+    signal themeFilesChanged()
+    // only the theme file: workshop-theme writes it last, after palette.json and everything else
+    readonly property string watchCmd: "\"$HOME/.local/bin/workshop-wait-change\" \"$HOME/.config/workshop/theme\""
+    P5Support.DataSource {
+        id: watcher
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            pal.reload();
+            pal.themeFilesChanged();
+            if (pal.watch)
+                rewatch.start();
+        }
+    }
+    Timer { id: rewatch; interval: 500; onTriggered: pal.startWatch() }
+    function startWatch() {
+        watcher.connectSource(watchCmd + " #" + Date.now() + Math.floor(Math.random() * 1e6));
+    }
+    onWatchChanged: if (watch) startWatch()
+    Component.onCompleted: if (watch) startWatch()   // (the handler above misses the initial value)
+
     // bumped through Plasma scripting when palette.json changes: reload now
     readonly property string stamp: Plasmoid.configuration.workshopStamp || ""
     onStampChanged: reload()
