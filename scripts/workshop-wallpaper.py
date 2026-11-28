@@ -117,18 +117,53 @@ def live_enabled():
     return installed and on
 
 
-def live_config(path, theme):
-    """Workshop Live settings for an image: the theme's effect and colour."""
-    cfg = {"Image": path.as_uri(), "Effect": "none", "Tint": "#ffffff", "Intensity": 100,
-           "Drift": True, "PauseOnMaximized": True}
+LIVE_SETTINGS = Path.home() / ".config" / "workshop" / "live.json"
+
+
+def live_settings():
+    """Your settings on top of each theme's: effect strength (% of the theme's) and pausing."""
+    cfg = {"strength": 100, "pauseOnMaximized": True}
     try:
-        t = json.loads((REPO / "presets" / "themes" / f"{theme}.json").read_text())
-        live = t.get("live", {})
-        cfg.update(Effect=live.get("effect", "none"), Tint=live.get("tint", "#ffffff"),
-                   Intensity=live.get("intensity", 100))
+        cfg.update(json.loads(LIVE_SETTINGS.read_text()))
     except (OSError, ValueError):
         pass
     return cfg
+
+
+def theme_intensity(theme):
+    try:
+        t = json.loads((REPO / "presets" / "themes" / f"{theme}.json").read_text())
+        return t.get("live", {}).get("intensity", 100)
+    except (OSError, ValueError):
+        return 100
+
+
+def live_config(path, theme):
+    """Workshop Live settings for an image: the theme's effect and colour, your strength."""
+    mine = live_settings()
+    cfg = {"Image": path.as_uri(), "Effect": "none", "Tint": "#ffffff", "Intensity": 100,
+           "Drift": True, "PauseOnMaximized": bool(mine["pauseOnMaximized"])}
+    try:
+        t = json.loads((REPO / "presets" / "themes" / f"{theme}.json").read_text())
+        live = t.get("live", {})
+        cfg.update(Effect=live.get("effect", "none"), Tint=live.get("tint", "#ffffff"))
+    except (OSError, ValueError):
+        pass
+    cfg["Intensity"] = round(theme_intensity(theme) * mine["strength"] / 100)
+    return cfg
+
+
+def save_live_settings(**change):
+    """Save and apply live to every screen showing Workshop Live (no image reload)."""
+    cfg = {**live_settings(), **change}
+    LIVE_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+    LIVE_SETTINGS.write_text(json.dumps(cfg, indent=1) + "\n")
+    inten = round(theme_intensity(current_theme()) * cfg["strength"] / 100)
+    js("desktopsForActivity(currentActivity()).forEach(function (d) {"
+       f" if (d.wallpaperPlugin !== '{LIVE_PLUGIN}') return;"
+       f" d.currentConfigGroup = ['Wallpaper', '{LIVE_PLUGIN}', 'General'];"
+       f" d.writeConfig('Intensity', {inten});"
+       f" d.writeConfig('PauseOnMaximized', {json.dumps(bool(cfg['pauseOnMaximized']))}); }});")
 
 
 # ---- per-desktop wallpapers ----------------------------------------------------------------

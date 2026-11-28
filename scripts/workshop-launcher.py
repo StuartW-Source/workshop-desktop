@@ -636,6 +636,13 @@ def run_daemon():
             if r.returncode != 0:
                 QGuiApplication.clipboard().setText(text)
 
+        @pyqtSlot(result=str)
+        def defaultFolder(self):   # workshop-settings launcherFolder
+            try:
+                return json.loads((HOME / ".config/workshop/launcher.json").read_text()).get("defaultFolder", "recent")
+            except (OSError, ValueError):
+                return "recent"
+
         @pyqtSlot(result="QVariantList")
         def folders(self):
             return folders(self.apps)

@@ -1,0 +1,135 @@
+#!/usr/bin/env python3
+"""Workshop settings in one place (the quick panel's Settings page uses this).
+
+    workshop-settings                    all settings as JSON
+    workshop-settings <key> <value>      change one; applies live
+
+Keys:
+    barBlur            0-15        blur between the bar's pills (0 = off)
+    live               on|off      animated wallpapers (Workshop Live) or still images
+    liveStrength       0-150       wallpaper effect strength, % of the theme's own
+    pauseOnMaximized   on|off      stop wallpaper effects while a maximised window covers them
+    launcherFolder     recent|all|files   the folder the launcher opens on
+    popupAnimations    on|off      Workshop scale-and-fade for popups (off = Plasma's own)
+    autoTheme          on|off      day/night theme schedule (times in the theme switcher)
+    loginCheck         on|off      health check at login (a notification only if needed)
+"""
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+SCRIPTS = Path(__file__).resolve().parent
+WORKSHOP = HOME / ".config" / "workshop"
+LAUNCHER = WORKSHOP / "launcher.json"
+LIVE = WORKSHOP / "live.json"
+AUTOSTART_CHECK = HOME / ".config" / "autostart" / "workshop-check.desktop"
+FOLDERS = ("recent", "all", "files")
+
+
+def module(name, file):
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / file)
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    return m
+
+
+def read_json(path, default):
+    try:
+        return {**default, **json.loads(path.read_text())}
+    except (OSError, ValueError):
+        return dict(default)
+
+
+def write_json(path, data):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=1) + "\n")
+
+
+def run(*cmd):
+    return subprocess.run(cmd, capture_output=True, text=True)
+
+
+def kread(file, group, key):
+    return run("kreadconfig6", "--file", file, "--group", group, "--key", key).stdout.strip()
+
+
+def flag(v):
+    if v in ("on", "true", "1", "yes"):
+        return True
+    if v in ("off", "false", "0", "no"):
+        return False
+    sys.exit(f"expected on or off, got {v!r}")
+
+
+def get():
+    wl = module("wl", "workshop-wallpaper.py")
+    live = wl.live_settings()
+    blur = (WORKSHOP / "bar-blur").read_text().strip() if (WORKSHOP / "bar-blur").exists() else "0"
+    auto = read_json(WORKSHOP / "autotheme.json", {"enabled": False})
+    return {
+        "barBlur": int(blur or 0),
+        "live": wl.live_enabled(),
+        "liveStrength": live["strength"],
+        "pauseOnMaximized": live["pauseOnMaximized"],
+        "launcherFolder": read_json(LAUNCHER, {"defaultFolder": "recent"})["defaultFolder"],
+        "popupAnimations": kread("kwinrc", "Plugins", "workshoppopupsEnabled") == "true",
+        "autoTheme": bool(auto.get("enabled")),
+        "loginCheck": AUTOSTART_CHECK.exists(),
+    }
+
+
+def set_popups(on):
+    kw = lambda k, v: run("kwriteconfig6", "--file", "kwinrc", "--group", "Plugins", "--key", k, v)
+    fx = lambda m, name: run("qdbus6", "org.kde.KWin", "/Effects", f"org.kde.kwin.Effects.{m}", name)
+    kw("workshoppopupsEnabled", "true" if on else "false")
+    kw("slidingpopupsEnabled", "false" if on else "true")
+    kw("fadingpopupsEnabled", "false" if on else "true")
+    for name in ("workshoppopups", "slidingpopups", "fadingpopups"):
+        fx("unloadEffect", name)
+    for name in (("workshoppopups",) if on else ("slidingpopups", "fadingpopups")):
+        fx("loadEffect", name)
+
+
+def set_value(key, value):
+    if key == "barBlur":
+        module("wt", "workshop-theme.py").set_bar_blur(int(value))
+    elif key == "live":
+        run(sys.executable, str(SCRIPTS / "workshop-wallpaper.py"), "live", "on" if flag(value) else "off")
+    elif key == "liveStrength":
+        wl = module("wl", "workshop-wallpaper.py")
+        wl.save_live_settings(strength=max(0, min(150, int(value))))
+    elif key == "pauseOnMaximized":
+        wl = module("wl", "workshop-wallpaper.py")
+        wl.save_live_settings(pauseOnMaximized=flag(value))
+    elif key == "launcherFolder":
+        if value not in FOLDERS:
+            sys.exit(f"launcherFolder: one of {', '.join(FOLDERS)}")
+        write_json(LAUNCHER, {**read_json(LAUNCHER, {}), "defaultFolder": value})
+    elif key == "popupAnimations":
+        set_popups(flag(value))
+    elif key == "autoTheme":
+        run(str(HOME / ".local/bin/workshop-theme"), "auto", "on" if flag(value) else "off")
+    elif key == "loginCheck":
+        if flag(value):
+            run(sys.executable, str(SCRIPTS / "workshop-check.py"), "--install-autostart")
+        else:
+            AUTOSTART_CHECK.unlink(missing_ok=True)
+    else:
+        sys.exit(__doc__)
+
+
+def main():
+    a = sys.argv[1:]
+    if not a:
+        print(json.dumps(get()))
+    elif a[0] in ("-h", "--help") or len(a) != 2:
+        sys.exit(__doc__)
+    else:
+        set_value(a[0], a[1])
+
+
+if __name__ == "__main__":
+    main()

@@ -50,7 +50,18 @@ PlasmoidItem {
 
     property var topApps: []
     property string theme: ""
-    property string page: "main"      // main | themes | wallpapers | notifications | outputs
+    property string page: "main"      // main | themes | wallpapers | notifications | outputs | settings
+
+    // ---- Workshop settings (workshop-settings) ------------------------------------------------
+    readonly property string settingsCmd: bin + "workshop-settings\""
+    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true,
+                              launcherFolder: "recent", popupAnimations: true, autoTheme: false, loginCheck: true })
+    function setSetting(key, value) {
+        const s = Object.assign({}, settings);
+        s[key] = value;
+        settings = s;                     // show it at once
+        run(settingsCmd + " " + key + " " + (value === true ? "on" : value === false ? "off" : value));
+    }
 
     // ---- quick toggles (workshop-controls) ------------------------------------------------------
     readonly property string ctlCmd: bin + "workshop-controls\" state"
@@ -133,6 +144,10 @@ PlasmoidItem {
                 root.run(root.ctlCmd);   // a toggle finished: read the new state
             } else if (src === root.blurCmd) {
                 root.barBlur = parseInt(out) || 0;
+            } else if (src === root.settingsCmd) {
+                try { root.settings = JSON.parse(out); root.barBlur = root.settings.barBlur; } catch (e) {}
+            } else if (src.indexOf("workshop-settings\" ") >= 0) {
+                root.run(root.settingsCmd);   // a change finished: read back the real state
             } else if (src.indexOf("workshop-theme\" ") >= 0) {
                 root.busy = false;
                 root.run(root.themeCmd);
@@ -153,6 +168,7 @@ PlasmoidItem {
         root.run(root.topCmd);
         root.run(root.themeCmd);
         root.run(root.blurCmd);
+        root.run(root.settingsCmd);
         root.run(root.batteryCmd);
         root.run(root.ctlCmd);
     }
@@ -267,6 +283,58 @@ PlasmoidItem {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: tile.clicked()
+        }
+    }
+
+    // a settings row: label, a short hint, and a pill switch
+    component SettingSwitch: Rectangle {
+        id: ss
+        property string label
+        property string hint: ""
+        property bool checked: false
+        signal toggled
+        Layout.fillWidth: true
+        Layout.preferredHeight: Kirigami.Units.gridUnit * 3.2
+        radius: 14
+        color: ssMouse.containsMouse && enabled ? root.tileHover : root.tileBg
+        opacity: enabled ? 1 : 0.45
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: Kirigami.Units.largeSpacing * 1.5
+            anchors.rightMargin: Kirigami.Units.largeSpacing * 1.5
+            spacing: Kirigami.Units.largeSpacing
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 0
+                PlasmaComponents.Label { text: ss.label; Layout.fillWidth: true; elide: Text.ElideRight }
+                PlasmaComponents.Label {
+                    visible: ss.hint !== ""
+                    text: ss.hint
+                    opacity: 0.6
+                    font: Kirigami.Theme.smallFont
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+            }
+            Rectangle {
+                width: 40; height: 22; radius: 11
+                color: ss.checked ? Kirigami.Theme.highlightColor : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.18)
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Rectangle {
+                    width: 16; height: 16; radius: 8; y: 3
+                    x: ss.checked ? parent.width - width - 3 : 3
+                    color: "white"
+                    Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                }
+            }
+        }
+        MouseArea {
+            id: ssMouse
+            anchors.fill: parent
+            hoverEnabled: true
+            enabled: ss.enabled
+            cursorShape: Qt.PointingHandCursor
+            onClicked: ss.toggled()
         }
     }
 
@@ -541,8 +609,57 @@ PlasmoidItem {
                 }
             }
 
-            // bar blur: 0 = solid pills, up to 15 = strong blur behind see-through pills
-            Heading { text: i18n("Bar"); Layout.topMargin: Kirigami.Units.smallSpacing }
+            // Workshop settings: everything adjustable in one page
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.topMargin: Kirigami.Units.smallSpacing
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 2.8
+                radius: height / 2
+                color: setMouse.containsMouse ? root.tileHover : root.tileBg
+                Behavior on color { ColorAnimation { duration: 90 } }
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.largeSpacing * 1.5
+                    anchors.rightMargin: Kirigami.Units.largeSpacing * 1.5
+                    spacing: Kirigami.Units.largeSpacing
+                    Kirigami.Icon {
+                        source: root.wi("settings")
+                        isMask: true
+                        color: root.ink
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                        Layout.preferredHeight: Layout.preferredWidth
+                    }
+                    PlasmaComponents.Label { text: i18n("Workshop settings"); Layout.fillWidth: true }
+                    Kirigami.Icon {
+                        source: root.wi("back")
+                        rotation: 180
+                        isMask: true
+                        color: root.ink
+                        opacity: 0.6
+                        Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                        Layout.preferredHeight: Layout.preferredWidth
+                    }
+                }
+                MouseArea {
+                    id: setMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.page = "settings"
+                }
+            }
+            Item { Layout.fillHeight: true }
+        }
+
+        // ---- settings page ----
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: Kirigami.Units.smallSpacing
+            visible: root.page === "settings"
+            spacing: Kirigami.Units.smallSpacing
+            Heading { text: i18n("Workshop settings"); back: true }
+
+            Heading { text: i18n("Bar") }
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Kirigami.Units.gridUnit * 3.2
@@ -587,6 +704,128 @@ PlasmoidItem {
                         }
                     }
                 }
+            }
+
+            Heading { text: i18n("Wallpaper"); Layout.topMargin: Kirigami.Units.smallSpacing }
+            SettingSwitch {
+                label: i18n("Animated wallpaper")
+                hint: i18n("The theme's effect over your image")
+                checked: root.settings.live
+                onToggled: root.setSetting("live", !root.settings.live)
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 3.2
+                radius: 14
+                color: root.tileBg
+                opacity: root.settings.live ? 1 : 0.45
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.largeSpacing * 1.5
+                    anchors.rightMargin: Kirigami.Units.largeSpacing * 1.5
+                    spacing: Kirigami.Units.largeSpacing
+                    PlasmaComponents.Label { text: i18n("Effect strength") }
+                    PlasmaComponents.Slider {
+                        id: strengthSlider
+                        Layout.fillWidth: true
+                        enabled: root.settings.live
+                        from: 0
+                        to: 150
+                        stepSize: 10
+                        snapMode: PlasmaComponents.Slider.SnapAlways
+                        value: root.settings.liveStrength
+                        onMoved: strengthApply.restart()
+                    }
+                    PlasmaComponents.Label {
+                        text: Math.round(strengthSlider.value) + "%"
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 2.2
+                        horizontalAlignment: Text.AlignRight
+                        opacity: 0.7
+                    }
+                    Timer {
+                        id: strengthApply
+                        interval: 250
+                        onTriggered: root.setSetting("liveStrength", Math.round(strengthSlider.value))
+                    }
+                }
+            }
+            SettingSwitch {
+                label: i18n("Pause behind maximised windows")
+                hint: i18n("Saves power when the wallpaper can't be seen")
+                enabled: root.settings.live
+                checked: root.settings.pauseOnMaximized
+                onToggled: root.setSetting("pauseOnMaximized", !root.settings.pauseOnMaximized)
+            }
+
+            Heading { text: i18n("Launcher"); Layout.topMargin: Kirigami.Units.smallSpacing }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 3.2
+                radius: 14
+                color: root.tileBg
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.largeSpacing * 1.5
+                    anchors.rightMargin: Kirigami.Units.largeSpacing
+                    spacing: Kirigami.Units.smallSpacing
+                    PlasmaComponents.Label { text: i18n("Opens on"); Layout.fillWidth: true }
+                    Repeater {
+                        model: [{ key: "recent", label: i18n("Recent"), icon: "recent" },
+                                { key: "all", label: i18n("All"), icon: "all" },
+                                { key: "files", label: i18n("Files"), icon: "files" }]
+                        delegate: Rectangle {
+                            id: fchip
+                            required property var modelData
+                            readonly property bool sel: root.settings.launcherFolder === modelData.key
+                            readonly property color hi: Kirigami.Theme.highlightColor
+                            implicitWidth: fRow.implicitWidth + Kirigami.Units.largeSpacing * 2
+                            implicitHeight: Kirigami.Units.gridUnit * 1.8
+                            radius: height / 2
+                            color: sel ? Qt.rgba(hi.r, hi.g, hi.b, 0.32) : (fMouse.containsMouse ? root.tileHover : "transparent")
+                            border.color: sel ? "transparent" : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.12)
+                            Row {
+                                id: fRow
+                                anchors.centerIn: parent
+                                spacing: Kirigami.Units.smallSpacing
+                                Kirigami.Icon {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Kirigami.Units.iconSizes.small; height: width
+                                    source: root.wi(fchip.modelData.icon)
+                                    isMask: true
+                                    color: root.ink
+                                }
+                                PlasmaComponents.Label { text: fchip.modelData.label; font: Kirigami.Theme.smallFont }
+                            }
+                            MouseArea {
+                                id: fMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.setSetting("launcherFolder", fchip.modelData.key)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Heading { text: i18n("Desktop"); Layout.topMargin: Kirigami.Units.smallSpacing }
+            SettingSwitch {
+                label: i18n("Popup animations")
+                hint: i18n("Workshop scale-and-fade (off: Plasma's own)")
+                checked: root.settings.popupAnimations
+                onToggled: root.setSetting("popupAnimations", !root.settings.popupAnimations)
+            }
+            SettingSwitch {
+                label: i18n("Day and night themes")
+                hint: i18n("Times and themes: in the theme switcher")
+                checked: root.settings.autoTheme
+                onToggled: root.setSetting("autoTheme", !root.settings.autoTheme)
+            }
+            SettingSwitch {
+                label: i18n("Health check at login")
+                hint: i18n("A notification only if something needs fixing")
+                checked: root.settings.loginCheck
+                onToggled: root.setSetting("loginCheck", !root.settings.loginCheck)
             }
             Item { Layout.fillHeight: true }
         }

@@ -80,7 +80,8 @@ Window {
         backend.refreshTheme();
         backend.reloadUsage();   // apps opened elsewhere (pit board) count too
         folders = backend.folders();
-        folder = 0;
+        const want = backend.defaultFolder();
+        folder = Math.max(0, folders.findIndex(f => f.key === want));
         field.text = "";
         refresh();
         visible = true;
