@@ -79,6 +79,7 @@
   },
   "widgets": {
     "style": "minimal",
+    "trayIcons": "colour",
     "ink": "#ffffff",
     "dim": "#bccff8",
     "bezel": "#4a80ee",

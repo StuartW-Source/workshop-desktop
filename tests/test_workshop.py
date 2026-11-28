@@ -219,6 +219,11 @@ class XPLayout(unittest.TestCase):
         self.assertEqual(js.count("XP tray start"), 1)
         self.assertEqual(js.count('presets: ["XP tray"]'), 2)
         self.assertNotIn("org.workshop.desktopdots", js)
+        # every window from every screen, no pinned launchers, the XP clock
+        self.assertIn('writeConfig("showOnlyCurrentScreen", "false")', js)
+        self.assertIn('writeConfig("launchers", "")', js)
+        self.assertIn('addWidget("org.workshop.xpclock")', js)
+        self.assertNotIn("org.kde.plasma.digitalclock", js)
 
     def test_xp_theme_uses_the_layout(self):
         t = json.loads((THEMES / "xp.json").read_text())

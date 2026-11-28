@@ -13,7 +13,7 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     // always shown as the button itself (like a spacer), sized from the taskbar's height
     readonly property real barHeight: Math.max(height, 24)
-    Layout.minimumWidth: Math.round(barHeight * 3.2)
+    Layout.minimumWidth: Math.round(barHeight * 3.35)
     Layout.preferredWidth: Layout.minimumWidth
     Layout.maximumWidth: Layout.minimumWidth
     Layout.fillHeight: true

@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "Date and Time",
+        "Description": "The XP theme's taskbar clock: \"4:24 PM\" in Tahoma; hover for the date, click for date and time settings.",
+        "Icon": "preferences-system-time",
+        "Id": "org.workshop.xpclock",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop XP Clock",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": false
+}

@@ -222,13 +222,13 @@ def build_colorizer_taskbar(t):
         "panel": {"normal": {
             "enabled": True, "blurBehind": False,
             "backgroundColor": gradient(tb["bar"]),
-            "foregroundColor": cz.color(custom="#ffffff"),
+            "foregroundColor": cz.color(custom="#ffffff", enabled=False),
             "radius": cz.corners(0), "border": cz.border(0, cz.color(custom="#000000")),
             "shadow": cz.shadow(0, 0), "padding": cz.sides(),
         }},
         "widgets": {"normal": {"enabled": True, "blurBehind": False,
                                "backgroundColor": cz.color(custom="#000000", alpha=0, enabled=False),
-                               "foregroundColor": cz.color(custom="#ffffff"),
+                               "foregroundColor": cz.color(custom="#ffffff", enabled=False),
                                "radius": cz.corners(0), "margin": cz.sides(), "spacing": 0,
                                "border": cz.border(0, cz.color(custom="#000000")), "shadow": cz.shadow(0, 0)}},
         "trayWidgets": {"normal": {"enabled": False}},
@@ -244,7 +244,7 @@ def build_colorizer_taskbar(t):
     area = cz.deep_merge(cz.colorizer_default_widget(), {
         "enabled": True, "blurBehind": False,
         "backgroundColor": gradient(tb["tray"]),
-        "foregroundColor": cz.color(custom="#ffffff"),
+        "foregroundColor": cz.color(custom="#ffffff", enabled=False),
         "radius": cz.corners(0), "margin": cz.sides(), "spacing": 0,
         "padding": cz.sides(left=4, right=4),
         "border": cz.border(0, cz.color(custom="#000000")), "shadow": cz.shadow(0, 0)})

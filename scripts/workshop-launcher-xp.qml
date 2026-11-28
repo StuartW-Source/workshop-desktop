@@ -18,7 +18,10 @@ Window {
     required property var backend
 
     readonly property string face: "Tahoma"
-    readonly property int taskbarH: 34
+    readonly property int taskbarH: 30
+    readonly property int menuW: 420
+    readonly property int colW: 210
+    readonly property int fontPx: 12
     readonly property color selBg: "#316ac5"
     readonly property color navy: "#0c2a7a"
     property var user: ({ name: "", avatar: "" })
@@ -33,6 +36,9 @@ Window {
     property var categories: []
     property var catApps: []
     property int catIndex: -1
+    // My Recent Documents cascade
+    property bool docsOpen: false
+    property var recentDocs: []
 
     color: "transparent"
     visible: false
@@ -53,7 +59,9 @@ Window {
         const ids = pinned.map(a => a.id);
         recent = backend.search("", "recent").filter(a => ids.indexOf(a.id) < 0).slice(0, 7);
         categories = backend.folders().filter(f => ["recent", "all", "files"].indexOf(f.key) < 0);
+        recentDocs = backend.search("", "files").slice(0, 15);
         allOpen = false;
+        docsOpen = false;
         catIndex = -1;
         search.text = "";
         current = -1;
@@ -66,6 +74,7 @@ Window {
     function close() {
         visible = false;
         allOpen = false;
+        docsOpen = false;
     }
     function activate(r) {
         if (!r)
@@ -90,6 +99,8 @@ Window {
         case "control": backend.launch("systemsettings.desktop"); break;
         case "search": search.forceActiveFocus(); return;   // typing searches
         case "run": backend.searchEverything(""); break;    // KRunner
+        case "help": backend.openPath("https://userbase.kde.org"); break;
+        case "recentdocs": docsOpen = !docsOpen; return;
         }
         close();
     }
@@ -138,7 +149,7 @@ Window {
         property int pos: -1
         readonly property bool sel: pos === win.current || liMouse.containsMouse
         Layout.fillWidth: true
-        Layout.preferredHeight: item && item.pinned ? 46 : 40
+        Layout.preferredHeight: item && item.pinned ? 40 : 36
         color: sel ? win.selBg : "transparent"
         RowLayout {
             anchors.fill: parent
@@ -147,7 +158,7 @@ Window {
             spacing: 8
             Kirigami.Icon {
                 source: li.item ? (String(li.item.icon).indexOf("wi:") === 0 ? "accessories-calculator" : li.item.icon) : ""
-                Layout.preferredWidth: li.item && li.item.pinned ? 36 : 32
+                Layout.preferredWidth: 32
                 Layout.preferredHeight: Layout.preferredWidth
             }
             ColumnLayout {
@@ -157,7 +168,7 @@ Window {
                     Layout.fillWidth: true
                     text: li.item ? (li.item.title || li.item.name) : ""
                     font.family: win.face
-                    font.pixelSize: 13
+                    font.pixelSize: win.fontPx
                     font.bold: !!(li.item && li.item.pinned)
                     color: li.sel ? "#ffffff" : "#000000"
                     elide: Text.ElideRight
@@ -177,7 +188,7 @@ Window {
             id: liMouse
             anchors.fill: parent
             hoverEnabled: true
-            onEntered: { win.current = li.pos; win.allOpen = false; }
+            onEntered: { win.current = li.pos; win.allOpen = false; win.docsOpen = false; }
             onClicked: win.activate(li.item)
         }
     }
@@ -188,30 +199,38 @@ Window {
         property string label
         property string what
         property bool bold: true
+        property bool arrow: false
+        readonly property bool lit: riMouse.containsMouse || (arrow && win.docsOpen)
         Layout.fillWidth: true
-        Layout.preferredHeight: ri.bold ? 40 : 30
-        color: riMouse.containsMouse ? win.selBg : "transparent"
+        Layout.preferredHeight: ri.bold ? 34 : 28
+        color: lit ? win.selBg : "transparent"
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 8
             spacing: 8
             // full-colour icons: the big ones at 32 px, as in the original menu
-            Kirigami.Icon { source: ri.icon; Layout.preferredWidth: ri.bold ? 32 : 22; Layout.preferredHeight: Layout.preferredWidth }
+            // drawn at 32 px and scaled: below that the icon theme serves line-style place icons
+            Item {
+                Layout.preferredWidth: ri.bold ? 28 : 22
+                Layout.preferredHeight: Layout.preferredWidth
+                Kirigami.Icon { anchors.centerIn: parent; width: 32; height: 32; scale: parent.width / 32; source: ri.icon }
+            }
             Text {
                 Layout.fillWidth: true
                 text: ri.label
                 font.family: win.face
-                font.pixelSize: 13
+                font.pixelSize: win.fontPx
                 font.bold: ri.bold
-                color: riMouse.containsMouse ? "#ffffff" : win.navy
+                color: ri.lit ? "#ffffff" : win.navy
                 elide: Text.ElideRight
             }
+            Text { visible: ri.arrow; text: "▶"; font.pixelSize: 8; color: ri.lit ? "#ffffff" : win.navy; Layout.rightMargin: 8 }
         }
         MouseArea {
             id: riMouse
             anchors.fill: parent
             hoverEnabled: true
-            onEntered: win.allOpen = false
+            onEntered: { win.allOpen = false; win.docsOpen = ri.arrow; }
             onClicked: win.place(ri.what)
         }
     }
@@ -222,8 +241,8 @@ Window {
         property color tile
         property string glyph
         signal clicked
-        implicitWidth: fbRow.implicitWidth + 16
-        implicitHeight: 34
+        implicitWidth: fbRow.implicitWidth + 12
+        implicitHeight: 30
         radius: 3
         color: fbMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.16) : "transparent"
         Row {
@@ -232,7 +251,7 @@ Window {
             spacing: 6
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
-                width: 24; height: 24; radius: 4
+                width: 22; height: 22; radius: 3
                 border.color: "#ffffff"; border.width: 1
                 gradient: Gradient {
                     GradientStop { position: 0; color: Qt.lighter(fb.tile, 1.35) }
@@ -251,7 +270,7 @@ Window {
                 text: fb.label
                 color: "#ffffff"
                 font.family: win.face
-                font.pixelSize: 13
+                font.pixelSize: win.fontPx
                 style: Text.Raised
                 styleColor: "#0f2f8a"
             }
@@ -268,19 +287,19 @@ Window {
         signal hovered
         signal clicked
         width: parent ? parent.width : 0
-        height: 26
+        height: 24
         color: sel || crMouse.containsMouse ? win.selBg : "transparent"
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: 6
             anchors.rightMargin: 8
             spacing: 6
-            Kirigami.Icon { source: cr.icon; Layout.preferredWidth: 18; Layout.preferredHeight: 18 }
+            Kirigami.Icon { source: cr.icon; Layout.preferredWidth: 16; Layout.preferredHeight: 16 }
             Text {
                 Layout.fillWidth: true
                 text: cr.label
                 font.family: win.face
-                font.pixelSize: 12
+                font.pixelSize: 11
                 color: cr.sel || crMouse.containsMouse ? "#ffffff" : "#000000"
                 elide: Text.ElideRight
             }
@@ -309,7 +328,7 @@ Window {
     }
     Item {
         id: menu
-        width: 470
+        width: win.menuW
         height: col.implicitHeight
         x: 0
         readonly property real restY: win.height - win.taskbarH - height
@@ -329,14 +348,15 @@ Window {
             // header: your picture and name on blue
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 70
-                topLeftRadius: 8
-                topRightRadius: 8
+                Layout.preferredHeight: 60
+                topLeftRadius: 7
+                topRightRadius: 7
                 gradient: Gradient {
-                    GradientStop { position: 0.00; color: "#4d93f7" }
-                    GradientStop { position: 0.10; color: "#2f74ea" }
-                    GradientStop { position: 0.55; color: "#2463de" }
-                    GradientStop { position: 1.00; color: "#1c57d4" }
+                    GradientStop { position: 0.00; color: "#3e8bf6" }
+                    GradientStop { position: 0.08; color: "#1b65e2" }
+                    GradientStop { position: 0.40; color: "#0f58d8" }
+                    GradientStop { position: 0.85; color: "#0d55d4" }
+                    GradientStop { position: 1.00; color: "#1a62dc" }
                 }
                 Rectangle {   // top gloss line
                     x: 6; y: 1; width: parent.width - 12; height: 1
@@ -347,7 +367,7 @@ Window {
                     x: 10
                     spacing: 10
                     Rectangle {
-                        width: 52; height: 52; radius: 5
+                        width: 46; height: 46; radius: 4
                         color: "#e9f0fb"
                         border.color: "#ffffff"; border.width: 2
                         Image {
@@ -367,10 +387,10 @@ Window {
                         text: win.user.name
                         color: "#ffffff"
                         font.family: win.face
-                        font.pixelSize: 17
+                        font.pixelSize: 15
                         font.bold: true
                         style: Text.Raised
-                        styleColor: "#123b9e"
+                        styleColor: "#0c2f8c"
                     }
                 }
             }
@@ -389,8 +409,8 @@ Window {
             // body: white column and blue column, inside a thin blue frame
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 452
-                color: "#2463de"
+                Layout.preferredHeight: 400
+                color: "#3c78e6"
                 RowLayout {
                     anchors.fill: parent
                     anchors.leftMargin: 2
@@ -398,7 +418,7 @@ Window {
                     spacing: 0
 
                     Rectangle {   // left: white
-                        Layout.preferredWidth: 248
+                        Layout.preferredWidth: win.colW - 2
                         Layout.fillHeight: true
                         color: "#ffffff"
                         ColumnLayout {
@@ -407,7 +427,7 @@ Window {
                             anchors.bottomMargin: 4
                             spacing: 0
                             Repeater {
-                                model: win.leftItems.slice(0, win.query === "" ? win.pinned.length : 9)
+                                model: win.leftItems.slice(0, win.query === "" ? win.pinned.length : 8)
                                 delegate: LeftItem { required property var modelData; required property int index; item: modelData; pos: index }
                             }
                             Sep { visible: win.query === "" }
@@ -453,7 +473,7 @@ Window {
                             Rectangle {
                                 id: allRow
                                 Layout.fillWidth: true
-                                Layout.preferredHeight: 34
+                                Layout.preferredHeight: 30
                                 color: win.allOpen || allMouse.containsMouse ? win.selBg : "transparent"
                                 RowLayout {
                                     anchors.centerIn: parent
@@ -461,7 +481,7 @@ Window {
                                     Text {
                                         text: "All Programs"
                                         font.family: win.face
-                                        font.pixelSize: 13
+                                        font.pixelSize: win.fontPx
                                         font.bold: true
                                         color: win.allOpen || allMouse.containsMouse ? "#ffffff" : "#000000"
                                     }
@@ -479,7 +499,7 @@ Window {
                                     id: allMouse
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    onEntered: { win.allOpen = true; win.openCategory(-1); }
+                                    onEntered: { win.allOpen = true; win.docsOpen = false; win.openCategory(-1); }
                                     onClicked: win.allOpen = !win.allOpen
                                 }
                             }
@@ -499,13 +519,14 @@ Window {
                             anchors.topMargin: 6
                             spacing: 0
                             RightItem { icon: "folder-documents"; label: "My Documents"; what: "documents" }
+                            RightItem { id: docsItem; icon: "document-open-recent"; label: "My Recent Documents"; what: "recentdocs"; arrow: true }
                             RightItem { icon: "folder-pictures"; label: "My Pictures"; what: "pictures" }
                             RightItem { icon: "folder-music"; label: "My Music"; what: "music" }
-                            Sep {}
                             RightItem { icon: "computer"; label: "My Computer"; what: "computer" }
                             Sep {}
                             RightItem { icon: "preferences-system"; label: "Control Panel"; what: "control"; bold: false }
                             Sep {}
+                            RightItem { icon: "help-contents"; label: "Help and Support"; what: "help"; bold: false }
                             RightItem { icon: "system-search"; label: "Search"; what: "search"; bold: false }
                             RightItem { icon: "system-run"; label: "Run..."; what: "run"; bold: false }
                             Item { Layout.fillHeight: true }
@@ -517,11 +538,12 @@ Window {
             // footer: Log Off and Turn Off Computer
             Rectangle {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 46
+                Layout.preferredHeight: 38
                 gradient: Gradient {
-                    GradientStop { position: 0.00; color: "#3a7ff0" }
-                    GradientStop { position: 0.15; color: "#2463de" }
-                    GradientStop { position: 1.00; color: "#1c55d0" }
+                    GradientStop { position: 0.00; color: "#3e8bf6" }
+                    GradientStop { position: 0.10; color: "#1b65e2" }
+                    GradientStop { position: 0.60; color: "#0f58d8" }
+                    GradientStop { position: 1.00; color: "#0c4fc7" }
                 }
                 Row {
                     anchors.right: parent.right
@@ -541,7 +563,7 @@ Window {
         visible: win.visible && win.allOpen && win.query === ""
         width: 230
         height: catCol.height + 4
-        x: menu.x + 248
+        x: menu.x + win.colW
         y: Math.max(0, menu.y + col.mapFromItem(allRow, 0, 0).y + allRow.height - height)
         color: "#ffffff"
         border.color: "#7a96df"
@@ -571,7 +593,7 @@ Window {
         width: 280
         height: Math.min(appCol.height + 4, win.height - win.taskbarH)
         x: catMenu.x + catMenu.width - 2
-        y: Math.max(0, Math.min(catMenu.y + 2 + win.catIndex * 26, win.height - win.taskbarH - height))
+        y: Math.max(0, Math.min(catMenu.y + 2 + win.catIndex * 24, win.height - win.taskbarH - height))
         color: "#ffffff"
         border.color: "#7a96df"
         clip: true
@@ -593,6 +615,40 @@ Window {
                         onClicked: win.activate(modelData)
                     }
                 }
+            }
+        }
+    }
+
+    Rectangle {
+        id: docsMenu
+        visible: win.visible && win.docsOpen && win.query === ""
+        width: 300
+        height: Math.max(docsCol.height, 24) + 4
+        x: menu.x + menu.width - 3
+        y: Math.max(0, Math.min(menu.y + col.mapFromItem(docsItem, 0, 0).y, win.height - win.taskbarH - height))
+        color: "#ffffff"
+        border.color: "#7a96df"
+        MouseArea { anchors.fill: parent }
+        Column {
+            id: docsCol
+            x: 2; y: 2
+            width: parent.width - 4
+            Repeater {
+                model: win.recentDocs
+                delegate: CascadeRow {
+                    required property var modelData
+                    icon: modelData.icon || (modelData.dir ? "folder" : "text-x-generic")
+                    label: modelData.name
+                    onClicked: win.activate(modelData)
+                }
+            }
+            Text {
+                visible: win.recentDocs.length === 0
+                padding: 6
+                text: "(Empty)"
+                font.family: win.face
+                font.pixelSize: 11
+                color: "#6d6d6d"
             }
         }
     }

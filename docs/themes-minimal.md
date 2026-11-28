@@ -109,3 +109,21 @@ button SVG holds `active / hover / pressed / inactive / …-center` states. Chec
   `~/.local/share/fonts` (no package installed).
 - Tested: start menu (pins, most used, All Programs → Office cascade, search for "kate"),
   turn-off dialog (cancelled), Crimson → XP → Crimson → XP round trip with both screens.
+
+### XP, matched to a reference screenshot (2026-11-28)
+- Taskbar 30 px. Window buttons from **every screen** (`showOnlyCurrentScreen` false), fixed
+  narrow width, one line, left-aligned (`fill` false, a spacer pushes the tray right), no pinned
+  launchers, grouped only when full. Start button 3.35 × the bar height.
+- Notification area: `org.workshop.xpclock` shows "4:24 PM" in Tahoma (Plasma's clock can only
+  write "04:24 PM" in a 24-hour locale); hover for the date, click for date/time settings.
+  Tray widgets use full-colour icons in XP (palette `"trayIcons": "colour"`). Two traps found:
+  Plasma serves the line ("symbolic") version of any icon shown by name in a panel, so the Pit
+  Board draws its colour mouse from the SVG file; and Colorizer's foreground colour recolours
+  icons, so it's off for the XP taskbar (text is already white from the Plasma style). The Pit
+  Board's width is rounded to whole pixels (a fractional width left a 1 px seam).
+- Start menu re-proportioned from the reference: 420 px wide, two equal columns, 60 px header,
+  38 px footer, 12 px Tahoma. Right column: My Documents, My Recent Documents ▶ (recent files
+  submenu), My Pictures, My Music, My Computer, Control Panel, Help and Support (KDE UserBase),
+  Search, Run. Its icons render at 32 px and scale down, since smaller sizes come back as line
+  icons. Printers and Faxes is left out (no printer settings module installed).
+- Plasma's own volume icon stays a line glyph in the panel (not something a theme can change).

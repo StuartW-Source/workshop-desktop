@@ -170,6 +170,13 @@ PlasmoidItem {
             }
         }
     }
+    // the theme, for the tray icon's look (XP: full colour); re-read when workshop-theme
+    // bumps the stamp, and at start
+    readonly property bool colourIcon: workshopPalette.colourIcons || theme === "xp"
+    readonly property string stamp: Plasmoid.configuration.workshopStamp || ""
+    onStampChanged: run(themeCmd)
+    Component.onCompleted: run(themeCmd)
+
     Timer { // mouse battery: every 5 minutes
         interval: 300000
         running: true
@@ -202,7 +209,7 @@ PlasmoidItem {
     // ---- tray icon -------------------------------------------------------------------------------
     compactRepresentation: MouseArea {
         // on the bar itself (not in the tray), so size it like the tray's icons
-        Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium * 1.7
+        Layout.minimumWidth: Math.round(Kirigami.Units.iconSizes.smallMedium * 1.7)   // whole pixels: no seam
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
         hoverEnabled: true
@@ -211,6 +218,7 @@ PlasmoidItem {
         // the empty space on its right
         Kirigami.Icon {
             id: mouseIcon
+            visible: !root.colourIcon
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: root.mouseBattery >= 0 ? -Math.round(width * 0.22) : 0
             width: Kirigami.Units.iconSizes.smallMedium
@@ -219,6 +227,16 @@ PlasmoidItem {
             isMask: true
             color: root.mouseBattery >= 0 && root.mouseBattery < 30 ? root.batteryColor : workshopPalette.panelInk
             active: parent.containsMouse
+        }
+        // XP theme: a full-colour mouse. Drawn from the file: Plasma picks the line ("symbolic")
+        // version of any icon shown by name in a panel.
+        Image {
+            visible: root.colourIcon
+            anchors.fill: mouseIcon
+            source: "file:///usr/share/icons/Tela-circle-blue/scalable/devices/input-mouse.svg"
+            sourceSize.width: width * 2
+            sourceSize.height: height * 2
+            smooth: true
         }
         Rectangle { // battery
             visible: root.mouseBattery >= 0

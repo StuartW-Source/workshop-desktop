@@ -112,7 +112,15 @@ PlasmoidItem {
         hoverEnabled: true
         onClicked: root.expanded = !root.expanded
         // monochrome "appearance" glyph, like the other tray icons
+        Kirigami.Icon {   // XP theme: a full-colour icon like the rest of its tray
+            visible: workshopPalette.colourIcons
+            anchors.centerIn: parent
+            width: Math.round(Math.min(parent.width, parent.height) * 0.8)
+            height: width
+            source: "preferences-desktop-theme-global"
+        }
         ThemeSwatch {
+            visible: !workshopPalette.colourIcons
             anchors.centerIn: parent
             width: Math.round(Math.min(parent.width, parent.height) * 0.72)
             height: width

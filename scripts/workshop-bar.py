@@ -195,11 +195,21 @@ def tray_config(old):
 
 
 # ---- XP layout: one bottom taskbar per screen ------------------------------------------------
-XP_HEIGHT = 34
-# start button, window buttons, then the notification area: tray, Pit Board, clock
+XP_HEIGHT = 30
+# start button, window buttons (left-aligned, fixed width), a spacer, then the notification
+# area: tray, Pit Board, clock
 XP_LAYOUT = ["luisbocanegra.panel.colorizer", "org.workshop.xpstart", "org.kde.plasma.taskmanager",
-             "org.kde.plasma.systemtray", "org.workshop.pitboard", "org.kde.plasma.digitalclock"]
-XP_TRAY_AREA = ["org.kde.plasma.systemtray", "org.workshop.pitboard", "org.kde.plasma.digitalclock"]
+             "org.kde.plasma.panelspacer", "org.kde.plasma.systemtray", "org.workshop.pitboard",
+             "org.workshop.xpclock"]
+XP_OVERRIDES = {
+    # every window from every screen, like one taskbar; no pinned launchers (XP had none here);
+    # fixed-width buttons from the left, grouped only when the bar is full
+    "org.kde.plasma.taskmanager": {("General",): {
+        "showOnlyCurrentScreen": "false", "launchers": "", "fill": "false", "taskMaxWidth": "0", "maxTextLines": "1",
+        "maxStripes": "1", "groupingStrategy": "1", "onlyGroupWhenFull": "true", "middleClickAction": "2"}},
+    "org.kde.plasma.panelspacer": {("General",): {"expanding": "true"}},
+}
+XP_TRAY_AREA = ["org.kde.plasma.systemtray", "org.workshop.pitboard", "org.workshop.xpclock"]   # xpclock: "4:24 PM"
 
 
 def xp_bar_js(screen, old):
@@ -224,16 +234,9 @@ def xp_bar_js(screen, old):
             }})
         elif item == "org.kde.plasma.systemtray":
             lines += widget_js(var, item, tray_config(old))
-        elif item == "org.kde.plasma.taskmanager":
-            g = take(old, item)
-            gen = dict(g.get(("General",), {}))
-            gen.update({"showOnlyCurrentScreen": "true", "maxStripes": "1", "groupingStrategy": "1",
-                        "middleClickAction": "2"})
-            g[("General",)] = gen
-            lines += widget_js(var, item, g)
         else:
             g = take(old, item)
-            for path, kv in WIDGET_OVERRIDES.get(item, {}).items():
+            for path, kv in XP_OVERRIDES.get(item, {}).items():
                 g[path] = {**g.get(path, {}), **kv}
             lines += widget_js(var, item, g)
         if item in XP_TRAY_AREA:

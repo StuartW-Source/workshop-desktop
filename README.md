@@ -134,11 +134,11 @@ Garage, Neon Tokyo and Blueprint were retired (removed; they are in the git hist
 early-2000s look. Everything is drawn by the scripts (no original artwork, logos or photos are
 copied):
 - one **bottom taskbar** per screen instead of the top bar and dock: a green **start** button,
-  pinned launchers (like Quick Launch), glossy blue window buttons, and a light-blue
-  notification area with the tray, the **Pit Board** and the clock;
+  glossy blue window buttons for every open window on every screen, and a light-blue
+  notification area with colour tray icons, the **Pit Board** and a "4:24 PM" clock;
 - the **start menu** (start button or Meta): your name on a blue header; the browser, files and
-  your most used apps on the left; My Documents, My Pictures, My Music, My Computer, Control
-  Panel, Search and Run on the right; All Programs with cascading category menus; Log Off and
+  your most used apps on the left; My Documents, My Recent Documents (your recent files), My
+  Pictures, My Music, My Computer, Control Panel, Help and Support, Search and Run on the right; All Programs with cascading category menus; Log Off and
   Turn Off Computer. Typing still searches, with `=sums`, `>commands` and recent files;
 - a **Turn off computer** dialog (Stand By, Turn Off, Restart) in place of the power card;
 - blue title bars with a red close button (Aurorae), beige windows, Tahoma (Wine's free
