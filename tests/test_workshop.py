@@ -314,6 +314,23 @@ class Mixer(unittest.TestCase):
         self.assertIn('"gameModeGauges"', (SCRIPTS / "workshop-settings.py").read_text())
 
 
+class Corners(unittest.TestCase):
+    def test_patch_keeps_maximised_bottoms_square(self):
+        wc = load("workshop-corners.py")
+        src = Path("/usr/share/kwin/shaders/shapecorners_core.frag")
+        if not src.exists():
+            self.skipTest("rounded-corners effect not installed")
+        out = wc.patch(src.read_text(), 1320)
+        self.assertIn("windowSize.y < 1320.0", out)
+        self.assertEqual(out.count("windowSize.y < 1320.0"), 1)   # only the window's own corners
+
+    def test_switch_skips_unneeded_reloads(self):
+        src = (SCRIPTS / "workshop-theme.py").read_text()
+        self.assertIn("if deco_key != deco_was:", src)
+        self.assertIn('fade="--fade" in flags', src)
+        self.assertNotIn("        wp.notify_widgets()", src)   # widgets follow the colour scheme
+
+
 class Detach(unittest.TestCase):
     def test_switches_never_run_inside_plasmashell(self):
         """A theme switch or bar rebuild started from a widget must leave plasmashell's unit first,

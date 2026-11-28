@@ -200,8 +200,10 @@ PlasmoidItem {
     // the theme, for the tray icon's look (XP: full colour); re-read when workshop-theme
     // bumps the stamp, and at start
     readonly property bool colourIcon: workshopPalette.colourIcons || theme === "xp"
-    readonly property string stamp: Plasmoid.configuration.workshopStamp || ""
-    onStampChanged: run(themeCmd)
+    Connections {   // a theme switch (the colour scheme changed): read the theme again
+        target: workshopPalette
+        function onThemeFilesChanged() { root.run(root.themeCmd); }
+    }
     Component.onCompleted: run(themeCmd)
 
     Timer { // mouse battery: every 5 minutes

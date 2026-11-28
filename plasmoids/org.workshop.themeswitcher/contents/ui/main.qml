@@ -68,8 +68,7 @@ PlasmoidItem {
         }
     }
     // bumped by workshop-theme through Plasma scripting after every switch
-    readonly property string stamp: Plasmoid.configuration.workshopStamp || ""
-    onStampChanged: { run(readCmd); run(autoCmd); }
+    // a theme switch reaches this through workshopPalette.themeFilesChanged (see the top)
     Timer { // fallback: pick up switches if a stamp was missed
         interval: 60000
         running: true

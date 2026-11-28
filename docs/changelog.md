@@ -323,3 +323,25 @@ main page has no empty space under it.
   silent during the test).
 - Easy Effects preset switching is left out: Easy Effects isn't installed (only an old preset
   folder remains).
+
+## Corners by window state; a direct theme switch (2026-11-28)
+- Corners: floating windows round on all four corners, maximised and full-height tiled windows
+  only on the top two, fullscreen square. The rounded-corners effect can only round all four
+  and its shader can't tell maximised from floating (both have shadows), so
+  `scripts/workshop-corners.py` writes copies of its two shaders to
+  `~/.local/share/kwin/shaders` (KWin reads those first) that keep square bottoms on windows at
+  least as tall as the shortest screen minus 120 px. `workshop-kwin.sh` runs it; re-run after the
+  effect updates or screens change (`--undo` removes the copies). Klassy:
+  `RoundAllCornersWhenNoBorders=true`, no borders. XP turns the effect off (its frame draws its
+  own corners); the health check skips it there.
+- Theme switch: measured 0.8 s of work, but a 2 s frozen desktop. The freeze was the
+  cross-fade cover (screenshot ~0.5 s, held while switching, 0.6 s settle, 0.5 s fade): it's now
+  opt-in (`--fade`); switches are direct. The hitch after it was plasmashell busy for ~2 s of
+  CPU. The biggest part (~0.8 s) was the refresh stamp written into every widget's config (each
+  write saves Plasma's applet config): widgets now re-read the palette and theme when the colour
+  scheme changes, which Plasma tells them anyway (`WorkshopPalette`, 400 ms after the change);
+  the stamp is only used by game mode, for the four gauges. Klassy and a full KWin reconfigure
+  only run when the decoration really changes (never between Workshop themes; window colours
+  follow the colour scheme); fonts are only re-sent to apps when they differ (only XP's do); the
+  blur effect is only reconfigured when its strength changes. Result: plasmashell 1.2-1.4 s of
+  CPU per switch (was 2.0-2.3 s), nothing frozen.

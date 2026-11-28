@@ -32,7 +32,7 @@ Repo: python-pyqt6 python-dbus python-pillow python-numpy ttf-ibm-plex ttf-jetbr
 spectacle layer-shell-qt qt6-shadertools qt6-declarative nodejs pacman-contrib cava
 power-profiles-daemon gamemode.
 AUR: plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasma6-applets-window-title
-kwin-effects-better-blur-dx klassy kando-bin konsave tela-circle-icon-theme-git
+kwin-effects-better-blur-dx kwin-effect-rounded-corners-git klassy kando-bin konsave tela-circle-icon-theme-git
 bibata-cursor-theme-bin.
 
 ```bash
@@ -54,7 +54,7 @@ workshop-theme graphite                 # apply a theme
 ```
 </details>
 
-`kwin-effects-better-blur-dx` must be rebuilt after Plasma updates (KWin only loads effects built
+`kwin-effects-better-blur-dx` and `kwin-effect-rounded-corners-git` must be rebuilt after Plasma updates (KWin only loads effects built
 for its exact version); the login health check tells you when.
 
 ## Themes
@@ -70,14 +70,15 @@ for its exact version); the login health check tells you when.
 | `amethyst` | indigo with amethyst purple and magenta, sparkles (from its wallpapers) |
 | `xp` | a fun throwback: bottom taskbar, start button and start menu, blue title bars, beige windows |
 
-Switch from the lamp in the tray, the quick panel, or `workshop-theme <name>`. A switch takes
-about 2 s under a cross-fade and changes everything live: colour scheme, Plasma style, window
+Switch from the lamp in the tray, the quick panel, or `workshop-theme <name>`. A switch is
+direct and takes under a second (`--fade` adds a cross-fade cover), changing everything live: colour scheme, Plasma style, window
 decoration, icons, cursor, fonts, bar, widgets, wallpaper and its effect, Kando, Konsole and
 Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md`).
 
 - **Day and night**: switch themes by time (`workshop-theme auto on --day mist --night graphite
   --at 07:00 19:00`, or the theme switcher's card).
-- **Windows** are rounded only at the top (Klassy, no borders; they still resize from the edges).
+- **Window corners**: floating windows rounded on all four corners, maximised (and full-height
+  tiled) windows on the top two, fullscreen windows square.
 - **XP** swaps the bar for a bottom taskbar (start button, window buttons from every screen, a
   light-blue notification area with the Pit Board and a "4:24 PM" clock) and the launcher for a
   start menu with All Programs and a Turn off computer dialog. All its graphics are drawn by the

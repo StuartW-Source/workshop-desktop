@@ -102,7 +102,21 @@ Item {
     onWatchChanged: if (watch) startWatch()
     Component.onCompleted: if (watch) startWatch()   // (the handler above misses the initial value)
 
-    // bumped through Plasma scripting when palette.json changes: reload now
+    // A theme switch changes the colour scheme, which Plasma tells every widget about for free:
+    // re-read palette.json then (shortly after, as the switch writes it at the same time), and
+    // let the widget re-read the theme (themeFilesChanged). Writing a config stamp into every
+    // widget instead cost Plasma about 0.8 s of CPU per switch.
+    readonly property color schemeText: Kirigami.Theme.textColor
+    readonly property color schemeBackground: Kirigami.Theme.backgroundColor
+    onSchemeTextChanged: schemeSettled.restart()
+    onSchemeBackgroundChanged: schemeSettled.restart()
+    Timer {
+        id: schemeSettled
+        interval: 400
+        onTriggered: { pal.reload(); pal.themeFilesChanged(); }
+    }
+
+    // still bumped through Plasma scripting for changes without a new colour scheme (game mode)
     readonly property string stamp: Plasmoid.configuration.workshopStamp || ""
     onStampChanged: reload()
 

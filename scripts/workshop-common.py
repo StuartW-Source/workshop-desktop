@@ -2,6 +2,7 @@
 """Small helpers shared by the Workshop scripts: colour maths, terminal palettes, and telling
 the Workshop widgets to reload (palette and theme) at once."""
 import colorsys
+import json
 import subprocess
 import time
 
@@ -43,12 +44,18 @@ def terminal_colours(p):
     return bg, fg, normal, bright
 
 
-def notify_widgets():
-    """Bump workshopStamp on every Workshop widget so it re-reads palette.json / the theme now."""
+def notify_widgets(types=None):
+    """Bump workshopStamp on Workshop widgets (all, or the given plugin ids) so they re-read
+    palette.json now. Theme switches don't need this (widgets follow the colour scheme); it's
+    for palette changes without one, such as game mode. Each write costs plasmashell a config
+    save, so tell only the widgets that care."""
     stamp = str(int(time.time() * 1000))
+    only = json.dumps(list(types)) if types else "null"
     script = ("var all = desktops().concat(panels());"
+              f" var only = {only};"
               " all.forEach(function (c) { c.widgets().forEach(function (w) {"
               " if (w.type.indexOf('org.workshop.') !== 0) return;"
+              " if (only && only.indexOf(w.type) < 0) return;"
               " w.currentConfigGroup = ['General'];"
               f" w.writeConfig('workshopStamp', '{stamp}');"
               " }); });")

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Switch the whole desktop between the Workshop themes.
 
-    workshop-theme graphite|mist|midnight|crimson|forest|lightning|amethyst|xp [--no-fade] [--no-wallpaper]
+    workshop-theme graphite|mist|midnight|crimson|forest|lightning|amethyst|xp [--fade] [--no-wallpaper]
     workshop-theme blur [0-15]        bar blur (no number: print it)
     workshop-theme current | list
     workshop-theme build            # only (re)generate theme files, apply nothing
@@ -415,12 +415,18 @@ def link_fonts(t):
 
 def apply_fonts(t):
     ui, mono = qfont(t["font"], t["fontSize"]), qfont(t["mono"], t["monoSize"])
+    tf = t.get("titleFont", {})
+    title = qfont(tf.get("family", t["font"]), tf.get("size", t["fontSize"]), tf.get("bold", False))
+    # unchanged fonts (every Workshop theme uses the same): skip, since telling every app to
+    # reload its fonts makes them all relayout
+    cur = [sh("kreadconfig6", "--file", "kdeglobals", "--group", g, "--key", k).stdout.strip()
+           for g, k in (("General", "font"), ("General", "fixed"), ("WM", "activeFont"))]
+    if cur == [ui, mono, title]:
+        return
     for key, val in (("font", ui), ("menuFont", ui), ("toolBarFont", ui), ("fixed", mono),
                      ("smallestReadableFont", qfont(t["font"], max(8, t["fontSize"] - 2)))):
         kw("kdeglobals", "General", key, val)
-    tf = t.get("titleFont", {})
-    kw("kdeglobals", "WM", "activeFont", qfont(tf.get("family", t["font"]), tf.get("size", t["fontSize"]),
-                                               tf.get("bold", False)))
+    kw("kdeglobals", "WM", "activeFont", title)
     # tell running Qt/KDE apps to reload fonts
     sh("dbus-send", "--session", "--type=signal", "/KDEPlatformTheme", "org.kde.KDEPlatformTheme.refreshFonts")
     # GTK apps: same fonts (their colours already follow the scheme through Breeze GTK)
@@ -450,6 +456,11 @@ def clear_app_schemes():
 
 
 LAYOUT_FILE = WORKSHOP / "bar-layout"
+DECO_FILE = WORKSHOP / "decoration-state"   # what the window decoration was last set to
+
+
+def kread(file, group, key):
+    return sh("kreadconfig6", "--file", file, "--group", group, "--key", key).stdout.strip()
 LAYOUT_MARKER = {"workshop": "org.workshop.desktopdots", "xp": "org.workshop.xpstart"}
 
 
@@ -558,7 +569,7 @@ def apply_wallpaper(t):
     wl.set_wallpaper(str(first if first and first.is_file() else imgs[0]), "all", keep=False, theme=t["name"])
 
 
-def apply(name, fade=True, wallpaper=True):
+def apply(name, fade=False, wallpaper=True):
     t = load(name)
 
     def prepare():  # nothing here changes the screen, so it runs while the fade overlay starts
@@ -584,6 +595,10 @@ def apply(name, fade=True, wallpaper=True):
         # Config writes that share a file stay in one sequence; independent ones run side by
         # side. kwinrc keys are written first, before Klassy and KWin reload.
         deco = t.get("decoration", {"library": "org.kde.klassy", "theme": "Klassy"})
+        deco_key = json.dumps([deco, t.get("roundedCorners", True),
+                               Path(b["klassy"]).read_text() if "decoration" not in t else ""])
+        deco_was = DECO_FILE.read_text() if DECO_FILE.exists() else ""
+        blur_was = kread("kwinrc", "Effect-better-blur-dx", "BlurStrength")
         kw("kwinrc", "org.kde.kdecoration2", "library", deco["library"])  # an old profile may have Breeze
         kw("kwinrc", "org.kde.kdecoration2", "theme", deco["theme"])
         # no borders on the Workshop themes (Klassy then rounds only the top corners; windows
@@ -604,12 +619,18 @@ def apply(name, fade=True, wallpaper=True):
             clear_app_schemes()
 
         def kwin():
-            if "decoration" not in t:
-                sh("klassy-settings", "-w", tag(t))
-            sh("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
-            sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects."
-               + ("loadEffect" if t.get("roundedCorners", True) else "unloadEffect"), "kwin4_effect_shapecorners")
-            sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "better_blur_dx")
+            # Window colours come from the colour scheme, so between Workshop themes the
+            # decoration itself doesn't change: reloading Klassy and reconfiguring KWin (which
+            # stalls the compositor for a moment) only happens when it does.
+            if deco_key != deco_was:
+                if "decoration" not in t:
+                    sh("klassy-settings", "-w", tag(t))
+                sh("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
+                sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects."
+                   + ("loadEffect" if t.get("roundedCorners", True) else "unloadEffect"), "kwin4_effect_shapecorners")
+                DECO_FILE.write_text(deco_key)
+            if blur_was != str(bar_blur() or t["blurStrength"]):
+                sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "better_blur_dx")
 
         def plasmashell():  # these all go through plasmashell's scripting, one after another
             apply_colorizer(*b["colorizer"])
@@ -630,7 +651,8 @@ def apply(name, fade=True, wallpaper=True):
             for f in futures:
                 f.result()
         (WORKSHOP / "theme").write_text(name + "\n")
-        wp.notify_widgets()  # widgets re-read palette.json and the theme now
+        # (no widget stamp: widgets re-read palette.json and the theme when the colour scheme
+        # changes, which this switch just did)
         print(f"theme: {t['title']}")
     finally:
         if fader:
@@ -855,7 +877,8 @@ def main():
     else:
         # a theme switch may rebuild the bar and restart plasmashell: never run that inside it
         wp.detach_from_plasmashell()
-        apply(cmd, fade="--no-fade" not in flags, wallpaper="--no-wallpaper" not in flags)
+        # direct switch by default; --fade puts the old cross-fade cover back
+        apply(cmd, fade="--fade" in flags, wallpaper="--no-wallpaper" not in flags)
 
 
 if __name__ == "__main__":

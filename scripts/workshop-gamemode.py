@@ -73,7 +73,8 @@ def set_palette_flag(on):
     spec = importlib.util.spec_from_file_location("wp", SCRIPTS / "workshop-common.py")
     wp = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(wp)
-    wp.notify_widgets()
+    wp.notify_widgets(["org.workshop.tachometer", "org.workshop.gpu", "org.workshop.coolant",
+                       "org.workshop.fuel"])
 
 
 def effect(method, name):
