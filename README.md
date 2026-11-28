@@ -104,6 +104,26 @@ theme switch rebuilds it. Put images in
 `~/Pictures/Wallpapers/<theme folder>` to have a theme change the wallpaper too.
 A switch takes about 2 s, under a cross-fade. Konsole and Ghostty follow the theme too.
 
+**Day and night:** switch theme automatically by time, from the theme switcher's "Day and
+night" card or a terminal (a user systemd timer; a theme picked by hand stays until the next
+switch time):
+
+```bash
+workshop-theme auto on --day mist --night graphite --at 07:00 19:00
+workshop-theme auto off
+```
+
+**Lock and login screens:** the lock screen shows the theme's wallpaper (it already uses the
+theme's colours and font) and follows every switch. The login screen needs root once:
+
+```bash
+sudo scripts/workshop-login-sync.sh --auto
+```
+
+That copies your colours, fonts, cursor, Plasma style and the lock-screen wallpaper to Plasma
+Login Manager, and with `--auto` repeats it after every theme or wallpaper change (`--no-auto`
+undoes that; without it, it syncs once).
+
 ## Live wallpapers
 Wallpapers are shown by the **Workshop Live** plugin (`wallpapers/org.workshop.livewall`): your
 still image with a slow drift and a subtle effect per theme: Graphite a soft light sweep, Mist
@@ -114,6 +134,11 @@ screen.
 ```bash
 workshop-wallpaper live off   # plain still wallpapers; `live on` to animate again
 ```
+
+**Per-desktop wallpapers:** with more than one virtual desktop, the wallpaper picker shows a
+"This desktop" switch; the wallpaper then cross-fades as you change desktop. Each theme
+remembers its per-desktop picks. From a terminal:
+`workshop-wallpaper set <image> --desktop current|N`, `workshop-wallpaper desktops [clear]`.
 
 ## Launcher
 Press **Meta** on its own (or Alt+F1): a centred search card (layer-shell overlay) with folder

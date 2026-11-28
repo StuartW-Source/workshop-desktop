@@ -11,7 +11,13 @@ WallpaperItem {
     id: root
 
     readonly property var cfg: root.configuration
-    readonly property string imageUrl: cfg.Image || ""
+    // per-desktop wallpapers: an override for the current virtual desktop, else Image
+    TaskManager.VirtualDesktopInfo { id: vdi }
+    readonly property var desktopImages: {
+        try { return JSON.parse(cfg.DesktopImages || "[]"); } catch (e) { return []; }
+    }
+    readonly property int desktopIndex: vdi.desktopIds.indexOf(vdi.currentDesktop)
+    readonly property string imageUrl: (desktopIndex >= 0 && desktopImages[desktopIndex]) || cfg.Image || ""
     readonly property var effects: ({ none: 0, sweep: 1, haze: 2, stars: 3, embers: 4, fireflies: 5 })
 
     // ---- pause while a fullscreen (or maximised) window is on this screen ---------------------
@@ -37,8 +43,8 @@ WallpaperItem {
         }
         covered = hit;
     }
-    Component.onCompleted: recheck()
-    readonly property bool running: !covered && img.status === Image.Ready && root.visible
+    Component.onCompleted: { recheck(); show(imageUrl); }
+    readonly property bool running: !covered && frontReady && root.visible
 
     // ---- clock: stepped, capped; nothing redraws while paused --------------------------------
     property real t: 0
@@ -51,30 +57,77 @@ WallpaperItem {
 
     Rectangle { anchors.fill: parent; color: "black" }
 
-    Image {
-        id: img
-        visible: false
-        source: root.imageUrl
-        asynchronous: true
-        cache: false
-        // decode close to screen size (the shader samples it), not the full 4K/5K original
-        sourceSize.width: Math.round(root.width * 1.15)
-        smooth: true
-        mipmap: true
-    }
-
-    ShaderEffect {
+    // Two layers, so a new image (another desktop's, or a new pick) cross-fades in once it has
+    // loaded. Only the front layer keeps an image; the other is emptied after the fade.
+    component Layer: Item {
+        id: layer
+        property string source
+        readonly property bool ready: img.status === Image.Ready
         anchors.fill: parent
-        visible: img.status === Image.Ready
-        property variant src: img
-        property real t: root.t
-        property real effect: root.effects[root.cfg.Effect] ?? 0
-        property real itemAspect: width / Math.max(1, height)
-        property real imgAspect: img.implicitWidth / Math.max(1, img.implicitHeight)
-        property real intensity: Math.max(0, Math.min(1, (root.cfg.Intensity ?? 100) / 100))
-        property real drift: root.cfg.Drift ? 1 : 0
-        property color tint: root.cfg.Tint || "#ffffff"
-        fragmentShader: "shaders/wall.frag.qsb"
+        Image {
+            id: img
+            visible: false
+            source: layer.source
+            asynchronous: true
+            cache: false
+            // decode close to screen size (the shader samples it), not the full 4K/5K original
+            sourceSize.width: Math.round(root.width * 1.15)
+            smooth: true
+            mipmap: true
+        }
+        ShaderEffect {
+            anchors.fill: parent
+            visible: img.status === Image.Ready
+            property variant src: img
+            property real t: root.t
+            property real effect: root.effects[root.cfg.Effect] ?? 0
+            property real itemAspect: width / Math.max(1, height)
+            property real imgAspect: img.implicitWidth / Math.max(1, img.implicitHeight)
+            property real intensity: Math.max(0, Math.min(1, (root.cfg.Intensity ?? 100) / 100))
+            property real drift: root.cfg.Drift ? 1 : 0
+            property color tint: root.cfg.Tint || "#ffffff"
+            fragmentShader: "shaders/wall.frag.qsb"
+        }
     }
+    Layer { id: layerA; z: root.front === layerA ? 0 : 1 }
+    Layer { id: layerB; z: root.front === layerB ? 0 : 1; opacity: 0 }
+    property Item front: layerA
+    readonly property Item back: front === layerA ? layerB : layerA
+    readonly property bool frontReady: front.ready
 
+    function show(url) {
+        if (url === front.source)
+            return;
+        if (!front.source) {            // first image: no fade
+            front.source = url;
+            return;
+        }
+        fade.stop();
+        back.opacity = 0;
+        back.source = url;
+        if (back.ready)                 // already loaded (switching back and forth)
+            fade.restart();
+    }
+    onImageUrlChanged: show(imageUrl)
+    Connections {
+        target: root.back
+        function onReadyChanged() {
+            if (root.back.ready && root.back.source === root.imageUrl)
+                fade.restart();
+        }
+    }
+    NumberAnimation {
+        id: fade
+        target: root.back
+        property: "opacity"
+        to: 1
+        duration: 450
+        easing.type: Easing.InOutQuad
+        onFinished: {
+            const old = root.front;
+            root.front = root.back;     // the faded-in layer is now the front one
+            old.opacity = 0;
+            old.source = "";
+        }
+    }
 }

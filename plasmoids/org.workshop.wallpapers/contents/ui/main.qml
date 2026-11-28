@@ -10,6 +10,7 @@ import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
 import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
+import org.kde.taskmanager as TaskManager
 import "shared"
 
 PlasmoidItem {
@@ -38,6 +39,9 @@ PlasmoidItem {
     property var current: ({})        // screen -> image url
     property bool busy: false
     property bool allScreens: false
+    property bool thisDesktop: false     // only for the current virtual desktop
+    TaskManager.VirtualDesktopInfo { id: vdi }
+    readonly property bool manyDesktops: vdi.numberOfDesktops > 1
 
     function shq(s) {
         return "'" + String(s).replace(/'/g, "'\\''") + "'";
@@ -90,7 +94,8 @@ PlasmoidItem {
         if (busy)
             return;
         busy = true;
-        run(tool + " set " + shq(path) + " --screen " + (allScreens ? "all" : screen));
+        run(tool + " set " + shq(path) + " --screen " + (allScreens ? "all" : screen)
+            + (thisDesktop && manyDesktops ? " --desktop current" : ""));
     }
 
     onExpandedChanged: () => { if (root.expanded) root.refresh(); }
@@ -134,6 +139,12 @@ PlasmoidItem {
                 visible: root.busy
                 Layout.preferredHeight: Kirigami.Units.gridUnit * 1.4
                 Layout.preferredWidth: Layout.preferredHeight
+            }
+            PlasmaComponents.Switch {
+                visible: root.manyDesktops
+                text: i18n("This desktop")
+                checked: root.thisDesktop
+                onToggled: root.thisDesktop = checked
             }
             PlasmaComponents.Switch {
                 text: i18n("All screens")

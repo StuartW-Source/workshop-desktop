@@ -2,6 +2,8 @@
 """Workshop wallpaper tool (used by the wallpaper switcher widget too).
 
     workshop-wallpaper set <image> [--screen N | --screen all] [--no-remember]
+    workshop-wallpaper set <image> --desktop N|current [--screen ...]   only on one virtual desktop
+    workshop-wallpaper desktops [clear]  # JSON: desktops and their own images; clear: same everywhere
     workshop-wallpaper live on|off      # animated (Workshop Live) or plain still wallpapers
     workshop-wallpaper folders          # create the theme folders; JSON: folders and image counts
     workshop-wallpaper status           # JSON: current wallpaper and geometry per screen
@@ -11,6 +13,8 @@ Folders: one per theme under ~/Pictures/Wallpapers (graphite, mist, midnight, cr
 `set` changes only the given Plasma screen (default: all screens) through Plasma's
 scripting API, so per-screen wallpapers survive, and remembers it as the current theme's
 wallpaper (unless --no-remember). The theme's colours are never changed by a wallpaper.
+With --desktop the image is only for that virtual desktop (Workshop Live cross-fades as you
+switch); each theme remembers its per-desktop picks too.
 """
 import json
 import subprocess
@@ -80,7 +84,8 @@ def remember(theme, screen, path):
     if not theme or theme == "stock":
         return
     mem = load_memory()
-    entry = {} if screen == "all" else mem.get(theme, {})
+    old = mem.get(theme, {})
+    entry = {k: v for k, v in old.items() if k == "desktops"} if screen == "all" else old
     entry[str(screen)] = str(path)
     mem[theme] = entry
     MEMORY.parent.mkdir(parents=True, exist_ok=True)
@@ -89,7 +94,7 @@ def remember(theme, screen, path):
 
 def remembered(theme):
     """{screen: path} for a theme, keeping only files that still exist ("all" first)."""
-    entry = load_memory().get(theme, {})
+    entry = {k: v for k, v in load_memory().get(theme, {}).items() if k != "desktops"}
     keys = sorted(entry, key=lambda k: k != "all")
     return [(k, entry[k]) for k in keys if Path(entry[k]).is_file()]
 
@@ -99,8 +104,12 @@ LIVE_SWITCH = Path.home() / ".config" / "workshop" / "live-wallpaper"   # "on" /
 REPO = SCRIPTS.parent
 
 
+def live_installed():
+    return (Path.home() / ".local" / "share" / "plasma" / "wallpapers" / LIVE_PLUGIN).is_dir()
+
+
 def live_enabled():
-    installed = (Path.home() / ".local" / "share" / "plasma" / "wallpapers" / LIVE_PLUGIN).is_dir()
+    installed = live_installed()
     try:
         on = LIVE_SWITCH.read_text().strip() != "off"
     except OSError:
@@ -120,6 +129,95 @@ def live_config(path, theme):
     except (OSError, ValueError):
         pass
     return cfg
+
+
+# ---- per-desktop wallpapers ----------------------------------------------------------------
+def kwin_desktops():
+    """[(position, id, name)] of the virtual desktops, and the current one's position."""
+    def get(prop, literal=False):
+        cmd = ["qdbus6"] + (["--literal"] if literal else []) + [
+            "org.kde.KWin", "/VirtualDesktopManager", "org.freedesktop.DBus.Properties.Get",
+            "org.kde.KWin.VirtualDesktopManager", prop]
+        return subprocess.run(cmd, capture_output=True, text=True).stdout
+    import re
+    found = re.findall(r'(\d+), "([0-9a-f-]{36})", "([^"]*)"', get("desktops", True))
+    desks = sorted((int(pos), did, name) for pos, did, name in found)
+    cur = get("current").strip()
+    pos = next((d[0] for d in desks if d[1] == cur), 0)
+    return desks, pos
+
+
+def desktop_images(screen="all"):
+    """{screen: [url per desktop]} as stored in Workshop Live."""
+    cond = "true" if screen == "all" else f"d.screen === {int(screen)}"
+    out = js("var r = {}; desktopsForActivity(currentActivity()).forEach(function (d) {"
+             f" if (!({cond})) return;"
+             f" d.currentConfigGroup = ['Wallpaper', '{LIVE_PLUGIN}', 'General'];"
+             " r[d.screen] = d.wallpaperPlugin === " + json.dumps(LIVE_PLUGIN) +
+             " ? (d.readConfig('DesktopImages') || '') : ''; }); print(JSON.stringify(r));")
+    res = {}
+    for k, v in json.loads(out.strip() or "{}").items():
+        try:
+            res[k] = json.loads(v) if v else []
+        except ValueError:
+            res[k] = []
+    return res
+
+
+def write_desktop_images(lists):
+    """lists: {screen: [url, ...]}; switches those screens to Workshop Live if needed."""
+    for screen, urls in lists.items():
+        while urls and not urls[-1]:
+            urls.pop()
+        st = next((x for x in status()["screens"] if str(x["screen"]) == str(screen)), None)
+        switch = ""
+        if st and st["plugin"] != LIVE_PLUGIN and st["image"]:
+            cfg = live_config(Path(st["image"].removeprefix("file://")), current_theme())
+            switch = (f" d.wallpaperPlugin = '{LIVE_PLUGIN}';"
+                      f" d.currentConfigGroup = ['Wallpaper', '{LIVE_PLUGIN}', 'General'];"
+                      + "".join(f" d.writeConfig({json.dumps(k)}, {json.dumps(v)});" for k, v in cfg.items()))
+        js("desktopsForActivity(currentActivity()).forEach(function (d) {"
+           f" if (d.screen !== {int(screen)}) return;" + switch +
+           f" d.currentConfigGroup = ['Wallpaper', '{LIVE_PLUGIN}', 'General'];"
+           f" d.writeConfig('DesktopImages', {json.dumps(json.dumps(urls) if urls else '')}); }});")
+
+
+def set_desktop_wallpaper(image, desk, screen="all", keep=True):
+    if not live_installed():
+        sys.exit("per-desktop wallpapers need Workshop Live (scripts/workshop-livewall.sh)")
+    path = Path(image.removeprefix("file://")).expanduser().resolve()
+    if not path.is_file():
+        sys.exit(f"no such image: {path}")
+    desks, cur = kwin_desktops()
+    n = cur if desk == "current" else int(desk)
+    lists = desktop_images(screen)
+    for urls in lists.values():
+        urls.extend([""] * (n + 1 - len(urls)))
+        urls[n] = path.as_uri()
+    write_desktop_images(lists)
+    print(f"set {path.name} on desktop {n + 1} ({len(lists)} screen(s))")
+    if keep:
+        theme = current_theme()
+        if theme:
+            mem = load_memory()
+            mem.setdefault(theme, {}).setdefault("desktops", {})[str(n)] = str(path)
+            MEMORY.parent.mkdir(parents=True, exist_ok=True)
+            MEMORY.write_text(json.dumps(mem, indent=1) + "\n")
+
+
+def apply_theme_desktops(theme):
+    """On a theme switch: that theme's per-desktop picks, or none."""
+    picks = load_memory().get(theme, {}).get("desktops", {})
+    picks = {int(k): Path(v).as_uri() for k, v in picks.items() if Path(v).is_file()}
+    if not live_installed():
+        return
+    lists = desktop_images("all")
+    if not picks and not any(lists.values()):
+        return
+    urls = [""] * (max(picks) + 1 if picks else 0)
+    for k, u in picks.items():
+        urls[k] = u
+    write_desktop_images({s: list(urls) for s in lists})
 
 
 def set_lockscreen(path):
@@ -174,7 +272,23 @@ def main():
         screen = "all"
         if "--screen" in a:
             screen = a[a.index("--screen") + 1]
-        set_wallpaper(a[1], screen, keep="--no-remember" not in a)
+        if "--desktop" in a:
+            set_desktop_wallpaper(a[1], a[a.index("--desktop") + 1], screen, keep="--no-remember" not in a)
+        else:
+            set_wallpaper(a[1], screen, keep="--no-remember" not in a)
+    elif a[0] == "desktops":
+        if len(a) > 1 and a[1] == "clear":
+            write_desktop_images({s: [] for s in desktop_images("all")})
+            theme = current_theme()
+            mem = load_memory()
+            if theme in mem and "desktops" in mem[theme]:
+                del mem[theme]["desktops"]
+                MEMORY.write_text(json.dumps(mem, indent=1) + "\n")
+            print("every desktop shows the same wallpaper again")
+        else:
+            desks, cur = kwin_desktops()
+            print(json.dumps({"current": cur, "desktops": [{"position": p, "name": nm} for p, _, nm in desks],
+                              "images": desktop_images("all")}, indent=1))
     else:
         sys.exit(__doc__)
 

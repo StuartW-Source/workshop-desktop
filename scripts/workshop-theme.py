@@ -474,6 +474,7 @@ def apply(name, fade=True, wallpaper=True):
             apply_desktop(t)
             if wallpaper:
                 apply_wallpaper(t)
+                wl.apply_theme_desktops(t["name"])
 
         jobs = [kdeglobals, kwin, plasmashell,
                 lambda: sh("plasma-apply-desktoptheme", b["plasmaStyle"]),

@@ -12,5 +12,7 @@
     <entry name="Drift" type="Bool"><default>true</default></entry>
     <entry name="Fps" type="Int"><default>24</default></entry>
     <entry name="PauseOnMaximized" type="Bool"><default>true</default></entry>
+    <!-- per virtual desktop: JSON list of image URLs by desktop position ("" = use Image) -->
+    <entry name="DesktopImages" type="String"><default></default></entry>
   </group>
 </kcfg>

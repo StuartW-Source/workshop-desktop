@@ -21,3 +21,14 @@ when it's installed and switched on; `workshop-wallpaper live off|on` switches e
 the plain image plugin and back, keeping the images.
 
 (A stepped "cape in the wind" animation for the Forest wallpaper was tried and removed.)
+
+## Per-desktop wallpapers (2026-11-28)
+Plasma has one wallpaper per screen, not per virtual desktop, so Workshop Live does it itself:
+`DesktopImages` (JSON list of image URLs by desktop position, "" = use `Image`) and
+`TaskManager.VirtualDesktopInfo` pick the image for the current desktop. Two layers: the new
+image loads in the back layer and fades in over 450 ms, then the old one is unloaded (only one
+image is kept decoded). `workshop-wallpaper set <img> --desktop N|current` writes it (switching
+a screen to Workshop Live if it was on the plain image plugin); a normal `set` changes only the
+shared image and keeps per-desktop picks. Each theme remembers its picks
+(`theme-wallpapers.json`, key `desktops`); a theme switch applies that theme's picks or clears
+them. Tested with a temporary second desktop: cross-fade on switch both ways.
