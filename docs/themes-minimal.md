@@ -65,3 +65,20 @@ CPU, GPU (second-needle colour), RAM and CPU temperature (amber from 80 °C, red
 Blueprint keeps the full dashboard. `workshop-theme` swaps the layout only when it changes
 (`~/.config/workshop/desktop-layout`); `workshop-desktop-widgets.py --layout glance|dashboard`
 does it by hand.
+
+## XP (2026-11-28)
+A deliberately different, nostalgic theme. New theme-file options it uses (all optional):
+- `decoration`: `{library, theme, build, borderSize}`: a non-Klassy window decoration (here
+  Aurorae `__aurorae__svg__WorkshopXP`, built by `workshop-xp-decoration.py` on the first switch)
+  and its border size (`Normal`: XP's frame; other themes `NoSides`).
+- `cornerRadius`: the rounded-corners effect's radius (7, matching the title bar; default 18).
+- `titleFont`: `{family, size, bold}` for window titles.
+- `terminal`: `{bg, fg, accent}` for Konsole / Ghostty (XP: black console, grey text).
+- `islands.panelBg`: a solid strip behind the islands (XP's blue taskbar).
+- `wallpaperBuild`: a script that paints the theme's wallpaper if its folder has none.
+- Light colour schemes (window colour brighter than mid-grey) now start from Breeze Light
+  instead of Breeze Dark, so all the derived shades suit a light theme.
+Aurorae: KWin's SVG decoration engine. The decoration SVG holds four nine-piece frames
+(`decoration`, `decoration-inactive`, `decoration-maximized`, `…-maximized-inactive`); each
+button SVG holds `active / hover / pressed / inactive / …-center` states. Checked live on Dolphin
+(normal and maximised), and that switching back restores Klassy, no side borders and 18 px.

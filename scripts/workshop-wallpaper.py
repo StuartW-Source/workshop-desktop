@@ -8,7 +8,7 @@
     workshop-wallpaper folders          # create the theme folders; JSON: folders and image counts
     workshop-wallpaper status           # JSON: current wallpaper and geometry per screen
 
-Folders: one per theme under ~/Pictures/Wallpapers (graphite, mist, midnight, crimson, forest).
+Folders: one per theme under ~/Pictures/Wallpapers (graphite, mist, midnight, crimson, forest, xp).
 
 `set` changes only the given Plasma screen (default: all screens) through Plasma's
 scripting API, so per-screen wallpapers survive, and remembers it as the current theme's
@@ -23,7 +23,7 @@ from pathlib import Path
 
 HOME = Path.home()
 ROOT = HOME / "Pictures" / "Wallpapers"
-THEMES = ["graphite", "mist", "midnight", "crimson", "forest"]
+THEMES = ["graphite", "mist", "midnight", "crimson", "forest", "xp"]
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".avif", ".jxl"}
 SCRIPTS = Path(__file__).resolve().parent
 

@@ -117,7 +117,7 @@ The palette is derived from the image and pushed to the accent colour, bar, widg
 `scripts/install-cli.sh` links the `workshop-*` commands into `~/.local/bin`.
 
 ## Switch themes
-Three presets, each defined in one file under `presets/themes/`:
+Six themes, each defined in one file under `presets/themes/`:
 
 | Theme | Look | Icons / cursor / font |
 |---|---|---|
@@ -126,8 +126,17 @@ Three presets, each defined in one file under `presets/themes/`:
 | `midnight` | dark navy, periwinkle accent, same shapes as Graphite | Tela-circle-blue-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
 | `crimson` | deep wine, rose-red accent, same shapes as Graphite | Tela-circle-red-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
 | `forest` | deep green, jade accent, same shapes as Graphite | Tela-circle-green-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
+| `xp` | a fun throwback: glossy blue title bars, beige windows, blue taskbar strip, green accent, rolling hills | Tela-circle-blue, white cursor, Verdana (titles Trebuchet MS bold) + Liberation Mono |
 
 Garage, Neon Tokyo and Blueprint were retired (removed; they are in the git history).
+
+**XP** steps outside the Workshop style on purpose. Everything in it is drawn by the scripts, no
+original artwork: an Aurorae window decoration (`scripts/workshop-xp-decoration.py`: gradient
+blue title bar with rounded top corners, blue minimise / maximise and red close buttons, thin
+blue frame), a painted wallpaper of a blue sky over a rolling green hill
+(`scripts/workshop-xp-wallpaper.py`), a light beige colour scheme, a solid blue taskbar strip
+with blue islands, a white cursor and a black console. Switching to any other theme puts the
+Workshop decoration, borders and corners back.
 
 Each theme has its own cursor (Bibata Modern recoloured by `scripts/workshop-cursors.py`: light
 with a tinted outline on the dark themes, dark on Mist; built on the first switch). Midnight,

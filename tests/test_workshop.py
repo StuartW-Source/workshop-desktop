@@ -129,9 +129,9 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 class Themes(unittest.TestCase):
-    NAMES = ["graphite", "mist", "midnight", "crimson", "forest"]
+    NAMES = ["graphite", "mist", "midnight", "crimson", "forest", "xp"]
 
-    def test_the_five_themes_exist(self):
+    def test_the_themes_exist(self):
         self.assertEqual(sorted(p.stem for p in THEMES.glob("*.json")), sorted(self.NAMES))
 
     def test_theme_fields(self):
@@ -146,10 +146,45 @@ class Themes(unittest.TestCase):
                 self.assertEqual(t["cursor"], f"Workshop-Cursor-{t['title']}")
                 for k in ("body", "outline"):
                     self.assertRegex(t["cursorColours"][k], HEX)
+                self.assertIn("cursorColours", t)
                 self.assertGreaterEqual(float(t.get("windowTint", 0)), 0)
                 self.assertLessEqual(float(t.get("windowTint", 0)), 0.15)
                 self.assertIn(t["live"].get("effect", "none"),
                               ["none", "sweep", "haze", "stars", "embers", "fireflies"])
+                for k, v in t.get("plasmaColors", {}).items():
+                    self.assertRegex(v, HEX, f"plasmaColors.{k}")
+                deco = t.get("decoration")
+                if deco:
+                    self.assertTrue((SCRIPTS / deco["build"]).exists())
+                if t.get("wallpaperBuild"):
+                    self.assertTrue((SCRIPTS / t["wallpaperBuild"]).exists())
+
+    def test_theme_pickers_list_every_theme(self):
+        for f in ("org.workshop.themeswitcher", "org.workshop.pitboard"):
+            qml = (REPO / "plasmoids" / f / "contents/ui/main.qml").read_text()
+            for n in self.NAMES:
+                with self.subTest(widget=f, theme=n):
+                    self.assertIn(f'name: "{n}"', qml)
+
+    def test_xp_decoration(self):
+        """The XP Aurorae theme: every SVG parses and has the pieces KWin looks for."""
+        xd = load("workshop-xp-decoration.py")
+        deco = ET.fromstring(xd.decoration_svg())
+        ids = {e.get("id") for e in deco.iter() if e.get("id")}
+        for prefix in ("decoration", "decoration-inactive", "decoration-maximized"):
+            for part in ("topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom", "bottomright"):
+                self.assertIn(f"{prefix}-{part}", ids)
+        for kind in ("close", "minimize", "maximize", "restore"):
+            ids = {e.get("id") for e in ET.fromstring(xd.button_svg(kind)).iter() if e.get("id")}
+            for state in ("active", "hover", "pressed", "inactive"):
+                self.assertIn(f"{state}-center", ids, kind)
+
+    def test_xp_wallpaper_paints(self):
+        img = load("workshop-xp-wallpaper.py").paint(160, 90)
+        self.assertEqual(img.size, (160, 90))
+        top, bottom = img.getpixel((80, 2)), img.getpixel((80, 88))
+        self.assertGreater(top[2], top[1])        # blue sky at the top
+        self.assertGreater(bottom[1], bottom[2])  # green hill at the bottom
 
     def test_tint_moves_colours_toward_the_accent(self):
         wt = load("workshop-theme.py")
