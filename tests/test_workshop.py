@@ -263,12 +263,15 @@ class GameMode(unittest.TestCase):
         gm = load("workshop-gamemode.py")
         env = dict(os.environ, SteamAppId="4000")
         p = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"], env=env)
+        import time
+        time.sleep(0.3)   # let it exec: before that /proc shows the parent's environment
         try:
             self.assertTrue(gm.is_game(p.pid))
         finally:
             p.kill()
         q = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(5)"],
                              env={k: v for k, v in os.environ.items() if not k.startswith(("Steam", "STEAM"))})
+        time.sleep(0.3)
         try:
             self.assertFalse(gm.is_game(q.pid))
         finally:
