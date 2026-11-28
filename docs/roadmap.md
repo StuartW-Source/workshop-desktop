@@ -2,7 +2,7 @@
 
 Planned next (chosen 2026-11-28, from the suggestions list):
 
-1. **Game mode** (done 2026-11-28, see docs/tweaks): one toggle (Pit Board and Workshop settings) that switches the power profile
+1. **Game mode** (done 2026-11-28, see docs/changelog.md): one toggle (Pit Board and Workshop settings) that switches the power profile
    to performance, pauses live wallpapers and blur, turns on Do Not Disturb and hides the bar
    gauges; turns itself off when the game closes (fullscreen Steam games detected).
 2. **Mixer page in the Pit Board** (done 2026-11-28; Easy Effects isn't installed, so no presets): per-app volume sliders, input level meter, mic-monitor

@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/python3 -IS
 """Block until one of the given files is written (or replaced), print its name, exit.
 
     workshop-wait-change.py ~/.config/workshop/palette.json ~/.config/workshop/theme

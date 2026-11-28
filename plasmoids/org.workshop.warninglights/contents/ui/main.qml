@@ -97,8 +97,8 @@ PlasmoidItem {
             root.run(root.updatesCmd);
         }
     }
-    Timer {
-        interval: 60 * 1000
+    Timer {   // failed services: every 5 minutes is plenty for a warning lamp
+        interval: 5 * 60 * 1000
         running: true
         repeat: true
         triggeredOnStart: true

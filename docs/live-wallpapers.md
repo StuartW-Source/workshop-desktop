@@ -9,7 +9,7 @@ draws the image cover-fitted and adds, in a single pass:
   wandering fireflies (Forest).
 
 ## Cost and pausing
-- The clock is a Timer capped at 24 fps (`Fps`); nothing redraws while paused. About 0.5 % of a core in plasmashell while animating.
+- The clock is a Timer capped at 20 fps (`Fps`); nothing redraws while paused. About 0.5 % of a core in plasmashell while animating.
 - A TaskManager model filtered to the wallpaper's screen pauses everything while a fullscreen
   window is there (and a maximised one, `PauseOnMaximized`, default on: the wallpaper can't be
   seen then anyway). Verified: under a transparent fullscreen window the frame difference on that

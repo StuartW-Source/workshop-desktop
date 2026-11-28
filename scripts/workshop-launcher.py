@@ -743,6 +743,7 @@ def run_daemon():
     class Adaptor(QDBusAbstractAdaptor):
         @pyqtSlot()
         def toggle(self):
+            ensure_xp()
             backend.toggled.emit()
 
         @pyqtSlot()
@@ -756,6 +757,7 @@ def run_daemon():
         @pyqtSlot(str, bool)
         def confirmPower(self, action, test):   # show the power confirmation card
             if action in ("shutdown", "reboot"):
+                ensure_xp()
                 backend.powerRequested.emit(action, test)
 
         @pyqtSlot(str)
@@ -771,6 +773,17 @@ def run_daemon():
         @pyqtSlot()
         def clipboard(self):               # show/hide the clipboard history card
             backend.clipboardToggled.emit()
+
+    xp_loaded = []
+
+    def ensure_xp():
+        """The XP start menu and turn-off dialog: loaded the first time the XP theme needs them,
+        so the other themes don't carry them in memory."""
+        if xp_loaded or backend.launcherStyle() != "xp":
+            return
+        engine.load(QUrl.fromLocalFile(str(HERE / "workshop-launcher-xp.qml")))
+        engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power-xp.qml")))
+        xp_loaded.append(True)
 
     holder = QObject()
     Adaptor(holder)
@@ -790,10 +803,9 @@ def run_daemon():
     engine.load(QUrl.fromLocalFile(str(QML)))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power.qml")))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-clipboard.qml")))
-    engine.load(QUrl.fromLocalFile(str(HERE / "workshop-launcher-xp.qml")))   # XP theme: start menu
-    engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power-xp.qml")))      # XP theme: turn off dialog
-    if len(engine.rootObjects()) < 5:
+    if len(engine.rootObjects()) < 3:
         sys.exit("workshop-launcher: failed to load the QML")
+    ensure_xp()
     load_gamewatch()
     if "--show" in sys.argv:
         QTimer.singleShot(200, backend.toggled.emit)

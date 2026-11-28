@@ -6,7 +6,6 @@ Nothing here touches the running desktop: every module is loaded with HOME point
 temporary folder, and nothing that talks to Plasma or KWin is called. Uses only the standard
 library (plus Qt's qmlformat for the QML syntax check, skipped if it isn't installed).
 """
-import ast
 import builtins
 import importlib.util
 import json

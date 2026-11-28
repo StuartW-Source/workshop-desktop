@@ -101,6 +101,7 @@ WIDGET_OVERRIDES = {
     # zero (and the idle timer starts) sooner after a player stops.
     "luisbocanegra.audio.visualizer": {("General",): {
         "visualizerStyle": "0", "hideWhenIdle": "true", "idleTimer": "2", "noiseReduction": "55",
+        "framerate": "30",   # 60 by default; half the redraws, the bars still look smooth
         "centeredBars": "true", "roundedBars": "true", "fillPanel": "false", "length": "140",
         "barWidth": "3", "barGap": "3", "barCount": "24"}},
 }
