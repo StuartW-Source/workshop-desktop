@@ -122,6 +122,15 @@ def live_config(path, theme):
     return cfg
 
 
+def set_lockscreen(path):
+    """The lock screen shows the same (still) image as the first screen. Its colours and fonts
+    already follow the theme, since the lock screen reads the same kdeglobals."""
+    base = ["kwriteconfig6", "--file", "kscreenlockerrc", "--group", "Greeter"]
+    subprocess.run(base + ["--key", "WallpaperPlugin", "org.kde.image"], check=False)
+    subprocess.run(base + ["--group", "Wallpaper", "--group", "org.kde.image", "--group", "General",
+                           "--key", "Image", Path(path).as_uri()], check=False)
+
+
 def set_wallpaper(image, screen="all", keep=True, theme=None, **_ignored):
     path = Path(image.removeprefix("file://")).expanduser().resolve()
     if not path.is_file():
@@ -140,6 +149,8 @@ def set_wallpaper(image, screen="all", keep=True, theme=None, **_ignored):
              f" if (!({cond})) return;" + body +
              " n++; }); print(n);")
     print(f"set {path.name} on {out.strip()} screen(s)")
+    if str(screen) in ("all", "0"):
+        set_lockscreen(path)
     if keep:
         remember(current_theme(), screen, path)
 
