@@ -71,7 +71,7 @@ PlasmoidItem {
     readonly property string settingsCmd: bin + "workshop-settings\""
     property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true,
                               launcherFolder: "recent", popupAnimations: true, autoTheme: false, loginCheck: true,
-                              gameModeAuto: true })
+                              gameModeAuto: true, gameModeGauges: false })
     function setSetting(key, value) {
         const s = Object.assign({}, settings);
         s[key] = value;
@@ -901,6 +901,12 @@ PlasmoidItem {
                 hint: i18n("On by itself when a game goes fullscreen, off when it closes")
                 checked: root.settings.gameModeAuto
                 onToggled: root.setSetting("gameModeAuto", !root.settings.gameModeAuto)
+            }
+            SettingSwitch {
+                label: i18n("Keep gauges during game mode")
+                hint: i18n("Watch load and temperatures while you play")
+                checked: root.settings.gameModeGauges
+                onToggled: root.setSetting("gameModeGauges", !root.settings.gameModeGauges)
             }
             SettingSwitch {
                 label: i18n("Health check at login")

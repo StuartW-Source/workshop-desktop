@@ -4,6 +4,7 @@
     workshop-gamemode on | off | toggle      by hand
     workshop-gamemode status                 JSON: on, auto, byAuto, game
     workshop-gamemode auto on|off            turn on by itself for fullscreen Steam games
+    workshop-gamemode gauges hide|show       hide the bar's gauges while on (default), or keep them
     workshop-gamemode game-started PID       (called by the launcher's KWin watcher)
     workshop-gamemode game-ended PID
 
@@ -11,7 +12,8 @@ While on:
 - power profile: performance (power-profiles-daemon);
 - animated wallpapers off (still images), blur effect unloaded;
 - Do Not Disturb on;
-- the bar's gauges (tachometer, GPU, coolant, fuel) hide and stop sampling;
+- the bar's gauges (tachometer, GPU, coolant, fuel) hide and stop sampling, unless you keep
+  them (`gauges show`: to watch temperatures and load while playing);
 - a detected game is registered with Feral GameMode (gamemoded) for its CPU / IO tweaks.
 Everything is put back exactly as it was when game mode ends: each setting's previous state is
 saved in ~/.config/workshop/gamemode.json. Started automatically, it ends when the game's last
@@ -28,7 +30,7 @@ HOME = Path.home()
 SCRIPTS = Path(__file__).resolve().parent
 STATE = HOME / ".config" / "workshop" / "gamemode.json"
 PALETTE = HOME / ".config" / "workshop" / "palette.json"
-DEFAULT = {"on": False, "auto": True, "byAuto": False, "game": 0, "saved": {}}
+DEFAULT = {"on": False, "auto": True, "hideGauges": True, "byAuto": False, "game": 0, "saved": {}}
 
 
 def run(*cmd):
@@ -109,7 +111,8 @@ def turn_on(by_auto=False, game=0):
         effect("unloadEffect", "better_blur_dx")
     if not saved["dnd"]:
         run(tool("workshop-controls"), "dnd", "on")
-    set_palette_flag(True)
+    if st["hideGauges"]:
+        set_palette_flag(True)
     gamemoded("RegisterGameByPID", game)
     return st
 
@@ -160,7 +163,7 @@ def main():
     cmd = a[0]
     if cmd == "status":
         st = load()
-        print(json.dumps({k: st[k] for k in ("on", "auto", "byAuto", "game")}))
+        print(json.dumps({k: st[k] for k in ("on", "auto", "hideGauges", "byAuto", "game")}))
     elif cmd == "on":
         turn_on()
     elif cmd == "off":
@@ -171,6 +174,12 @@ def main():
         st = load()
         st["auto"] = a[1] == "on"
         save(st)
+    elif cmd == "gauges" and len(a) > 1 and a[1] in ("hide", "show"):
+        st = load()
+        st["hideGauges"] = a[1] == "hide"
+        save(st)
+        if st["on"]:   # takes effect now if game mode is on
+            set_palette_flag(st["hideGauges"])
     elif cmd == "game-started" and len(a) > 1:
         st = load()
         pid = int(a[1])

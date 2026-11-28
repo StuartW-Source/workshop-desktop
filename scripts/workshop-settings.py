@@ -14,6 +14,7 @@ Keys:
     autoTheme          on|off      day/night theme schedule (times in the theme switcher)
     loginCheck         on|off      health check at login (a notification only if needed)
     gameModeAuto       on|off      game mode by itself for fullscreen Steam games
+    gameModeGauges     on|off      keep the bar's gauges visible during game mode
 """
 import importlib.util
 import json
@@ -80,6 +81,7 @@ def get():
         "autoTheme": bool(auto.get("enabled")),
         "loginCheck": AUTOSTART_CHECK.exists(),
         "gameModeAuto": bool(read_json(WORKSHOP / "gamemode.json", {"auto": True}).get("auto", True)),
+        "gameModeGauges": not read_json(WORKSHOP / "gamemode.json", {"hideGauges": True}).get("hideGauges", True),
     }
 
 
@@ -116,6 +118,8 @@ def set_value(key, value):
         run(str(HOME / ".local/bin/workshop-theme"), "auto", "on" if flag(value) else "off")
     elif key == "gameModeAuto":
         run(sys.executable, str(SCRIPTS / "workshop-gamemode.py"), "auto", "on" if flag(value) else "off")
+    elif key == "gameModeGauges":
+        run(sys.executable, str(SCRIPTS / "workshop-gamemode.py"), "gauges", "show" if flag(value) else "hide")
     elif key == "loginCheck":
         if flag(value):
             run(sys.executable, str(SCRIPTS / "workshop-check.py"), "--install-autostart")
