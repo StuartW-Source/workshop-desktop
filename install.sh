@@ -32,7 +32,7 @@ REPO_PKGS=(python-pyqt6 python-dbus python-pillow python-numpy ttf-ibm-plex ttf-
            layer-shell-qt qt6-shadertools qt6-declarative nodejs pacman-contrib cava
            power-profiles-daemon gamemode)
 AUR_PKGS=(plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasma6-applets-window-title
-          kwin-effects-better-blur-dx klassy kando-bin konsave
+          kwin-effects-better-blur-dx kwin-effect-rounded-corners-git klassy kando-bin konsave
           tela-circle-icon-theme-git bibata-cursor-theme-bin)
 missing() { local m=(); for p in "$@"; do pacman -Q "$p" &>/dev/null || m+=("$p"); done; echo "${m[@]:-}"; }
 if (( packages )); then

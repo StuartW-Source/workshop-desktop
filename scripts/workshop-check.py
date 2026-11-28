@@ -28,12 +28,14 @@ REPO_PKGS = ["python-pyqt6", "python-dbus", "python-pillow", "python-numpy", "tt
              "ttf-jetbrains-mono", "spectacle", "layer-shell-qt", "qt6-shadertools", "qt6-declarative",
              "nodejs", "pacman-contrib", "cava", "power-profiles-daemon", "gamemode"]
 AUR_PKGS = ["plasma6-applets-panel-colorizer", "plasma6-applets-kurve-git", "plasma6-applets-window-title",
-            "kwin-effects-better-blur-dx", "klassy", "kando-bin",
+            "kwin-effects-better-blur-dx", "kwin-effect-rounded-corners-git", "klassy", "kando-bin",
             "konsave", "tela-circle-icon-theme-git", "bibata-cursor-theme-bin"]
 # KWin effect id -> (what it is, how to fix it when it won't load)
 EFFECTS = {
     "better_blur_dx": ("bar and popup blur", "rebuild it for this Plasma: paru -S kwin-effects-better-blur-dx"),
     "workshoppopups": ("popup animations", f"re-run {SCRIPTS}/workshop-kwin.sh"),
+    "kwin4_effect_shapecorners": ("rounded window corners",
+                                  "rebuild it for this Plasma: paru -S kwin-effect-rounded-corners-git"),
 }
 PATCHED = {"luisbocanegra.audio.visualizer": "audio visualizer",
            "luisbocanegra.panel.colorizer": "Panel Colorizer"}
@@ -70,7 +72,10 @@ def checks():
 
     # KWin effects: configured on, but is KWin actually running them?
     if run("qdbus6", "org.kde.KWin", "/Effects").returncode == 0:
+        theme_now = (HOME / ".config/workshop/theme").read_text().strip() if (HOME / ".config/workshop/theme").exists() else ""
         for fx, (what, fix) in EFFECTS.items():
+            if fx == "kwin4_effect_shapecorners" and theme_now == "xp":
+                continue   # XP draws its own corners
             if kread("kwinrc", "Plugins", f"{fx}Enabled") != "true":
                 add(False, "effects", f"{what} ({fx}) is switched off", f"re-run {SCRIPTS}/workshop-kwin.sh")
                 continue

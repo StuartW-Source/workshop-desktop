@@ -72,7 +72,7 @@
     "DrawTitleBarSeparator": "false",
     "TitleBarTopMargin": "4.5",
     "TitleBarBottomMargin": "4.5",
-    "RoundAllCornersWhenNoBorders": "false"
+    "RoundAllCornersWhenNoBorders": "true"
   },
   "blurStrength": 4,
   "layout": "xp",
@@ -172,5 +172,6 @@
     "effect": "haze",
     "tint": "#ffffff",
     "intensity": 55
-  }
+  },
+  "roundedCorners": false
 }

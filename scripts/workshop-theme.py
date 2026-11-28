@@ -590,6 +590,8 @@ def apply(name, fade=True, wallpaper=True):
         # still resize from invisible edges); XP's thin blue frame on XP
         kw("kwinrc", "org.kde.kdecoration2", "BorderSize", deco.get("borderSize", "None"))
         kw("kwinrc", "org.kde.kdecoration2", "BorderSizeAuto", "false")
+        corners = t.get("roundedCorners", True)   # the rounded-corners effect (XP: off)
+        kw("kwinrc", "Plugins", "kwin4_effect_shapecornersEnabled", "true" if corners else "false")
         kw("kwinrc", "Effect-better-blur-dx", "BlurStrength", bar_blur() or t["blurStrength"])
 
         def kdeglobals():  # colour scheme, icons and fonts all write kdeglobals
@@ -605,6 +607,8 @@ def apply(name, fade=True, wallpaper=True):
             if "decoration" not in t:
                 sh("klassy-settings", "-w", tag(t))
             sh("qdbus6", "org.kde.KWin", "/KWin", "reconfigure")
+            sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects."
+               + ("loadEffect" if t.get("roundedCorners", True) else "unloadEffect"), "kwin4_effect_shapecorners")
             sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "better_blur_dx")
 
         def plasmashell():  # these all go through plasmashell's scripting, one after another
