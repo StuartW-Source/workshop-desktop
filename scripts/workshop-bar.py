@@ -39,10 +39,13 @@ ISLANDS_PRESET = THEME_PRESET.read_text().strip() if THEME_PRESET.exists() else 
 # Always enabled in the tray. Kept in the tray (not standalone) so their icons match the
 # tray's size: standalone icon applets grow to the full bar height.
 TRAY_ALWAYS = ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement",
-               "org.workshop.themeswitcher", "org.workshop.wallpapers", "org.workshop.pitboard"]
+               "org.workshop.themeswitcher", "org.workshop.wallpapers"]
 # Shown on the bar, in this order of preference; everything else goes in the ⌄ overflow.
-TRAY_SHOWN = ["org.workshop.pitboard", "org.workshop.themeswitcher", "org.workshop.wallpapers",
-              "org.kde.plasma.volume"]
+TRAY_SHOWN = ["org.workshop.themeswitcher", "org.workshop.wallpapers", "org.kde.plasma.volume"]
+# Never in the tray. The Pit Board sits on the bar next to it instead: inside the tray its popup
+# got the tray's header, whose back arrow leaves the Pit Board for the tray's list. On its own,
+# the Pit Board is the top level and its pages' own back arrows go one page up.
+TRAY_REMOVED = ["org.workshop.pitboard"]
 # Known items forced into the overflow (apps' own tray icons show unless listed here).
 TRAY_HIDDEN = ["org.kde.plasma.networkmanagement", "Claude_status_icon_1", "MouseForge", "MicForge", "Nextcloud", "Cachy-Update",
                "Arch-Update", "kando_status_icon_1", "xdg-desktop-portal-kde", "plasmashell_microphone",
@@ -83,6 +86,7 @@ BAR_LAYOUT = [
     "org.workshop.fuel",
     "|",
     "org.kde.plasma.systemtray",       # tray: theme + wallpaper popups, volume, network; rest in ⌄
+    "org.workshop.pitboard",           # quick panel (its own applet, not in the tray: see TRAY_REMOVED)
 ]
 
 
@@ -210,9 +214,10 @@ def bar_js(screen, old):
             g = take(old, item)
             gen = dict(g.get(("General",), {}))
             for key in ("extraItems", "knownItems"):
-                items = [x for x in gen.get(key, "").split(",") if x]
+                items = [x for x in gen.get(key, "").split(",") if x and x not in TRAY_REMOVED]
                 gen[key] = ",".join(items + [a for a in TRAY_ALWAYS if a not in items])
-            hidden = [x for x in gen.get("hiddenItems", "").split(",") if x and x not in TRAY_SHOWN]
+            hidden = [x for x in gen.get("hiddenItems", "").split(",")
+                      if x and x not in TRAY_SHOWN and x not in TRAY_REMOVED]
             gen["hiddenItems"] = ",".join(hidden + [x for x in TRAY_HIDDEN if x not in hidden])
             gen["shownItems"] = ",".join(TRAY_SHOWN)
             g[("General",)] = gen
@@ -339,11 +344,12 @@ def tray_fix_script():
     applet from the tray's config when its package is updated while plasmashell runs."""
     lists = {"extraItems": TRAY_ALWAYS, "knownItems": TRAY_ALWAYS, "shownItems": TRAY_SHOWN,
              "hiddenItems": TRAY_HIDDEN}
+    removed = json.dumps(TRAY_REMOVED)
     return ("var n = 0; panels().forEach(function (p) { p.widgets('org.kde.plasma.systemtray').forEach(function (t) {"
             " t.currentConfigGroup = ['General'];"
             f" var want = {json.dumps(lists)};"
             " Object.keys(want).forEach(function (k) {"
-            "  var cur = (t.readConfig(k) || '').toString().split(',').filter(function (x) { return x; });"
+            f"  var cur = (t.readConfig(k) || '').toString().split(',').filter(function (x) {{ return x && {removed}.indexOf(x) < 0; }});"
             "  want[k].forEach(function (x) { if (cur.indexOf(x) < 0) cur.push(x); });"
             # shown = exactly TRAY_SHOWN (so items moved to the overflow leave it); hidden never
             # holds a shown item

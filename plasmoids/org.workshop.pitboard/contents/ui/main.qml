@@ -51,6 +51,21 @@ PlasmoidItem {
     property var topApps: []
     property string theme: ""
     property string page: "main"      // main | themes | wallpapers | notifications | outputs | settings
+    // pages open from the main page (or from each other); back goes one page up, and the main
+    // page is the top: it has no back arrow
+    property var pageStack: []
+    function goTo(p) {
+        pageStack = pageStack.concat([page]);
+        page = p;
+    }
+    function goBack() {
+        if (!pageStack.length) {
+            page = "main";
+            return;
+        }
+        page = pageStack[pageStack.length - 1];
+        pageStack = pageStack.slice(0, -1);
+    }
 
     // ---- Workshop settings (workshop-settings) ------------------------------------------------
     readonly property string settingsCmd: bin + "workshop-settings\""
@@ -165,6 +180,7 @@ PlasmoidItem {
         if (!root.expanded)
             return;
         root.page = "main";
+        root.pageStack = [];
         root.run(root.topCmd);
         root.run(root.themeCmd);
         root.run(root.blurCmd);
@@ -184,6 +200,10 @@ PlasmoidItem {
 
     // ---- tray icon -------------------------------------------------------------------------------
     compactRepresentation: MouseArea {
+        // on the bar itself (not in the tray), so size it like the tray's icons
+        Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium * 1.7
+        Layout.preferredWidth: Layout.minimumWidth
+        Layout.maximumWidth: Layout.minimumWidth
         hoverEnabled: true
         onClicked: root.expanded = !root.expanded
         // the mouse glyph is narrow, so it takes the full icon size and the battery bar sits in
@@ -192,7 +212,7 @@ PlasmoidItem {
             id: mouseIcon
             anchors.centerIn: parent
             anchors.horizontalCenterOffset: root.mouseBattery >= 0 ? -Math.round(width * 0.22) : 0
-            width: Math.min(parent.width, parent.height)
+            width: Kirigami.Units.iconSizes.smallMedium
             height: width
             source: "input-mouse"
             isMask: true
@@ -451,7 +471,7 @@ PlasmoidItem {
         PlasmaComponents.ToolButton {
             visible: parent.back
             icon.name: "go-previous"
-            onClicked: root.page = "main"
+            onClicked: root.goBack()
         }
         PlasmaComponents.Label {
             id: lbl
@@ -464,10 +484,23 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
+        id: pages
+        // as tall as the page showing (the lists on the notifications and wallpaper pages get a
+        // fixed height), so there's no empty space below the main page
+        readonly property real pageHeight: {
+            let h = 0;
+            for (let i = 0; i < children.length; i++)
+                if (children[i].visible)
+                    h = Math.max(h, children[i].implicitHeight);
+            return h + Kirigami.Units.smallSpacing * 2;
+        }
         Layout.preferredWidth: Kirigami.Units.gridUnit * 22
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 42
         Layout.minimumWidth: Kirigami.Units.gridUnit * 20
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 34
+        Layout.preferredHeight: root.page === "notifications" ? Kirigami.Units.gridUnit * 34
+                              : root.page === "wallpapers" ? Kirigami.Units.gridUnit * 22
+                              : Math.max(Kirigami.Units.gridUnit * 12, pageHeight)
+        Layout.minimumHeight: Layout.preferredHeight
+        Layout.maximumHeight: Layout.preferredHeight
 
         // ---- main page ----
         ColumnLayout {
@@ -503,7 +536,7 @@ PlasmoidItem {
                 Toggle {
                     icon: root.wi("speaker")
                     label: root.currentSink ? root.currentSink.desc : i18n("Audio output")
-                    onClicked: root.page = "outputs"
+                    onClicked: root.goTo("outputs")
                 }
             }
 
@@ -516,7 +549,7 @@ PlasmoidItem {
                 PlasmaComponents.ToolButton {
                     text: i18n("All")
                     visible: notifs.count > 2
-                    onClicked: root.page = "notifications"
+                    onClicked: root.goTo("notifications")
                 }
                 PlasmaComponents.ToolButton {
                     icon.name: "edit-clear-all"
@@ -562,8 +595,8 @@ PlasmoidItem {
                 Tile { icon: root.wi("folder"); mask: true; label: i18n("Files"); onClicked: root.launchApp("org.kde.dolphin.desktop") }
                 Tile { icon: root.wi("terminal"); mask: true; label: i18n("Terminal"); onClicked: root.launchApp("com.mitchellh.ghostty.desktop") }
                 Tile { icon: root.wi("all"); mask: true; label: i18n("All apps"); onClicked: root.runAndClose(root.bin + "workshop-launcher\" toggle") }
-                Tile { themeGlyph: true; mask: true; label: i18n("Theme"); onClicked: root.page = "themes" }
-                Tile { icon: root.wi("image"); mask: true; label: i18n("Wallpaper"); onClicked: root.page = "wallpapers" }
+                Tile { themeGlyph: true; mask: true; label: i18n("Theme"); onClicked: root.goTo("themes") }
+                Tile { icon: root.wi("image"); mask: true; label: i18n("Wallpaper"); onClicked: root.goTo("wallpapers") }
                 Tile { icon: root.wi("camera"); mask: true; label: i18n("Screenshot"); onClicked: root.runAndClose("spectacle -r") }
                 Tile { icon: root.wi("lock"); mask: true; label: i18n("Lock"); onClicked: root.runAndClose("loginctl lock-session") }
             }
@@ -645,7 +678,7 @@ PlasmoidItem {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.page = "settings"
+                    onClicked: root.goTo("settings")
                 }
             }
             Item { Layout.fillHeight: true }
