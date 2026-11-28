@@ -89,29 +89,64 @@ PlasmoidItem {
     }
 
     // thin progress bar; seekable when `seekable`
+    // scrubbing: while the bar is held, the playhead follows the mouse and the time shows where it
+    // will land; letting go seeks there
+    property bool scrubbing: false
+    property real scrubFrac: 0
+    readonly property real shownPosition: scrubbing ? scrubFrac * length : position
+
     component Progress: Item {
         id: pr
         property bool seekable: false
-        implicitHeight: 14
-        readonly property real frac: root.length > 0 ? Math.min(1, root.position / root.length) : 0
+        readonly property bool canScrub: seekable && root.hasPlayer && root.player.canSeek && root.length > 0
+        readonly property bool active: canScrub && (seekMouse.containsMouse || seekMouse.pressed)
+        implicitHeight: 18
+        readonly property real frac: seekable && root.scrubbing ? root.scrubFrac
+                                   : (root.length > 0 ? Math.min(1, root.position / root.length) : 0)
         Rectangle {
+            id: track
             anchors.verticalCenter: parent.verticalCenter
-            width: parent.width; height: 4; radius: 2
+            width: parent.width
+            height: pr.active ? 6 : 4
+            radius: height / 2
             color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.15)
+            Behavior on height { NumberAnimation { duration: 90 } }
             Rectangle {
-                width: parent.width * pr.frac; height: parent.height; radius: 2
+                width: parent.width * pr.frac; height: parent.height; radius: parent.radius
                 color: Kirigami.Theme.highlightColor
             }
         }
+        // playhead knob, shown on hover / while dragging
+        Rectangle {
+            visible: pr.canScrub
+            width: seekMouse.pressed ? 16 : 13; height: width; radius: width / 2
+            x: Math.max(0, Math.min(pr.width - width, pr.width * pr.frac - width / 2))
+            anchors.verticalCenter: parent.verticalCenter
+            color: Kirigami.Theme.highlightColor
+            border.color: root.ink
+            border.width: 1
+            opacity: pr.active ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 90 } }
+            Behavior on width { NumberAnimation { duration: 90 } }
+        }
         MouseArea {
+            id: seekMouse
             anchors.fill: parent
-            enabled: pr.seekable && root.hasPlayer && root.player.canSeek && root.length > 0
+            anchors.topMargin: -6; anchors.bottomMargin: -6   // easier to grab
+            enabled: pr.canScrub
+            hoverEnabled: true
+            preventStealing: true
             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: (m) => {
-                const target = m.x / width * root.length;
+            function at(x) { return Math.max(0, Math.min(1, x / width)); }
+            onPressed: (m) => { root.scrubFrac = at(m.x); root.scrubbing = true; }
+            onPositionChanged: (m) => { if (pressed) root.scrubFrac = at(m.x); }
+            onReleased: (m) => {
+                const target = at(m.x) * root.length;
                 root.player.Seek(target - root.position);
                 root.player.updatePosition();
+                root.scrubbing = false;
             }
+            onCanceled: root.scrubbing = false
         }
     }
 
@@ -239,7 +274,12 @@ PlasmoidItem {
             Progress { Layout.fillWidth: true; seekable: true }
             RowLayout {
                 Layout.fillWidth: true
-                PlasmaComponents.Label { text: root.fmt(root.position); opacity: 0.55; font: Kirigami.Theme.smallFont }
+                PlasmaComponents.Label {
+                    text: root.fmt(root.shownPosition)
+                    opacity: root.scrubbing ? 1 : 0.55
+                    color: root.scrubbing ? Kirigami.Theme.highlightColor : Kirigami.Theme.textColor
+                    font: Kirigami.Theme.smallFont
+                }
                 Item { Layout.fillWidth: true }
                 PlasmaComponents.Label { text: root.fmt(root.length); opacity: 0.55; font: Kirigami.Theme.smallFont }
             }
