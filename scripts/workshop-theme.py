@@ -7,6 +7,9 @@
     workshop-theme build            # only (re)generate theme files, apply nothing
     workshop-theme snapshot         # apply each theme in turn and save it as konsave profile
                                     # workshop-<name>, then return to the current theme
+    workshop-theme auto             # day/night schedule as JSON
+    workshop-theme auto on [--day mist] [--night graphite] [--at 07:00 19:00]
+    workshop-theme auto off [same options: saved for later]
 
 A theme (presets/themes/<name>.json) sets: colour scheme, Plasma style, icons, cursor, fonts,
 Klassy decoration preset, blur strength, Panel Colorizer island preset, widget palette,
@@ -553,6 +556,122 @@ def end_fade(fader):
         proc.kill()
 
 
+# ---- automatic theme by time of day ---------------------------------------------------------
+AUTO_FILE = WORKSHOP / "autotheme.json"
+AUTO_DEFAULT = {"enabled": False, "day": "mist", "night": "graphite", "dayAt": "07:00",
+                "nightAt": "19:00", "last": 0}
+UNITS = HOME / ".config" / "systemd" / "user"
+AUTO_UNIT = "workshop-autotheme"
+
+
+def auto_load():
+    cfg = dict(AUTO_DEFAULT)
+    try:
+        cfg.update(json.loads(AUTO_FILE.read_text()))
+    except (OSError, ValueError):
+        pass
+    return cfg
+
+
+def auto_save(cfg):
+    WORKSHOP.mkdir(parents=True, exist_ok=True)
+    AUTO_FILE.write_text(json.dumps(cfg, indent=1) + "\n")
+
+
+def hhmm(v):
+    h, m = (int(x) for x in v.split(":"))
+    if not (0 <= h < 24 and 0 <= m < 60):
+        raise ValueError(v)
+    return h, m
+
+
+def auto_slot(cfg, now=None):
+    """(theme due now, when that period started) for the schedule."""
+    import datetime as dt
+    now = now or dt.datetime.now()
+    starts = []
+    for key, theme in (("dayAt", cfg["day"]), ("nightAt", cfg["night"])):
+        h, m = hhmm(cfg[key])
+        for back in (0, 1):
+            t = (now - dt.timedelta(days=back)).replace(hour=h, minute=m, second=0, microsecond=0)
+            if t <= now:
+                starts.append((t, theme))
+    start, theme = max(starts)
+    return theme, start.timestamp()
+
+
+def auto_units(cfg):
+    """A user timer that fires at both switch times, after login, and after a missed switch."""
+    UNITS.mkdir(parents=True, exist_ok=True)
+    tool = HOME / ".local" / "bin" / "workshop-theme"
+    (UNITS / f"{AUTO_UNIT}.service").write_text(
+        "[Unit]\nDescription=Workshop theme by time of day\nAfter=plasma-plasmashell.service\n\n"
+        f"[Service]\nType=oneshot\nExecStart={tool} auto tick\n")
+    (UNITS / f"{AUTO_UNIT}.timer").write_text(
+        "[Unit]\nDescription=Workshop theme by time of day\n\n[Timer]\n"
+        f"OnCalendar=*-*-* {cfg['dayAt']}:00\nOnCalendar=*-*-* {cfg['nightAt']}:00\n"
+        "OnStartupSec=20\nPersistent=true\nAccuracySec=1s\n\n[Install]\nWantedBy=timers.target\n")
+    sh("systemctl", "--user", "daemon-reload")
+
+
+def auto_tick():
+    """Apply the scheduled theme once per period. A theme you pick by hand stays until the next
+    switch time."""
+    cfg = auto_load()
+    if not cfg["enabled"]:
+        return
+    theme, started = auto_slot(cfg)
+    if cfg.get("last", 0) >= started:
+        return
+    for _ in range(60):  # at login, wait for the desktop shell
+        if sh("qdbus6", "org.kde.plasmashell", "/PlasmaShell").returncode == 0:
+            break
+        time.sleep(1)
+    current = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else ""
+    if theme != current:
+        apply(theme)
+    cfg["last"] = time.time()
+    auto_save(cfg)
+
+
+def auto_cmd(args, a):
+    cfg = auto_load()
+    if not args:
+        theme, _ = auto_slot(cfg)
+        print(json.dumps({**{k: cfg[k] for k in ("enabled", "day", "night", "dayAt", "nightAt")},
+                          "now": theme}))
+        return
+    themes = {f.stem for f in THEMES.glob("*.json")}
+    if args[0] in ("on", "off"):   # both take the schedule options, so edits are kept while off
+        for opt, key in (("--day", "day"), ("--night", "night")):
+            if opt in a:
+                v = a[a.index(opt) + 1]
+                if v not in themes:
+                    sys.exit(f"unknown theme: {v}")
+                cfg[key] = v
+        if "--at" in a:
+            i = a.index("--at")
+            hhmm(a[i + 1]); hhmm(a[i + 2])
+            cfg["dayAt"], cfg["nightAt"] = a[i + 1], a[i + 2]
+    if args[0] == "on":
+        cfg["enabled"], cfg["last"] = True, 0
+        auto_save(cfg)
+        auto_units(cfg)
+        sh("systemctl", "--user", "enable", "--now", f"{AUTO_UNIT}.timer")
+        sh("systemctl", "--user", "restart", f"{AUTO_UNIT}.timer")  # pick up new times
+        print(f"auto theme: {cfg['day']} from {cfg['dayAt']}, {cfg['night']} from {cfg['nightAt']}")
+        auto_tick()
+    elif args[0] == "off":
+        cfg["enabled"] = False
+        auto_save(cfg)
+        sh("systemctl", "--user", "disable", "--now", f"{AUTO_UNIT}.timer")
+        print("auto theme: off")
+    elif args[0] == "tick":
+        auto_tick()
+    else:
+        sys.exit(__doc__)
+
+
 # ---- main -------------------------------------------------------------------------------------
 def main():
     a = sys.argv[1:]
@@ -577,6 +696,8 @@ def main():
             set_bar_blur(args[1])
         else:
             print(bar_blur())
+    elif cmd == "auto":
+        auto_cmd(args[1:], a)
     elif cmd == "snapshot":
         cur = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else "graphite"
         for f in sorted(THEMES.glob("*.json")):

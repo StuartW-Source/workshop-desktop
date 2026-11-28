@@ -49,6 +49,11 @@ PlasmoidItem {
             const src = source.replace(/ #\d+$/, "");
             if (src === root.readCmd) {
                 root.current = (data["stdout"] || "").trim();
+            } else if (src === root.autoCmd) {
+                try { root.auto = JSON.parse(data["stdout"]); } catch (e) {}
+            } else if (src.indexOf(" auto ") >= 0) {
+                root.run(root.autoCmd);
+                root.run(root.readCmd);
             } else {
                 root.busy = false;
                 root.run(root.readCmd);
@@ -57,13 +62,39 @@ PlasmoidItem {
     }
     // bumped by workshop-theme through Plasma scripting after every switch
     readonly property string stamp: Plasmoid.configuration.workshopStamp || ""
-    onStampChanged: run(readCmd)
+    onStampChanged: { run(readCmd); run(autoCmd); }
     Timer { // fallback: pick up switches if a stamp was missed
         interval: 60000
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.run(root.readCmd)
+        onTriggered: { root.run(root.readCmd); root.run(root.autoCmd); }
+    }
+
+    // ---- day / night schedule (workshop-theme auto) ----
+    readonly property string autoCmd: tool + " auto"
+    property var auto: ({ enabled: false, day: "mist", night: "graphite", dayAt: "07:00", nightAt: "19:00" })
+    function nextTheme(name, step) {
+        const i = themes.findIndex(t => t.name === name);
+        return themes[(i + step + themes.length) % themes.length].name;
+    }
+    function shiftTime(hm, mins) {
+        const p = hm.split(":");
+        let t = (parseInt(p[0]) * 60 + parseInt(p[1]) + mins + 1440) % 1440;
+        return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0");
+    }
+    // edits show at once; the schedule is saved (and applied) a moment after the last click
+    function editAuto(change) {
+        const a = Object.assign({}, auto, change);
+        auto = a;
+        autoSave.restart();
+    }
+    Timer {
+        id: autoSave
+        interval: 1200
+        onTriggered: root.run(root.tool + (root.auto.enabled ? " auto on" : " auto off")
+            + " --day " + root.auto.day + " --night " + root.auto.night
+            + " --at " + root.auto.dayAt + " " + root.auto.nightAt)
     }
 
     function switchTo(name) {
@@ -143,6 +174,117 @@ PlasmoidItem {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.switchTo(tile.modelData.name)
+                    }
+                }
+            }
+        }
+        // day / night schedule
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            Layout.topMargin: 0
+            implicitHeight: autoCol.implicitHeight + Kirigami.Units.largeSpacing * 2
+            radius: 14
+            color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.06)
+            ColumnLayout {
+                id: autoCol
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+                RowLayout {
+                    Layout.fillWidth: true
+                    ColumnLayout {
+                        spacing: 0
+                        PlasmaComponents.Label { text: i18n("Day and night"); font.weight: Font.Medium }
+                        PlasmaComponents.Label {
+                            text: root.auto.enabled ? i18n("Switches theme at the times below")
+                                                    : i18n("Off: switch automatically by time")
+                            opacity: 0.6
+                            font: Kirigami.Theme.smallFont
+                        }
+                    }
+                    Item { Layout.fillWidth: true }
+                    // pill switch
+                    Rectangle {
+                        width: 44; height: 24; radius: 12
+                        color: root.auto.enabled ? Kirigami.Theme.highlightColor
+                                                 : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.18)
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Rectangle {
+                            width: 18; height: 18; radius: 9
+                            y: 3
+                            x: root.auto.enabled ? parent.width - width - 3 : 3
+                            color: "white"
+                            Behavior on x { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.editAuto({ enabled: !root.auto.enabled })
+                        }
+                    }
+                }
+                Repeater {
+                    model: [{ key: "day", at: "dayAt", label: i18n("Day"), icon: "weather-clear" },
+                            { key: "night", at: "nightAt", label: i18n("Night"), icon: "weather-clear-night" }]
+                    delegate: RowLayout {
+                        id: slot
+                        required property var modelData
+                        Layout.fillWidth: true
+                        opacity: root.auto.enabled ? 1 : 0.45
+                        spacing: Kirigami.Units.smallSpacing
+                        Kirigami.Icon {
+                            source: slot.modelData.icon
+                            Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                            Layout.preferredHeight: Layout.preferredWidth
+                        }
+                        PlasmaComponents.Label { text: slot.modelData.label; Layout.preferredWidth: Kirigami.Units.gridUnit * 2.5 }
+                        // theme: click for the next one (right-click: previous)
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: Kirigami.Units.gridUnit * 1.6
+                            radius: height / 2
+                            color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, themeMouse.containsMouse ? 0.14 : 0.08)
+                            readonly property var t: root.themes.find(x => x.name === root.auto[slot.modelData.key]) || root.themes[0]
+                            RowLayout {
+                                anchors.centerIn: parent
+                                spacing: Kirigami.Units.smallSpacing
+                                ThemeSwatch {
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.small
+                                    Layout.preferredHeight: Layout.preferredWidth
+                                    base: parent.parent.t.base
+                                    accent: parent.parent.t.accent
+                                }
+                                PlasmaComponents.Label { text: parent.parent.t.title }
+                            }
+                            MouseArea {
+                                id: themeMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: (m) => {
+                                    const c = {};
+                                    c[slot.modelData.key] = root.nextTheme(root.auto[slot.modelData.key], m.button === Qt.RightButton ? -1 : 1);
+                                    root.editAuto(c);
+                                }
+                            }
+                        }
+                        // time: − / + in half hours
+                        PlasmaComponents.ToolButton {
+                            icon.name: "list-remove"
+                            onClicked: { const c = {}; c[slot.modelData.at] = root.shiftTime(root.auto[slot.modelData.at], -30); root.editAuto(c); }
+                        }
+                        PlasmaComponents.Label {
+                            text: root.auto[slot.modelData.at]
+                            font.family: "monospace"
+                            horizontalAlignment: Text.AlignHCenter
+                            Layout.preferredWidth: Kirigami.Units.gridUnit * 2.6
+                        }
+                        PlasmaComponents.ToolButton {
+                            icon.name: "list-add"
+                            onClicked: { const c = {}; c[slot.modelData.at] = root.shiftTime(root.auto[slot.modelData.at], 30); root.editAuto(c); }
+                        }
                     }
                 }
             }
