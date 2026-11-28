@@ -2,9 +2,11 @@
 //   TEMP  red    CPU >= 90 °C or GPU junction >= 100 °C      (sensors, 2 s)
 //   DISK  amber  less than 10 % free disk space                (sensor, 30 s)
 //   UPD   amber  pending updates (`checkupdates`)               (every 30 min)
-//   SYS   red    failed systemd units, system or user          (every 60 s)
-// In the bar only lit lamps are shown, and the widget hides itself when all is clear (the
-// popup, opened by clicking a lamp, still lists all four). On the desktop all lamps show.
+//   SYS   red    failed systemd units, system or user          (every 5 min)
+// In the bar only lit lamps are shown, and the widget hides itself when all is clear. Clicking a
+// lamp opens a card listing all four; UPD opens the CachyOS updater (cachy-update) and SYS an
+// overview of the failed units (workshop-failed-units), each in a terminal opened by the
+// launcher. On the desktop all lamps show.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -43,10 +45,12 @@ PlasmoidItem {
           detail: i18n("Disk: %1 % free", Math.round(diskFree.value || 0)) },
         { key: "UPD", icon: Qt.resolvedUrl("shared/lamp-service.svg"), color: workshopPalette.warn,
           on: updates > 0,
-          detail: i18np("%1 update pending", "%1 updates pending", updates) },
+          detail: updates > 0 ? i18np("%1 update pending", "%1 updates pending", updates) : i18n("Up to date"),
+          action: i18n("Update"), command: "cachy-update" },
         { key: "SYS", icon: Qt.resolvedUrl("shared/lamp-engine.svg"), color: workshopPalette.danger,
           on: failedUnits > 0,
-          detail: failedUnits > 0 ? i18n("Failed units: %1", failedList) : i18n("No failed units") },
+          detail: failedUnits > 0 ? i18n("Failed units: %1", failedList) : i18n("No failed units"),
+          action: i18n("Details"), command: "workshop-failed-units" },
     ]
     readonly property int litCount: lamps.filter(l => l.on).length
     readonly property var litLamps: lamps.filter(l => l.on)
@@ -85,6 +89,22 @@ PlasmoidItem {
             }
         }
     }
+    // a lamp's action, in a terminal window opened by the Workshop launcher (outside
+    // plasmashell, in the user's terminal); refresh the lamps a little later
+    function openAction(lamp) {
+        root.expanded = false;
+        root.run("qdbus6 org.workshop.Launcher /Launcher org.workshop.Launcher.runInTerminal "
+                 + "'" + lamp.command.replace(/'/g, "") + "'");
+        recheck.restart();
+    }
+    // opening the card re-reads the failed units, so a fixed unit doesn't linger (cheap)
+    onExpandedChanged: if (expanded) root.run(root.failedCmd)
+    Timer {
+        id: recheck
+        interval: 120000   // after the update or a fix, look again
+        onTriggered: { root.run(root.updatesCmd); root.run(root.failedCmd); }
+    }
+
     // Each bar (one per screen) has its own instance; a random start offset keeps them from
     // running checkupdates at the same moment.
     Timer {
@@ -145,13 +165,13 @@ PlasmoidItem {
         Row {
             id: lampRow
             anchors.centerIn: parent
-            spacing: Kirigami.Units.smallSpacing
+            spacing: Math.round(Kirigami.Units.smallSpacing * 0.75)
             Repeater {
                 model: root.litLamps
                 Lamp {
                     required property var modelData
                     info: modelData
-                    size: Math.round(lampRow.parent.height * 0.62)
+                    size: Math.round(lampRow.parent.height * 0.55)
                 }
             }
         }
@@ -161,40 +181,75 @@ PlasmoidItem {
         }
     }
 
-    fullRepresentation: Item {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 16
-        Layout.preferredHeight: grid.implicitHeight + Kirigami.Units.largeSpacing * 2
-        GridLayout {
-            id: grid
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: Kirigami.Units.largeSpacing
-            columns: 2
-            rowSpacing: Kirigami.Units.smallSpacing
-            columnSpacing: Kirigami.Units.largeSpacing
-            Repeater {
-                model: root.lamps
-                delegate: Lamp {
-                    required property var modelData
-                    info: modelData
-                    Layout.row: index
-                    required property int index
+    // the card: one tile per lamp; updates and failed units open their tool when clicked
+    fullRepresentation: ColumnLayout {
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 19
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 16
+        spacing: Kirigami.Units.smallSpacing
+        Item { Layout.preferredHeight: 2 }
+        readonly property color ink: Kirigami.Theme.textColor
+        Repeater {
+            model: root.lamps
+            delegate: Rectangle {
+                id: tile
+                required property var modelData
+                readonly property bool actionable: !!modelData.command
+                Layout.fillWidth: true
+                Layout.margins: Kirigami.Units.smallSpacing
+                Layout.topMargin: 0
+                Layout.bottomMargin: 0
+                implicitHeight: row.implicitHeight + Kirigami.Units.largeSpacing * 1.4
+                radius: 14
+                color: actionable && tileMouse.containsMouse ? Qt.rgba(parent.ink.r, parent.ink.g, parent.ink.b, 0.12)
+                                                             : Qt.rgba(parent.ink.r, parent.ink.g, parent.ink.b, 0.05)
+                Behavior on color { ColorAnimation { duration: 100 } }
+                RowLayout {
+                    id: row
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.largeSpacing
+                    anchors.rightMargin: Kirigami.Units.largeSpacing
+                    spacing: Kirigami.Units.largeSpacing
+                    Lamp {
+                        info: tile.modelData
+                        size: Kirigami.Units.iconSizes.medium
+                        Layout.alignment: Qt.AlignVCenter
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        Text {
+                            text: tile.modelData.key
+                            color: workshopPalette.dim
+                            font.family: Kirigami.Theme.fixedWidthFont.family
+                            font.pixelSize: 11
+                            font.letterSpacing: 0.6
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: tile.modelData.detail
+                            color: tile.modelData.on ? Kirigami.Theme.textColor : workshopPalette.dim
+                            wrapMode: Text.Wrap
+                        }
+                    }
+                    Text {   // "Update ›", "Details ›"
+                        visible: tile.actionable
+                        text: tile.modelData.action + "  ›"
+                        color: tileMouse.containsMouse ? workshopPalette.accent : workshopPalette.dim
+                        font.family: Kirigami.Theme.fixedWidthFont.family
+                        font.pixelSize: 12
+                        Layout.alignment: Qt.AlignVCenter
+                    }
                 }
-            }
-            Repeater {
-                model: root.lamps
-                delegate: Text {
-                    required property var modelData
-                    required property int index
-                    Layout.row: index
-                    Layout.column: 1
-                    Layout.fillWidth: true
-                    text: modelData.detail
-                    color: modelData.on ? workshopPalette.ink : workshopPalette.dim
-                    wrapMode: Text.Wrap
+                MouseArea {
+                    id: tileMouse
+                    anchors.fill: parent
+                    enabled: tile.actionable
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.openAction(tile.modelData)
                 }
             }
         }
+        Item { Layout.preferredHeight: Kirigami.Units.smallSpacing }
     }
 }

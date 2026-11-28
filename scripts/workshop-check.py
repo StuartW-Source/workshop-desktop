@@ -39,7 +39,8 @@ EFFECTS = {
 }
 PATCHED = {"luisbocanegra.audio.visualizer": "audio visualizer",
            "luisbocanegra.panel.colorizer": "Panel Colorizer"}
-TOOLS = ["workshop-theme", "workshop-wallpaper", "workshop-launcher", "workshop-controls", "workshop-check"]
+TOOLS = ["workshop-theme", "workshop-wallpaper", "workshop-launcher", "workshop-controls", "workshop-check",
+         "workshop-failed-units"]
 
 
 def run(*cmd):

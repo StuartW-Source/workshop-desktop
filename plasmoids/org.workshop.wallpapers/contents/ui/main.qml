@@ -103,7 +103,7 @@ PlasmoidItem {
     // ---- bar button ------------------------------------------------------------------------------
     compactRepresentation: MouseArea {
         // the same width as the other icons in the pill
-        Layout.minimumWidth: Math.round(Kirigami.Units.iconSizes.smallMedium * 1.7)
+        Layout.minimumWidth: Math.round(Kirigami.Units.iconSizes.smallMedium * 1.35)
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
         hoverEnabled: true

@@ -238,7 +238,7 @@ PlasmoidItem {
     // ---- tray icon -------------------------------------------------------------------------------
     compactRepresentation: MouseArea {
         // on the bar itself (not in the tray), so size it like the tray's icons
-        Layout.minimumWidth: Math.round(Kirigami.Units.iconSizes.smallMedium * 1.7)   // whole pixels: no seam
+        Layout.minimumWidth: Math.round(Kirigami.Units.iconSizes.smallMedium * 1.35)   // whole pixels: no seam
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
         hoverEnabled: true

@@ -351,6 +351,22 @@ class RightPill(unittest.TestCase):
         self.assertIn("root.mouseBattery", compact)   # the battery level stays at a glance
 
 
+class WarningCard(unittest.TestCase):
+    def test_lamps_open_their_tools(self):
+        qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
+        self.assertIn('command: "cachy-update"', qml)
+        self.assertIn('command: "workshop-failed-units"', qml)
+        self.assertIn("org.workshop.Launcher.runInTerminal", qml)
+        self.assertIn("def runInTerminal(self, cmd)", (SCRIPTS / "workshop-launcher.py").read_text())
+        self.assertIn("workshop-failed-units", (SCRIPTS / "install-cli.sh").read_text())
+
+    def test_failed_units_overview_runs(self):
+        r = subprocess.run(["bash", str(SCRIPTS / "workshop-failed-units.sh")], capture_output=True, text=True, timeout=20)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("System units", r.stdout)
+        self.assertIn("User units", r.stdout)
+
+
 class Mixer(unittest.TestCase):
     def test_mixer_page(self):
         qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()

@@ -453,3 +453,18 @@ temperature gauge.
 - Restarting Plasma now clears systemd's start limit first: several restarts close together
   (an install, a switch to or from XP) could otherwise leave Plasma stopped.
 
+## Tighter pills; clickable warning card (2026-11-28)
+- Right pill: the theme, wallpaper and quick panel buttons are narrower (1.35 × the icon size,
+  was 1.7), so the four sit closer together.
+- Monitoring pill: the readouts keep their spacing on the right (1 px left, 8 px right), and a
+  self-hiding widget at an island's edge next to a fixed one (the warning lamps before CPU) now
+  pads only its outer side: the lamp sits about 10 px from CPU instead of 20+. Lamps are a little
+  smaller and closer together.
+- Warning card: one tile per lamp; **Updates** opens the CachyOS updater (`cachy-update`) and
+  **Failed units** opens `workshop-failed-units` (new: each failed system/user unit with its
+  status and last log lines, and how to restart, read the log or clear the list), both in a
+  terminal opened by the launcher (`runInTerminal` on its D-Bus interface), so they are normal
+  windows outside plasmashell. Opening the card re-reads the failed units; after an action the
+  lamps re-check two minutes later. Checked with a deliberately failed test unit (since cleared)
+  and by opening the updater (closed at its prompt; nothing was updated).
+

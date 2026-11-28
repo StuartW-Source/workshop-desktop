@@ -815,6 +815,10 @@ def run_daemon():
             backend.clipboardToggled.emit()
 
         @pyqtSlot(str)
+        def runInTerminal(self, cmd):      # from widgets (e.g. the warning lamps' card): a terminal
+            backend.runCommand(cmd, "term")   # window of its own, outside plasmashell
+
+        @pyqtSlot(str)
         def snapOpen(self, info):          # from workshop-snap.js: Meta+Z
             backend.snapOpen.emit(backend.snap_info(info))
 

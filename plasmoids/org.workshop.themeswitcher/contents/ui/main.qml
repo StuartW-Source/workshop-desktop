@@ -115,7 +115,7 @@ PlasmoidItem {
     // tray icon: a single lamp in the current theme's colour
     component TrayLamp: MouseArea {
         // on the bar (not in the tray): the same width as the other icons in the pill
-        Layout.minimumWidth: Math.round(Kirigami.Units.iconSizes.smallMedium * 1.7)
+        Layout.minimumWidth: Math.round(Kirigami.Units.iconSizes.smallMedium * 1.35)
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
         readonly property int glyph: Math.min(width, height, Kirigami.Units.iconSizes.smallMedium)

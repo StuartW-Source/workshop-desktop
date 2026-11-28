@@ -105,7 +105,9 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
 
 ## What's on the desktop
 
-- **Bar** (one per screen): desktop dots and window title; clock and media; warning lamps and
+- **Bar** (one per screen): desktop dots and window title; clock and media; warning lamps
+  (temperature, disk, updates, failed services; click for a card where Updates opens the CachyOS
+  updater and Failed units an overview with each unit's status and log) and
   system readouts (CPU load and temperature, GPU load and temperature, RAM), each with a thin
   bar in the theme's accent that turns amber/red when busy or hot. Click one for its card: the
   value large, a one-minute graph and details (temperatures and clocks; VRAM, power and fan;
@@ -163,6 +165,7 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
 | `workshop-settings` | read and change every Workshop setting |
 | `workshop-gamemode` | game mode on/off/auto, keep gauges |
 | `workshop-controls` | DND, night light, mic, outputs, inputs, mic monitor |
+| `workshop-failed-units` | failed system and user services: status, last log lines, how to fix |
 | `workshop-check` | health check: packages, effects, widgets, restyled screens, launcher, snap layouts |
 
 Setup scripts you may want again (in `scripts/`):
@@ -179,7 +182,7 @@ Setup scripts you may want again (in `scripts/`):
 ```bash
 tests/run.sh
 ```
-About 64 standard-library tests in under two seconds, never touching the running desktop:
+About 66 standard-library tests in under two seconds, never touching the running desktop:
 every script compiles and uses no undefined names, shell and QML syntax, theme files, the
 calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the
 restyled screens (installed and undone in a sandbox), the lock card's interface, the boot

@@ -31,15 +31,18 @@ Item {
         return Math.round(v || 0) + "%";
     }
 
-    readonly property int pad: Math.round(Kirigami.Units.smallSpacing * 1.75)   // space between readouts
-    Layout.minimumWidth: row.implicitWidth + 2 * pad
-    Layout.preferredWidth: row.implicitWidth + 2 * pad
-    Layout.maximumWidth: row.implicitWidth + 2 * pad
+    // the space between readouts sits mostly on the right, so whatever comes before the first
+    // one (the warning lamps) stays close to it
+    readonly property int padLeft: 1
+    readonly property int padRight: Math.round(Kirigami.Units.smallSpacing * 2)
+    Layout.minimumWidth: row.implicitWidth + padLeft + padRight
+    Layout.preferredWidth: Layout.minimumWidth
+    Layout.maximumWidth: Layout.minimumWidth
     Layout.fillHeight: true
 
     RowLayout {
         id: row
-        x: cr.pad
+        x: cr.padLeft
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: -1
         spacing: Math.round(Kirigami.Units.smallSpacing * 0.9)
