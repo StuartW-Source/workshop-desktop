@@ -307,6 +307,19 @@ class Readouts(unittest.TestCase):
                 self.assertEqual("showTemp: true" in qml, temp)
         self.assertTrue((SHARED / "CompactReadout.qml").exists())
 
+    def test_popups_are_vitals_cards(self):
+        """Clicking a readout opens a card, not a dial; its extra sensors run only while open."""
+        for w in ("tachometer", "gpu", "fuel"):
+            qml = (REPO / "plasmoids" / f"org.workshop.{w}" / "contents/ui/main.qml").read_text()
+            full = qml[qml.index("fullRepresentation:"):]
+            with self.subTest(widget=w):
+                self.assertIn("VitalsCard {", full)
+                self.assertNotIn("Dial {", qml)
+                self.assertIn("history: root.history", full)
+                extra = qml.count("enabled: !workshopPalette.gameMode && root.expanded")
+                self.assertGreater(extra, 0)
+        self.assertTrue((SHARED / "VitalsCard.qml").exists())
+
     def test_temperature_dial_is_off_the_bar(self):
         src = (SCRIPTS / "workshop-bar.py").read_text()
         self.assertNotIn('    "org.workshop.coolant",', src)

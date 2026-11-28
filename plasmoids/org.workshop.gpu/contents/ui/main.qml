@@ -1,6 +1,6 @@
 // GPU: on the bar a labelled readout (load, junction temperature, a thin load bar); click for
-// the full boost gauge (load on the main needle, VRAM on the second, BOOST light at 95 %).
-// Load polled at 1 s, VRAM and temperature at 2 s.
+// the GPU card (load large, a one-minute graph, temperatures, VRAM, power, clock, fan).
+// Load polled at 1 s, VRAM and temperature at 2 s; the card's extra sensors only while it's open.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -47,6 +47,68 @@ PlasmoidItem {
         updateRateLimit: 2000
     }
 
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: edgeTemp
+        sensorId: "gpu/gpu0/temperature"
+        updateRateLimit: 2000
+    }
+
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: vramUsed
+        sensorId: "gpu/gpu0/usedVram"
+        updateRateLimit: 2000
+    }
+
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: vramTotal
+        sensorId: "gpu/gpu0/totalVram"
+        updateRateLimit: 60000
+    }
+
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: power
+        sensorId: "gpu/gpu0/power1"   // package power (PPT)
+        updateRateLimit: 2000
+    }
+
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: clock
+        sensorId: "gpu/gpu0/coreFrequency"
+        updateRateLimit: 2000
+    }
+
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: fan
+        sensorId: "gpu/gpu0/fan1"
+        updateRateLimit: 2000
+    }
+
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: gpuName
+        sensorId: "gpu/gpu0/name"
+        updateRateLimit: 60000
+    }
+
+    // the last minute, for the card's graph (sampled only outside game mode)
+    property var history: []
+    Timer {
+        interval: 1000
+        repeat: true
+        running: !workshopPalette.gameMode
+        onTriggered: {
+            const h = root.history.slice(-59);
+            h.push(root.load);
+            root.history = h;
+        }
+    }
+
     compactRepresentation: CompactReadout {
         pal: workshopPalette
         plasmoidItem: root
@@ -61,29 +123,32 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 12
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 12
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 7
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 7
-
-        Dial {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
+        Layout.preferredWidth: vitals.width + 28
+        Layout.preferredHeight: vitals.implicitHeight + 28
+        Layout.minimumWidth: Layout.preferredWidth
+        Layout.minimumHeight: Layout.preferredHeight
+        VitalsCard {
+            id: vitals
+            x: 14
+            y: 14
+            width: 340
             pal: workshopPalette
-            majorCount: 5
-            minorPerMajor: 4
-            labels: ["0", "20", "40", "60", "80", "100"]
+            label: "GPU"
+            subtitle: (gpuName.value || "").replace(/^.*\[(.*)\].*$/, "$1")
             value: root.load
-            secondValue: root.vram
-            zoneFrom: root.boostLine
-            zone2From: 80
-            zone2To: root.boostLine
-            title: "<font color='" + workshopPalette.needle + "'>GPU</font> · <font color='" + workshopPalette.second + "'>VRAM</font>"
-            // coloured like the needles: load = main needle, VRAM = second needle
-            readout: "<font color='" + workshopPalette.needle + "'>" + Math.round(root.load) + "%</font>  "
-                     + "<font color='" + workshopPalette.second + "'>" + Math.round(root.vram) + "%</font>"
-            lightText: "BOOST"
-            lightOn: root.load >= root.boostLine
+            secondText: Math.round(root.temp) + "°"
+            secondColor: root.temp >= 100 ? workshopPalette.danger : root.temp >= 90 ? workshopPalette.warn : Kirigami.Theme.textColor
+            history: root.history
+            warnFrom: 80
+            dangerFrom: root.boostLine
+            stats: [
+                { label: "JUNCTION", value: Math.round(root.temp) + " °C" },
+                { label: "EDGE", value: Math.round(edgeTemp.value || 0) + " °C" },
+                { label: "VRAM", value: (vramUsed.formattedValue || "–") + " · " + Math.round(root.vram) + "%" },
+                { label: "POWER", value: power.formattedValue || "–" },
+                { label: "CLOCK", value: clock.formattedValue || "–" },
+                { label: "FAN", value: fan.formattedValue || "–" }
+            ]
         }
     }
 }

@@ -1,5 +1,6 @@
-// RAM: on the bar a labelled readout (memory in use, a thin bar); click for the full fuel-style
-// gauge (a 120° sweep, red zone and an amber RAM light from 90 %). Polled every 2 s. (Disk space is still watched by the DISK warning lamp.)
+// RAM: on the bar a labelled readout (memory in use, a thin bar); click for the memory card
+// (use large, a one-minute graph, what's in use, applications, cache, free, swap).
+// Polled every 2 s; the card's extra sensors only while it's open.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -46,6 +47,54 @@ PlasmoidItem {
         updateRateLimit: 60000
     }
 
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: appMem
+        sensorId: "memory/physical/application"
+        updateRateLimit: 2000
+    }
+
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: cacheMem
+        sensorId: "memory/physical/cache"
+        updateRateLimit: 2000
+    }
+
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: freeMem
+        sensorId: "memory/physical/free"
+        updateRateLimit: 2000
+    }
+
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: swapUsed
+        sensorId: "memory/swap/used"
+        updateRateLimit: 2000
+    }
+
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
+        id: swapTotal
+        sensorId: "memory/swap/total"
+        updateRateLimit: 60000
+    }
+
+    // the last minute, for the card's graph (sampled only outside game mode)
+    property var history: []
+    Timer {
+        interval: 2000
+        repeat: true
+        running: !workshopPalette.gameMode
+        onTriggered: {
+            const h = root.history.slice(-29);
+            h.push(root.usedPct);
+            root.history = h;
+        }
+    }
+
     compactRepresentation: CompactReadout {
         pal: workshopPalette
         plasmoidItem: root
@@ -56,29 +105,29 @@ PlasmoidItem {
     }
 
     fullRepresentation: Item {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 12
-        Layout.preferredHeight: Kirigami.Units.gridUnit * 12
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 7
-        Layout.minimumHeight: Kirigami.Units.gridUnit * 7
-
-        Dial {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
+        Layout.preferredWidth: vitals.width + 28
+        Layout.preferredHeight: vitals.implicitHeight + 28
+        Layout.minimumWidth: Layout.preferredWidth
+        Layout.minimumHeight: Layout.preferredHeight
+        VitalsCard {
+            id: vitals
+            x: 14
+            y: 14
+            width: 340
             pal: workshopPalette
-            startAngle: -60
-            sweep: 120
-            majorCount: 4
-            minorPerMajor: 2
-            labels: ["0", "", "50", "", "100"]
+            label: "RAM"
+            subtitle: (usedSensor.formattedValue || "–") + " of " + (totalSensor.formattedValue || "–") + " in use"
             value: root.usedPct
-            zoneFrom: root.highUse
-            zone2From: 75
-            zone2To: root.highUse
-            title: "RAM %"
-            readout: usedSensor.formattedValue + " / " + totalSensor.formattedValue
-            lightText: "RAM"
-            lightOn: root.high
-            lightColor: workshopPalette.warn
+            history: root.history
+            historyLength: 30   // one sample every 2 s
+            warnFrom: 80
+            dangerFrom: root.highUse
+            stats: [
+                { label: "APPLICATIONS", value: appMem.formattedValue || "–" },
+                { label: "CACHE", value: cacheMem.formattedValue || "–" },
+                { label: "FREE", value: freeMem.formattedValue || "–" },
+                { label: "SWAP", value: (swapUsed.formattedValue || "–") + " · " + Math.round(100 * (swapUsed.value || 0) / Math.max(1, swapTotal.value || 1)) + "%" }
+            ]
         }
     }
 }

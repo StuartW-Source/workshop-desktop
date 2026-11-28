@@ -409,3 +409,16 @@ temperature sensor (2 s, stopped in game mode), so the separate temperature dial
 (`org.workshop.coolant`) left the bar; it's still available on the desktop. Clicking a readout
 still opens its full gauge. Checked on Lightning, Mist and Crimson.
 
+## Readout cards instead of the dial popups (2026-11-28)
+Clicking a bar readout opened the old dial gauges. Each now opens a card in the same style
+(`plasmoids/shared/VitalsCard.qml`): the label and part name (CPU model from /proc/cpuinfo, GPU
+model), the value large in the monospace font with the temperature beside it, a one-minute
+history graph in the accent (amber/red past the warning line, which is drawn dashed), and
+detail tiles:
+- CPU: hottest and average temperature, clock and peak clock, user/system load, threads.
+- GPU: junction and edge temperature, VRAM, power (PPT), core clock, fan.
+- RAM: applications, cache, free, swap.
+The history is sampled with the readout (1 s, RAM 2 s; not in game mode); the extra detail
+sensors only run while the card is open. The dial (`Dial.qml`) is kept for the desktop
+temperature gauge.
+
