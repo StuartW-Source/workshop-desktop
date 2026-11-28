@@ -638,6 +638,53 @@ def run_daemon():
                 QGuiApplication.clipboard().setText(text)
 
         @pyqtSlot(result=str)
+        def launcherStyle(self):   # "xp" while the XP theme is on: the start-menu look
+            try:
+                return "xp" if (HOME / ".config/workshop/theme").read_text().strip() == "xp" else "workshop"
+            except OSError:
+                return "workshop"
+
+        @pyqtSlot(result="QVariantMap")
+        def userInfo(self):        # name and picture for the XP start menu's header
+            import pwd
+            pw = pwd.getpwuid(os.getuid())
+            name = pw.pw_gecos.split(",")[0] or pw.pw_name
+            avatar = ""
+            for f in (HOME / ".face.icon", HOME / ".face", Path("/var/lib/AccountsService/icons") / pw.pw_name):
+                if f.is_file():
+                    avatar = QUrl.fromLocalFile(str(f)).toString()
+                    break
+            return {"name": name, "avatar": avatar}
+
+        @pyqtSlot(result="QVariantList")
+        def pinnedApps(self):      # XP start menu, top left: the web browser and the mail app
+            by_id = {a["id"]: a for a in self.apps}
+            out = []
+            web = subprocess.run(["xdg-settings", "get", "default-web-browser"], capture_output=True, text=True).stdout.strip()
+            mail = subprocess.run(["xdg-mime", "query", "default", "x-scheme-handler/mailto"],
+                                  capture_output=True, text=True).stdout.strip()
+            if web in by_id:
+                out.append({**by_id[web], "title": "Internet"})
+            if mail in by_id and mail != web and "email" in by_id[mail].get("terms", ""):   # a real mail app
+                out.append({**by_id[mail], "title": "E-mail"})
+            elif "org.kde.dolphin.desktop" in by_id:
+                out.append({**by_id["org.kde.dolphin.desktop"], "title": "Files"})
+            return out
+
+        @pyqtSlot()
+        def logOff(self):          # KDE's own log-out confirmation
+            subprocess.Popen(["qdbus6", "org.kde.LogoutPrompt", "/LogoutPrompt", "org.kde.LogoutPrompt.promptLogout"],
+                             start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        @pyqtSlot(result=str)
+        def homeDir(self):
+            return str(HOME)
+
+        @pyqtSlot(str)
+        def askPower(self, action):   # the start menu's Turn Off Computer
+            self.powerRequested.emit(action, False)
+
+        @pyqtSlot(result=str)
         def defaultFolder(self):   # workshop-settings launcherFolder
             try:
                 return json.loads((HOME / ".config/workshop/launcher.json").read_text()).get("defaultFolder", "recent")
@@ -667,6 +714,10 @@ def run_daemon():
         def doPower(self, action):
             # KDE's own logout-and-shutdown / reboot: apps are asked to close (and save) first;
             # no countdown, the card was the confirmation
+            if action == "suspend":   # XP's Stand By
+                subprocess.Popen(["systemctl", "suspend"], start_new_session=True,
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return
             method = {"shutdown": "logoutAndShutdown", "reboot": "logoutAndReboot"}.get(action)
             if method:
                 subprocess.Popen(["qdbus6", "org.kde.Shutdown", "/Shutdown", f"org.kde.Shutdown.{method}"],
@@ -733,7 +784,9 @@ def run_daemon():
     engine.load(QUrl.fromLocalFile(str(QML)))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power.qml")))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-clipboard.qml")))
-    if len(engine.rootObjects()) < 3:
+    engine.load(QUrl.fromLocalFile(str(HERE / "workshop-launcher-xp.qml")))   # XP theme: start menu
+    engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power-xp.qml")))      # XP theme: turn off dialog
+    if len(engine.rootObjects()) < 5:
         sys.exit("workshop-launcher: failed to load the QML")
     if "--show" in sys.argv:
         QTimer.singleShot(200, backend.toggled.emit)

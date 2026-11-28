@@ -136,6 +136,75 @@ def button_svg(kind):
             f'<defs>{"".join(defs)}</defs>{"".join(body)}</svg>\n')
 
 
+# ---- taskbar buttons (Plasma style widgets/tasks.svg) ------------------------------------------
+# prefix: (gradient top -> bottom, border, top highlight, bottom shade)
+TASKS = {
+    "normal": (["#4a8ef7", "#3c80f1", "#3477ea", "#2f6fe2"], "#1c4cc0", "#8dbcff", "#2560d2"),
+    "minimized": (["#4a8ef7", "#3c80f1", "#3477ea", "#2f6fe2"], "#1c4cc0", "#8dbcff", "#2560d2"),
+    "hover": (["#68a6ff", "#559af9", "#4a8ff3", "#4386ec"], "#2358cc", "#b2d3ff", "#3473de"),
+    "focus": (["#1a46b4", "#1e4fc2", "#2155c8", "#2358cc"], "#10358f", "#123a9c", "#2c66dc"),
+    "attention": (["#ffb35a", "#f79a32", "#ef8a1f", "#e47c12"], "#b45a06", "#ffd7a0", "#d06e0c"),
+    "progress": (["#6ccf5c", "#4fbb3e", "#43ad33", "#3aa02c"], "#2a7a1f", "#a9eb9c", "#36952a"),
+}
+
+
+def task_svg():
+    """Nine-piece frames per state: 2 px rounded border, glossy vertical gradient in the centre,
+    content margins from hint elements."""
+    defs, body = [], []
+    for i, (prefix, (stops, border, hi, shade)) in enumerate(TASKS.items()):
+        ox = i * 40
+        gid = f"t{i}"
+        defs.append(f'<linearGradient id="{gid}" x1="0" y1="0" x2="0" y2="1">'
+                    + "".join(f'<stop offset="{o}" stop-color="{c}"/>' for o, c in zip((0, 0.3, 0.7, 1), stops))
+                    + '</linearGradient>')
+        def g(name, x, y, w, h, inner):
+            body.append(f'<g id="{prefix}-{name}" transform="translate({ox + x},{y})">{inner}</g>')
+        r = lambda x, y, w, h, c: f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}"/>'
+        g("topleft", 0, 0, 2, 2, r(1, 0, 1, 1, border) + r(0, 1, 1, 1, border) + r(1, 1, 1, 1, hi))
+        g("top", 2, 0, 16, 2, r(0, 0, 16, 1, border) + r(0, 1, 16, 1, hi))
+        g("topright", 18, 0, 2, 2, r(0, 0, 1, 1, border) + r(1, 1, 1, 1, border) + r(0, 1, 1, 1, hi))
+        g("left", 0, 2, 2, 16, r(0, 0, 1, 16, border) + r(1, 0, 1, 16, hi) + f'<rect x="1" y="0" width="1" height="16" fill="url(#{gid})" fill-opacity="0.6"/>')
+        g("center", 2, 2, 16, 16, f'<rect width="16" height="16" fill="url(#{gid})"/>')
+        g("right", 18, 2, 2, 16, r(1, 0, 1, 16, border) + f'<rect x="0" y="0" width="1" height="16" fill="url(#{gid})"/>')
+        g("bottomleft", 0, 18, 2, 2, r(0, 0, 1, 1, border) + r(1, 1, 1, 1, border) + r(1, 0, 1, 1, shade))
+        g("bottom", 2, 18, 16, 2, r(0, 0, 16, 1, shade) + r(0, 1, 16, 1, border))
+        g("bottomright", 18, 18, 2, 2, r(1, 0, 1, 1, border) + r(0, 1, 1, 1, border) + r(0, 0, 1, 1, shade))
+        # content margins: room around the icon and label
+        for side, (w, h) in {"left": (6, 1), "right": (6, 1), "top": (1, 3), "bottom": (1, 3)}.items():
+            body.append(f'<rect id="{prefix}-hint-{side}-margin" x="{ox}" y="{24 + list("lrtb").index(side[0]) * 6}" '
+                        f'width="{w}" height="{h}" fill="none"/>')
+    # grouped-task arrows
+    tri = {"top": "M0,6 L6,0 L12,6 Z", "bottom": "M0,0 L12,0 L6,6 Z", "left": "M6,0 L6,12 L0,6 Z", "right": "M0,0 L6,6 L0,12 Z"}
+    for i, (side, d) in enumerate(tri.items()):
+        body.append(f'<g id="group-expander-{side}" transform="translate({i * 16},60)"><path d="{d}" fill="#ffffff"/></g>')
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{len(TASKS) * 40}" height="80">'
+            f'<defs>{"".join(defs)}</defs>{"".join(body)}</svg>\n')
+
+
+def flat_panel_svg():
+    """A taskbar background with no margins (Panel Colorizer draws the gradient on top); the
+    Workshop style's panel background is a padded pill made for the floating dock."""
+    parts = "".join(f'<rect id="{n}" x="{i * 2}" y="0" width="1" height="1" fill="#245edb" fill-opacity="0.01"/>'
+                    for i, n in enumerate(("topleft", "top", "topright", "left", "center", "right",
+                                           "bottomleft", "bottom", "bottomright")))
+    hints = "".join(f'<rect id="hint-{s}-margin" x="{i * 2}" y="4" width="1" height="1" fill="none"/>'
+                    for i, s in enumerate(("top", "bottom", "left", "right")))
+    return f'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="8">{parts}{hints}</svg>\n'
+
+
+def write_task_buttons(style_dir):
+    """XP-style window buttons and a flat, margin-free taskbar, into a Plasma style folder."""
+    d = Path(style_dir)
+    f = d / "widgets" / "tasks.svg"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(task_svg())
+    for rel in ("widgets/panel-background.svg", "solid/widgets/panel-background.svg",
+                "translucent/widgets/panel-background.svg"):
+        (d / rel).parent.mkdir(parents=True, exist_ok=True)
+        (d / rel).write_text(flat_panel_svg())
+
+
 RC = f"""[General]
 ActiveTextColor={ACTIVE['text']}
 InactiveTextColor={INACTIVE['text']}

@@ -115,6 +115,8 @@ Window {
     Connections {
         target: win.backend
         function onToggled() {
+            if (!win.visible && win.backend.launcherStyle() === "xp")
+                return;   // the XP start menu (workshop-launcher-xp.qml) answers instead
             if (win.visible)
                 win.close();
             else

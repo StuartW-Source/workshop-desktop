@@ -206,7 +206,62 @@ def colorizer_widget(t):
     }
 
 
+def gradient(stops, alpha=1.0):
+    """A vertical Colorizer gradient from [(position, colour), ...]."""
+    c = cz.color(custom=stops[0][1], alpha=alpha)
+    c["sourceType"] = 5
+    c["gradient"] = {"stops": [{"color": col, "position": pos} for pos, col in stops], "orientation": 1}
+    return c
+
+
+def build_colorizer_taskbar(t):
+    """XP layout: a gradient taskbar, no islands; the notification area (tray, Pit Board, clock)
+    gets its own lighter gradient with a shaded left edge, via per-widget overrides."""
+    tb = t["taskbar"]
+    preset = {
+        "panel": {"normal": {
+            "enabled": True, "blurBehind": False,
+            "backgroundColor": gradient(tb["bar"]),
+            "foregroundColor": cz.color(custom="#ffffff"),
+            "radius": cz.corners(0), "border": cz.border(0, cz.color(custom="#000000")),
+            "shadow": cz.shadow(0, 0), "padding": cz.sides(),
+        }},
+        "widgets": {"normal": {"enabled": True, "blurBehind": False,
+                               "backgroundColor": cz.color(custom="#000000", alpha=0, enabled=False),
+                               "foregroundColor": cz.color(custom="#ffffff"),
+                               "radius": cz.corners(0), "margin": cz.sides(), "spacing": 0,
+                               "border": cz.border(0, cz.color(custom="#000000")), "shadow": cz.shadow(0, 0)}},
+        "trayWidgets": {"normal": {"enabled": False}},
+        "nativePanel": {"background": {"enabled": True, "opacity": 0, "shadow": False},
+                        "floatingDialogs": False, "floatingDialogsAllowOverride": True, "fillAreaOnDeFloat": True},
+    }
+    name = f"Workshop {t['title']} Taskbar"
+    d = REPO / "presets" / "panel-colorizer" / name
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "settings.json").write_text(json.dumps({"globalSettings": preset}, indent=1) + "\n")
+    shutil.copytree(d, COLORIZER_PRESETS / name, dirs_exist_ok=True)
+
+    area = cz.deep_merge(cz.colorizer_default_widget(), {
+        "enabled": True, "blurBehind": False,
+        "backgroundColor": gradient(tb["tray"]),
+        "foregroundColor": cz.color(custom="#ffffff"),
+        "radius": cz.corners(0), "margin": cz.sides(), "spacing": 0,
+        "padding": cz.sides(left=4, right=4),
+        "border": cz.border(0, cz.color(custom="#000000")), "shadow": cz.shadow(0, 0)})
+    start = copy.deepcopy(area)
+    start["padding"] = cz.sides(left=12, right=4)
+    start["border"] = {"enabled": True, "customSides": True, "width": 1,
+                       "custom": {"widths": {"left": 1, "right": 0, "top": 0, "bottom": 0},
+                                  "margin": cz.sides(), "radius": cz.corners(0)},
+                       "color": cz.color(custom=tb["trayEdge"])}
+    overrides = {"XP tray": {"disabledFallback": True, "normal": area},
+                 "XP tray start": {"disabledFallback": True, "normal": start}}
+    return COLORIZER_PRESETS / name, overrides
+
+
 def build_colorizer(t):
+    if t.get("layout") == "xp":
+        return build_colorizer_taskbar(t)
     i = t["islands"]
     preset = {
         "panel": {"normal": {
@@ -322,7 +377,11 @@ def build_plasma_style(t):
     if t.get("plasmaColors"):
         bar = dict(t, colors=t["plasmaColors"], title=t["title"] + " Bar")
         colors = HOME / ".local" / "share" / "color-schemes" / (build_colorscheme(bar) + ".colors")
-    return ps.build(t["name"], t["title"], colors)
+    style = ps.build(t["name"], t["title"], colors, radius=t.get("plasmaRadius", 16))
+    if t.get("layout") == "xp":
+        load_module("xpdeco", "workshop-xp-decoration.py").write_task_buttons(
+            HOME / ".local" / "share" / "plasma" / "desktoptheme" / style)
+    return style
 
 
 def build(t):
@@ -339,6 +398,19 @@ def build(t):
 # ---- appliers ------------------------------------------------------------------------------
 def qfont(family, size, bold=False):
     return f"{family},{size},-1,5,{700 if bold else 400},0,0,0,0,0,0,0,0,0,0,1"
+
+
+def link_fonts(t):
+    """"fontFiles": font files another package installs outside fontconfig's paths (XP: Wine's
+    own free Tahoma), linked into ~/.local/share/fonts once."""
+    files = [Path(f) for f in t.get("fontFiles", []) if Path(f).exists()]
+    dest = HOME / ".local" / "share" / "fonts"
+    new = [f for f in files if not (dest / f.name).exists()]
+    if new:
+        dest.mkdir(parents=True, exist_ok=True)
+        for f in new:
+            (dest / f.name).symlink_to(f)
+        sh("fc-cache", "-f", str(dest))
 
 
 def apply_fonts(t):
@@ -377,14 +449,29 @@ def clear_app_schemes():
                 sh("kwriteconfig6", "--file", rc.name, "--group", "UiSettings", "--key", "ColorScheme", "--delete")
 
 
-def ensure_workshop_bar():
-    """If the Workshop bar is missing (e.g. after restoring an old konsave profile), rebuild it."""
+LAYOUT_FILE = WORKSHOP / "bar-layout"
+LAYOUT_MARKER = {"workshop": "org.workshop.desktopdots", "xp": "org.workshop.xpstart"}
+
+
+def wait_for_shell(timeout=40):
+    for _ in range(timeout * 2):
+        if sh("qdbus6", "org.kde.plasmashell", "/PlasmaShell").returncode == 0:
+            time.sleep(2)   # panels and widgets finish loading
+            return
+        time.sleep(0.5)
+
+
+def ensure_workshop_bar(t):
+    """Build the bar the theme wants: the Workshop top bar and dock, or XP's bottom taskbar.
+    Also rebuilds it if it's missing (e.g. after restoring an old konsave profile)."""
+    want = t.get("layout", "workshop")
+    have = LAYOUT_FILE.read_text().strip() if LAYOUT_FILE.exists() else "workshop"
     out = js("var n = 0; panels().forEach(function (p) { p.widgets().forEach(function (w) {"
-             " if (w.type === 'org.workshop.desktopdots') n++; }); }); print(n);")
-    if out.strip() in ("", "0"):
-        print("Workshop bar missing: rebuilding it")
-        sh(sys.executable, str(SCRIPTS / "workshop-bar.py"), quiet=False)
-        time.sleep(10)
+             f" if (w.type === '{LAYOUT_MARKER[want]}') n++; }}); }}); print(n);")
+    if want != have or out.strip() in ("", "0"):
+        print(f"bar: building the {want} layout")
+        sh(sys.executable, str(SCRIPTS / "workshop-bar.py"), "--layout", want, quiet=False)
+        wait_for_shell()
         (WORKSHOP / "desktop-layout").unlink(missing_ok=True)  # apply places the theme's layout
 
 
@@ -471,6 +558,7 @@ def apply(name, fade=True, wallpaper=True):
         b = build(t)
         if t["cursor"].startswith("Workshop-Cursor-") and not (HOME / ".icons" / t["cursor"]).is_dir():
             sh(sys.executable, str(SCRIPTS / "workshop-cursors.py"), name)   # recoloured Bibata
+        link_fonts(t)
         # theme-specific pieces built by their own scripts (XP: decoration, wallpaper)
         if t.get("decoration", {}).get("build"):
             sh(sys.executable, str(SCRIPTS / t["decoration"]["build"]))
@@ -485,7 +573,7 @@ def apply(name, fade=True, wallpaper=True):
         fader = start_fade() if fade else None
         b = prepared.result()
     try:
-        ensure_workshop_bar()
+        ensure_workshop_bar(t)
         # Config writes that share a file stay in one sequence; independent ones run side by
         # side. kwinrc keys are written first, before Klassy and KWin reload.
         deco = t.get("decoration", {"library": "org.kde.klassy", "theme": "Klassy"})

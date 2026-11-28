@@ -206,6 +206,53 @@ class Themes(unittest.TestCase):
         self.assertNotEqual(wt.load("forest")["colors"]["window"], raw)
 
 
+# ---- XP layout ---------------------------------------------------------------------------------
+class XPLayout(unittest.TestCase):
+    def test_taskbar_script(self):
+        """One bottom taskbar: start button, window buttons, then tray, Pit Board and clock, with the
+        notification-area override on those three."""
+        bar = load("workshop-bar.py")
+        js = "\n".join(bar.xp_bar_js(0, []))
+        self.assertIn("p.location = 'bottom';", js)
+        order = [js.index(f'addWidget("{w}")') for w in bar.XP_LAYOUT]
+        self.assertEqual(order, sorted(order))
+        self.assertEqual(js.count("XP tray start"), 1)
+        self.assertEqual(js.count('presets: ["XP tray"]'), 2)
+        self.assertNotIn("org.workshop.desktopdots", js)
+
+    def test_xp_theme_uses_the_layout(self):
+        t = json.loads((THEMES / "xp.json").read_text())
+        self.assertEqual(t["layout"], "xp")
+        self.assertEqual(t["desktop"], "none")
+        for k in ("bar", "tray"):
+            stops = t["taskbar"][k]
+            self.assertEqual([p for p, _ in stops], sorted(p for p, _ in stops))
+            for _, c in stops:
+                self.assertRegex(c, HEX)
+
+    def test_desktop_layout_none_exists(self):
+        dw = (SCRIPTS / "workshop-desktop-widgets.py").read_text()
+        self.assertIn('"none": []', dw)
+
+    def test_xp_windows_defer_by_style(self):
+        """The Workshop launcher and power card step aside for the XP ones, and vice versa."""
+        for f, needle in (("workshop-launcher.qml", 'launcherStyle() === "xp"'),
+                          ("workshop-power.qml", 'launcherStyle() !== "xp"'),
+                          ("workshop-launcher-xp.qml", 'launcherStyle() !== "xp"'),
+                          ("workshop-power-xp.qml", 'launcherStyle() === "xp"')):
+            with self.subTest(file=f):
+                self.assertIn(needle, (SCRIPTS / f).read_text())
+
+    def test_task_buttons_svg(self):
+        xd = load("workshop-xp-decoration.py")
+        ids = {e.get("id") for e in ET.fromstring(xd.task_svg()).iter() if e.get("id")}
+        for state in ("normal", "hover", "focus", "attention", "minimized"):
+            for part in ("topleft", "center", "bottomright", "hint-left-margin"):
+                self.assertIn(f"{state}-{part}", ids)
+        panel = {e.get("id") for e in ET.fromstring(xd.flat_panel_svg()).iter() if e.get("id")}
+        self.assertIn("hint-top-margin", panel)
+
+
 # ---- day / night schedule ---------------------------------------------------------------------
 class AutoTheme(unittest.TestCase):
     def slot(self, h, m=0, **cfg):

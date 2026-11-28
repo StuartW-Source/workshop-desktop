@@ -110,11 +110,11 @@ WIDGET_OVERRIDES = {
 SELF_HIDING = {"org.workshop.media", "luisbocanegra.audio.visualizer", "org.workshop.warninglights"}
 
 
-def read_old_panels():
+def read_old_panels(path=None):
     """Return {screen: [(plugin, {group_path_tuple: {key: value}}), ...]} in panel order."""
     c = configparser.RawConfigParser(strict=False, interpolation=None)
     c.optionxform = str
-    c.read(APPLETSRC)
+    c.read(path or APPLETSRC)
     panels = {}
     for s in c.sections():
         m = re.fullmatch(r"Containments\]\[(\d+)", s)
@@ -180,6 +180,74 @@ def take(old, plugin):
     return {}
 
 
+def tray_config(old):
+    g = take(old, "org.kde.plasma.systemtray")
+    gen = dict(g.get(("General",), {}))
+    for key in ("extraItems", "knownItems"):
+        items = [x for x in gen.get(key, "").split(",") if x and x not in TRAY_REMOVED]
+        gen[key] = ",".join(items + [a for a in TRAY_ALWAYS if a not in items])
+    hidden = [x for x in gen.get("hiddenItems", "").split(",")
+              if x and x not in TRAY_SHOWN and x not in TRAY_REMOVED]
+    gen["hiddenItems"] = ",".join(hidden + [x for x in TRAY_HIDDEN if x not in hidden])
+    gen["shownItems"] = ",".join(TRAY_SHOWN)
+    g[("General",)] = gen
+    return g
+
+
+# ---- XP layout: one bottom taskbar per screen ------------------------------------------------
+XP_HEIGHT = 34
+# start button, window buttons, then the notification area: tray, Pit Board, clock
+XP_LAYOUT = ["luisbocanegra.panel.colorizer", "org.workshop.xpstart", "org.kde.plasma.taskmanager",
+             "org.kde.plasma.systemtray", "org.workshop.pitboard", "org.kde.plasma.digitalclock"]
+XP_TRAY_AREA = ["org.kde.plasma.systemtray", "org.workshop.pitboard", "org.kde.plasma.digitalclock"]
+
+
+def xp_bar_js(screen, old):
+    old = list(old)
+    lines = [
+        "var p = new Panel('org.kde.panel');",
+        f"p.screen = {screen};",
+        "p.location = 'bottom';",
+        f"p.height = {XP_HEIGHT};",
+        "p.lengthMode = 'fill';",
+        "p.floating = false;",
+        "p.opacity = 'opaque';",
+        "p.hiding = 'none';",
+    ]
+    assoc = []
+    for n, item in enumerate(XP_LAYOUT, 1):
+        var = f"x{n}"
+        if item == "luisbocanegra.panel.colorizer":
+            lines += widget_js(var, item, {("General",): {
+                "hideWidget": "true", "islandsEnabled": "false",
+                "presetAutoloading": json.dumps({"enabled": True, "normal": ISLANDS_PRESET}),
+            }})
+        elif item == "org.kde.plasma.systemtray":
+            lines += widget_js(var, item, tray_config(old))
+        elif item == "org.kde.plasma.taskmanager":
+            g = take(old, item)
+            gen = dict(g.get(("General",), {}))
+            gen.update({"showOnlyCurrentScreen": "true", "maxStripes": "1", "groupingStrategy": "1",
+                        "middleClickAction": "2"})
+            g[("General",)] = gen
+            lines += widget_js(var, item, g)
+        else:
+            g = take(old, item)
+            for path, kv in WIDGET_OVERRIDES.get(item, {}).items():
+                g[path] = {**g.get(path, {}), **kv}
+            lines += widget_js(var, item, g)
+        if item in XP_TRAY_AREA:
+            kind = "XP tray start" if item == XP_TRAY_AREA[0] else "XP tray"
+            assoc.append(f"{{id: {var}.id, name: {js_str(item)}, presets: [{js_str(kind)}]}}")
+    overrides = json.loads(ISLAND_OVERRIDES.read_text())
+    lines += [
+        "x1.currentConfigGroup = ['General'];",
+        f"x1.writeConfig('configurationOverrides', JSON.stringify({{overrides: {json.dumps(overrides)}, "
+        f"associations: [{', '.join(assoc)}]}}));",
+    ]
+    return lines
+
+
 def bar_js(screen, old):
     old = list(old)
     lines = [
@@ -211,17 +279,7 @@ def bar_js(screen, old):
                 lines += widget_js(f"{var}_{j}", "org.kde.plasma.systemmonitor", g)
                 islands[-1].append((f"{var}_{j}", "org.kde.plasma.systemmonitor"))
         elif item == "org.kde.plasma.systemtray":
-            g = take(old, item)
-            gen = dict(g.get(("General",), {}))
-            for key in ("extraItems", "knownItems"):
-                items = [x for x in gen.get(key, "").split(",") if x and x not in TRAY_REMOVED]
-                gen[key] = ",".join(items + [a for a in TRAY_ALWAYS if a not in items])
-            hidden = [x for x in gen.get("hiddenItems", "").split(",")
-                      if x and x not in TRAY_SHOWN and x not in TRAY_REMOVED]
-            gen["hiddenItems"] = ",".join(hidden + [x for x in TRAY_HIDDEN if x not in hidden])
-            gen["shownItems"] = ",".join(TRAY_SHOWN)
-            g[("General",)] = gen
-            lines += widget_js(var, item, g)
+            lines += widget_js(var, item, tray_config(old))
             islands[-1].append((var, item))
         elif item == "luisbocanegra.panel.colorizer":
             auto = {
@@ -289,19 +347,35 @@ def dock_js(screen, old):
     ]
 
 
-def build_script():
-    old = read_old_panels()
+LAYOUT_FILE = HOME / ".config" / "workshop" / "bar-layout"          # "workshop" or "xp"
+SNAPSHOT = HOME / ".config" / "workshop" / "bar-snapshot.appletsrc"   # the Workshop bar, kept while XP is on
+
+
+def current_layout():
+    return LAYOUT_FILE.read_text().strip() if LAYOUT_FILE.exists() else "workshop"
+
+
+def build_script(layout="workshop"):
+    if layout == "xp" and current_layout() != "xp":
+        # keep the Workshop bar's widget settings (gauges, visualizer, tray...) for the way back
+        SNAPSHOT.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(APPLETSRC, SNAPSHOT)
+    if layout == "workshop" and current_layout() == "xp" and SNAPSHOT.exists():
+        old = read_old_panels(SNAPSHOT)
+    else:
+        old = read_old_panels()
     screens = int(subprocess.run(
         ["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript",
          "print(screenCount)"], capture_output=True, text=True, check=True).stdout.strip())
     js = ["panels().forEach(function (p) { p.remove(); });"]
     for s in range(screens):
         js.append("(function () {")
-        js += bar_js(s, old.get(s, []))
+        js += (xp_bar_js if layout == "xp" else bar_js)(s, old.get(s, []))
         js.append("})();")
-        js.append("(function () {")
-        js += dock_js(s, old.get(s, []))
-        js.append("})();")
+        if layout != "xp":   # XP has no dock: its taskbar holds the window buttons
+            js.append("(function () {")
+            js += dock_js(s, old.get(s, []))
+            js.append("})();")
     js.append("print('ok');")
     return "\n".join(js)
 
@@ -368,7 +442,10 @@ def main():
         time.sleep(2)
         restart_shell()
         return
-    script = build_script()
+    layout = sys.argv[sys.argv.index("--layout") + 1] if "--layout" in sys.argv else current_layout()
+    if layout not in ("workshop", "xp"):
+        sys.exit("--layout: workshop or xp")
+    script = build_script(layout)
     if "--dry-run" in sys.argv:
         print(script)
         return
@@ -379,6 +456,8 @@ def main():
     print(r.stdout.strip(), r.stderr.strip())
     if r.returncode != 0 or "ok" not in r.stdout:
         sys.exit("layout script failed; restore with the backup above or `konsave -a stock`")
+    LAYOUT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    LAYOUT_FILE.write_text(layout + "\n")
     time.sleep(3)  # let plasmashell flush its config
     restart_shell()
 

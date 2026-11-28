@@ -82,3 +82,30 @@ Aurorae: KWin's SVG decoration engine. The decoration SVG holds four nine-piece 
 (`decoration`, `decoration-inactive`, `decoration-maximized`, `…-maximized-inactive`); each
 button SVG holds `active / hover / pressed / inactive / …-center` states. Checked live on Dolphin
 (normal and maximised), and that switching back restores Klassy, no side borders and 18 px.
+
+### XP, complete (2026-11-28)
+- `"layout": "xp"`: `workshop-bar.py --layout xp` builds one bottom taskbar per screen
+  (`XP_LAYOUT`: Colorizer, `org.workshop.xpstart`, the task manager with labels, system tray,
+  Pit Board, clock) and no dock. Before replacing the Workshop bar it copies the panel config
+  to `~/.config/workshop/bar-snapshot.appletsrc`; going back reads widget settings from that
+  copy, so gauges, visualizer and tray choices return as they were. The current layout is in
+  `~/.config/workshop/bar-layout`; a theme switch rebuilds only when it changes (about 10 s,
+  under the fade).
+- Taskbar look: Panel Colorizer draws the bar as a vertical gradient (`sourceType` 5) and the
+  notification area (tray, Pit Board, clock) with a lighter gradient through per-widget
+  overrides ("XP tray start" adds the darker left edge). The Plasma style gets XP window
+  buttons (`widgets/tasks.svg`: glossy blue normal / hover, pressed-in focus, orange attention)
+  and a flat, margin-free panel background (the Workshop one is the dock's padded pill).
+- `org.workshop.xpstart`: the start button, sized from the bar (3.2 × its height); shown as its
+  full representation (a compact representation with size hints never showed in the panel).
+- Start menu and turn-off dialog: `scripts/workshop-launcher-xp.qml`,
+  `scripts/workshop-power-xp.qml`, loaded by the resident launcher next to the Workshop ones;
+  each window checks `launcherStyle()` (the current theme) and the other steps aside. New
+  backend slots: `launcherStyle`, `userInfo` (name from the account, picture from `~/.face.icon`
+  or AccountsService), `pinnedApps` (default browser; a real mail app if there is one, else
+  Files), `logOff` (KDE's log-out prompt), `askPower`, `homeDir`; `doPower("suspend")` for
+  Stand By.
+- `"desktop": "none"`: no desktop card. `"fontFiles"`: Wine's own Tahoma is linked into
+  `~/.local/share/fonts` (no package installed).
+- Tested: start menu (pins, most used, All Programs → Office cascade, search for "kate"),
+  turn-off dialog (cancelled), Crimson → XP → Crimson → XP round trip with both screens.

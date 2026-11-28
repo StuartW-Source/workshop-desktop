@@ -62,7 +62,10 @@ Window {
 
     Connections {
         target: win.backend
-        function onPowerRequested(act, isTest) { win.open(act, isTest); }
+        function onPowerRequested(act, isTest) {
+            if (win.backend.launcherStyle() !== "xp")   // XP theme: workshop-power-xp.qml instead
+                win.open(act, isTest);
+        }
     }
 
     // soft dim behind the card; a click anywhere outside the card cancels

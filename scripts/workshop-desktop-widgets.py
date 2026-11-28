@@ -6,7 +6,8 @@ layout below. Positions are in pixels from the top-left of the screen (below the
 Safe to re-run.
 
 Usage: workshop-desktop-widgets.py [--layout glance] [--dry-run]
-  glance     one rounded glance card (the only layout now)
+  glance     one rounded glance card
+  none       no Workshop desktop widgets
 """
 import json
 import subprocess
@@ -19,7 +20,7 @@ CONNECTOR = "DP-2"  # left monitor
 GLANCE = [
     ("org.workshop.glance", 80, 1030, 600, 320),   # bottom left (above the autohide dock)
 ]
-LAYOUTS = {"glance": GLANCE}
+LAYOUTS = {"glance": GLANCE, "none": []}   # none: a bare desktop (the XP theme)
 
 
 def plasma_screen_for(connector):

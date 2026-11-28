@@ -130,13 +130,22 @@ Six themes, each defined in one file under `presets/themes/`:
 
 Garage, Neon Tokyo and Blueprint were retired (removed; they are in the git history).
 
-**XP** steps outside the Workshop style on purpose. Everything in it is drawn by the scripts, no
-original artwork: an Aurorae window decoration (`scripts/workshop-xp-decoration.py`: gradient
-blue title bar with rounded top corners, blue minimise / maximise and red close buttons, thin
-blue frame), a painted wallpaper of a blue sky over a rolling green hill
-(`scripts/workshop-xp-wallpaper.py`), a light beige colour scheme, a solid blue taskbar strip
-with blue islands, a white cursor and a black console. Switching to any other theme puts the
-Workshop decoration, borders and corners back.
+**XP** steps outside the Workshop style on purpose and turns the whole desktop into an
+early-2000s look. Everything is drawn by the scripts (no original artwork, logos or photos are
+copied):
+- one **bottom taskbar** per screen instead of the top bar and dock: a green **start** button,
+  pinned launchers (like Quick Launch), glossy blue window buttons, and a light-blue
+  notification area with the tray, the **Pit Board** and the clock;
+- the **start menu** (start button or Meta): your name on a blue header; the browser, files and
+  your most used apps on the left; My Documents, My Pictures, My Music, My Computer, Control
+  Panel, Search and Run on the right; All Programs with cascading category menus; Log Off and
+  Turn Off Computer. Typing still searches, with `=sums`, `>commands` and recent files;
+- a **Turn off computer** dialog (Stand By, Turn Off, Restart) in place of the power card;
+- blue title bars with a red close button (Aurorae), beige windows, Tahoma (Wine's free
+  version, linked for your user) with Trebuchet MS titles, a white cursor, a black console,
+  and no desktop card.
+Switching to another theme rebuilds the Workshop bar and dock exactly as they were (they're
+saved when XP is applied), and puts the decoration, borders, corners and fonts back.
 
 Each theme has its own cursor (Bibata Modern recoloured by `scripts/workshop-cursors.py`: light
 with a tinted outline on the dark themes, dark on Mist; built on the first switch). Midnight,

@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "Application Launchers",
+        "Description": "Green start button for the XP theme's taskbar; opens the start menu (the Workshop launcher in its XP style).",
+        "Icon": "start-here",
+        "Id": "org.workshop.xpstart",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Start Button",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-NotificationArea": false
+}
