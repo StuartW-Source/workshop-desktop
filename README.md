@@ -20,10 +20,19 @@ Full desktops (both screens): [Graphite](docs/screenshots/graphite.jpg),
 - `backups/` — local config backups (not tracked by git)
 
 ## Install
+One command (asks before installing any package, backs up your Plasma settings first, and is
+safe to re-run):
+
+```bash
+./install.sh                 # or: ./install.sh --theme forest
+```
+
+It runs the steps below in order, then `workshop-check`. Installing by hand:
+
 Packages:
 
 ```bash
-sudo pacman -S --needed python-pyqt6 python-dbus python-pillow ttf-ibm-plex ttf-jetbrains-mono spectacle
+sudo pacman -S --needed python-pyqt6 python-dbus python-pillow ttf-ibm-plex ttf-jetbrains-mono spectacle layer-shell-qt qt6-shadertools
 ```
 
 ```bash
@@ -32,6 +41,15 @@ paru -S --needed plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasm
 
 `kwin-effects-better-blur-dx` and `kwin-effect-rounded-corners-git` need rebuilding after Plasma
 updates (KWin only loads effects built for its exact version; `paru -S` them again).
+
+### Health check
+`workshop-check` lists every part with ✓ / ✗ and the fix for anything wrong: packages, KWin
+effects actually loading, Workshop widgets, the live wallpaper plugin, the patched visualizer
+and Colorizer copies (stale once those packages update), the launcher, the CLI tools and the
+theme's cursor set. At login it runs quietly (`--notify`) and only shows a Workshop
+notification if something needs attention, saying when Plasma was updated, e.g. "Plasma updated
+to 6.9.0: 2 things need attention · rounded window corners isn't loading → paru -S
+kwin-effect-rounded-corners-git".
 
 Then, in this order (each step is safe to re-run):
 
@@ -48,6 +66,8 @@ scripts/workshop-launcher-setup.py      # launcher on Meta and Alt+F1, autostart
 scripts/workshop-patch-plugins.sh       # visualizer and Colorizer: stop their per-second/5 s version checks
 scripts/workshop-livewall.sh            # Workshop Live wallpaper plugin (animated wallpapers)
 workshop-wallpaper folders              # ~/Pictures/Wallpapers/<theme> folders
+scripts/workshop-cursors.py             # a recoloured cursor set per theme
+workshop-check --install-autostart      # health check at every login
 workshop-theme graphite                 # apply a theme (also places the desktop card)
 workshop-theme snapshot                 # optional: save every theme as a konsave profile
 ```
