@@ -53,10 +53,11 @@ PlasmoidItem {
           action: i18n("Details"), command: "workshop-failed-units" },
     ]
     readonly property int litCount: lamps.filter(l => l.on).length
-    readonly property var litLamps: lamps.filter(l => l.on)
 
     // bar: hidden while nothing is lit (Plasma panels skip HiddenStatus widgets)
-    Plasmoid.status: inPanel && litCount === 0 && !expanded ? PlasmaCore.Types.HiddenStatus
+    // (`pinned`, not `expanded`: hiding the widget in the same moment its card closes made Plasma
+    // lay out a widget it was removing, and crash)
+    Plasmoid.status: inPanel && litCount === 0 && !pinned ? PlasmaCore.Types.HiddenStatus
                                                              : PlasmaCore.Types.ActiveStatus
 
     // ---- helper commands -------------------------------------------------------------------
@@ -92,13 +93,28 @@ PlasmoidItem {
     // a lamp's action, in a terminal window opened by the Workshop launcher (outside
     // plasmashell, in the user's terminal); refresh the lamps a little later
     function openAction(lamp) {
-        root.expanded = false;
         root.run("qdbus6 org.workshop.Launcher /Launcher org.workshop.Launcher.runInTerminal "
                  + "'" + lamp.command.replace(/'/g, "") + "'");
         recheck.restart();
+        Qt.callLater(() => { root.expanded = false; });   // after the click has been handled
     }
     // opening the card re-reads the failed units, so a fixed unit doesn't linger (cheap)
-    onExpandedChanged: if (expanded) root.run(root.failedCmd)
+    // kept on the bar while its card is open and for a moment after it closes
+    property bool pinned: false
+    onExpandedChanged: () => {
+        if (root.expanded) {
+            unpin.stop();
+            pinned = true;
+            root.run(root.failedCmd);
+        } else {
+            unpin.restart();
+        }
+    }
+    Timer {
+        id: unpin
+        interval: 800
+        onTriggered: root.pinned = false
+    }
     Timer {
         id: recheck
         interval: 120000   // after the update or a fix, look again
@@ -166,11 +182,14 @@ PlasmoidItem {
             id: lampRow
             anchors.centerIn: parent
             spacing: Math.round(Kirigami.Units.smallSpacing * 0.75)
+            // a fixed set of four (only the lit ones show): rebuilding the list every time a sensor
+            // updates would recreate the lamps every 2 s
             Repeater {
-                model: root.litLamps
+                model: 4
                 Lamp {
-                    required property var modelData
-                    info: modelData
+                    required property int index
+                    info: root.lamps[index]
+                    visible: info.on
                     size: Math.round(lampRow.parent.height * 0.55)
                 }
             }
@@ -189,10 +208,11 @@ PlasmoidItem {
         Item { Layout.preferredHeight: 2 }
         readonly property color ink: Kirigami.Theme.textColor
         Repeater {
-            model: root.lamps
+            model: 4   // fixed: the tiles update in place instead of being rebuilt with each sensor reading
             delegate: Rectangle {
                 id: tile
-                required property var modelData
+                required property int index
+                readonly property var modelData: root.lamps[index]
                 readonly property bool actionable: !!modelData.command
                 Layout.fillWidth: true
                 Layout.margins: Kirigami.Units.smallSpacing

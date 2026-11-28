@@ -471,3 +471,16 @@ temperature gauge.
   quick panel button now lays out the icon and the bar as one centred row and is as wide as both
   plus the same side padding as its neighbours.
 
+## Fix: Plasma crashed from the warning card (2026-11-28)
+Opening or clicking the warning card could crash plasmashell (three crash reports, all while the
+card's popup was being sized). Two causes, both fixed in `org.workshop.warninglights`:
+- The widget's "hidden when all clear" status was bound to `expanded`, so closing the card
+  (from inside a tile's own click) could hide the widget while Plasma was still laying it out.
+  The status now follows a `pinned` flag that stays set while the card is open and for 0.8 s
+  after; the card closes just after the click is handled (`Qt.callLater`).
+- The card's tiles and the bar's lamps came from a list rebuilt with every sensor reading
+  (every 2 s), so Plasma recreated them while sizing the popup. They are now a fixed set of four
+  that update in place (only lit lamps show on the bar).
+Checked: a dozen open/close cycles and four tile clicks (Details three times, Update once) with
+no crash; a test guards both causes.
+

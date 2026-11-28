@@ -360,6 +360,17 @@ class WarningCard(unittest.TestCase):
         self.assertIn("def runInTerminal(self, cmd)", (SCRIPTS / "workshop-launcher.py").read_text())
         self.assertIn("workshop-failed-units", (SCRIPTS / "install-cli.sh").read_text())
 
+    def test_card_is_crash_safe(self):
+        """Plasma crashed when the warning card closed: the widget hid itself in the same moment
+        (status bound to `expanded`), and the tiles were rebuilt with every sensor reading."""
+        qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
+        status = next(l for l in qml.splitlines() if "Plasmoid.status:" in l)
+        self.assertNotIn("expanded", status)
+        self.assertIn("!pinned", status)
+        self.assertNotIn("model: root.lamps", qml)      # fixed repeaters, updated in place
+        self.assertNotIn("model: root.litLamps", qml)
+        self.assertIn("Qt.callLater(() => { root.expanded = false; })", qml)
+
     def test_failed_units_overview_runs(self):
         r = subprocess.run(["bash", str(SCRIPTS / "workshop-failed-units.sh")], capture_output=True, text=True, timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
