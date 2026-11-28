@@ -114,20 +114,25 @@ PlasmoidItem {
 
     // tray icon: a single lamp in the current theme's colour
     component TrayLamp: MouseArea {
+        // on the bar (not in the tray): the same width as the other icons in the pill
+        Layout.minimumWidth: Math.round(Kirigami.Units.iconSizes.smallMedium * 1.7)
+        Layout.preferredWidth: Layout.minimumWidth
+        Layout.maximumWidth: Layout.minimumWidth
+        readonly property int glyph: Math.min(width, height, Kirigami.Units.iconSizes.smallMedium)
         hoverEnabled: true
         onClicked: root.expanded = !root.expanded
         // monochrome "appearance" glyph, like the other tray icons
         Kirigami.Icon {   // XP theme: a full-colour icon like the rest of its tray
             visible: workshopPalette.colourIcons
             anchors.centerIn: parent
-            width: Math.round(Math.min(parent.width, parent.height) * 0.8)
+            width: parent.glyph
             height: width
             source: "preferences-desktop-theme-global"
         }
         ThemeSwatch {
             visible: !workshopPalette.colourIcons
             anchors.centerIn: parent
-            width: Math.round(Math.min(parent.width, parent.height) * 0.72)
+            width: Math.round(parent.glyph * 0.82)
             height: width
             glyph: true
             ink: workshopPalette.panelInk

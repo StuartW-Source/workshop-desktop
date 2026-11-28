@@ -47,6 +47,10 @@ ICONS = {
     "moon": P("M19.5 14.6A8 8 0 1 1 9.4 4.5a6.4 6.4 0 0 0 10.1 10.1z"),
     "mic": R(9, 3.5, 6, 11, 3) + P("M5.5 11.5a6.5 6.5 0 0 0 13 0") + P("M12 18v2.5"),
     "mic-off": R(9, 3.5, 6, 11, 3) + P("M5.5 11.5a6.5 6.5 0 0 0 13 0") + P("M12 18v2.5") + P("M4 3.5l16 17"),
+    # the quick panel's bar button: two toggle switches
+    # (top one on: filled, its knob a hole; bottom one off: outlined, knob on the left)
+    "controls": '<path fill="#000" fill-rule="evenodd" stroke="none" d="M6.6 3.6h10.8a4 4 0 0 1 0 8H6.6a4 4 0 0 1 0-8zM15 7.6a2.4 2.4 0 1 0 4.8 0a2.4 2.4 0 1 0-4.8 0z"/>'
+                + R(2.9, 13.1, 18.2, 7.4, 3.7) + DOT(6.9, 16.8, 2.2),
     "speaker": P("M4 9.5h3.4L12 5.5v13l-4.6-4H4z") + P("M15.5 9a4.2 4.2 0 0 1 0 6") + P("M18 6.6a7.6 7.6 0 0 1 0 10.8"),
     "folder": P("M3.5 7.5a2 2 0 0 1 2-2h4l2 2.2h7a2 2 0 0 1 2 2v7.8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"),
     "terminal": R(3.5, 4.5, 17, 15, 2.5) + P("M7.5 9.5l3 2.5-3 2.5") + P("M12.5 15h4"),

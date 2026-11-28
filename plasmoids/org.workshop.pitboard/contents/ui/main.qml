@@ -243,26 +243,26 @@ PlasmoidItem {
         Layout.maximumWidth: Layout.minimumWidth
         hoverEnabled: true
         onClicked: root.expanded = !root.expanded
-        // the mouse glyph is narrow, so it takes the full icon size and the battery bar sits in
-        // the empty space on its right
+        // what the panel is (quick controls: two toggle switches), and the wireless mouse's battery
+        // as a small level bar on its right
         Kirigami.Icon {
             id: mouseIcon
             visible: !root.colourIcon
             anchors.centerIn: parent
-            anchors.horizontalCenterOffset: root.mouseBattery >= 0 ? -Math.round(width * 0.22) : 0
+            anchors.horizontalCenterOffset: root.mouseBattery >= 0 ? -Math.round(width * 0.2) : 0
             width: Kirigami.Units.iconSizes.smallMedium
             height: width
-            source: "input-mouse"
+            source: root.wi("controls")
             isMask: true
-            color: root.mouseBattery >= 0 && root.mouseBattery < 30 ? root.batteryColor : workshopPalette.panelInk
+            color: workshopPalette.panelInk
             active: parent.containsMouse
         }
-        // XP theme: a full-colour mouse. Drawn from the file: Plasma picks the line ("symbolic")
-        // version of any icon shown by name in a panel.
+        // XP theme: a full-colour settings icon. Drawn from the file: Plasma picks the line
+        // ("symbolic") version of any icon shown by name in a panel.
         Image {
             visible: root.colourIcon
             anchors.fill: mouseIcon
-            source: "file:///usr/share/icons/Tela-circle-blue/scalable/devices/input-mouse.svg"
+            source: "file:///usr/share/icons/Tela-circle-blue/scalable/apps/preferences-system.svg"
             sourceSize.width: width * 2
             sourceSize.height: height * 2
             smooth: true
@@ -271,9 +271,9 @@ PlasmoidItem {
             visible: root.mouseBattery >= 0
             anchors.verticalCenter: parent.verticalCenter
             // wide enough to read the level at a glance
-            x: Math.round(mouseIcon.x + mouseIcon.width * 0.74)
-            width: Math.max(8, Math.round(mouseIcon.width * 0.4))
-            height: Math.round(mouseIcon.height * 0.8)
+            x: Math.round(mouseIcon.x + mouseIcon.width + Kirigami.Units.smallSpacing * 0.75)
+            width: Math.max(7, Math.round(mouseIcon.width * 0.36))
+            height: Math.round(mouseIcon.height * 0.9)
             radius: 2
             color: "transparent"
             border.color: workshopPalette.panelInk

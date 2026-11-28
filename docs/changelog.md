@@ -440,3 +440,16 @@ temperature gauge.
   animated wallpaper showing), the launcher idle. Logs show no Workshop warnings (the remaining
   ones are Panel Colorizer's and Plasma's own).
 
+## Right pill: theme, wallpapers, quick panel, tray (2026-11-28)
+- The quick panel's button is now a toggle-switches icon (`wi-controls`: one switch on, one
+  off) instead of a mouse, since the panel is quick controls; the wireless mouse's battery level
+  stays beside it as a small bar (green, amber under 30 %, red under 15 %). XP uses a full-colour
+  settings icon.
+- The right pill is exactly: theme switcher, wallpaper switcher, quick panel, then the tray,
+  which shows only its ⌄ arrow; volume, network and every app icon are inside it. The two
+  switchers are now on the bar on their own (fixed at the tray's icon width) rather than inside
+  the tray. XP keeps its classic notification area (switchers and volume in the tray). The tray
+  lists are per layout (`TRAYS` in `workshop-bar.py`).
+- Restarting Plasma now clears systemd's start limit first: several restarts close together
+  (an install, a switch to or from XP) could otherwise leave Plasma stopped.
+

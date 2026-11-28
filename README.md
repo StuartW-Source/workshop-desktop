@@ -109,7 +109,9 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
   system readouts (CPU load and temperature, GPU load and temperature, RAM), each with a thin
   bar in the theme's accent that turns amber/red when busy or hot. Click one for its card: the
   value large, a one-minute graph and details (temperatures and clocks; VRAM, power and fan;
-  applications, cache, free and swap). Tray and the Pit Board. Pill islands drawn by Panel
+  applications, cache, free and swap). On the right: the theme switcher, the wallpaper
+  switcher, the quick panel and the tray, which shows only its ⌄ arrow (volume, network and
+  every app's icon are inside it). Pill islands drawn by Panel
   Colorizer; blur adjustable.
 - **Media**: track and play/pause on the bar; hover for a card; click for the player with album
   art and live scrubbing (the track plays as you drag).
@@ -118,7 +120,8 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
 - **Clipboard history** (Meta+V) in the same card style.
 - **Snap layouts** (Meta+Z, or drag a window to the top middle of the screen): pick a space in
   one of six layouts, then fill the others from your open windows (snap assist).
-- **Pit Board** (quick panel, right end of the bar):
+- **Pit Board** (the quick panel: the toggle-switches button, with your wireless mouse's
+  battery level as a small bar beside it):
   - toggles: Do not disturb, night light, mic, output, **game mode**;
   - notifications, most used apps, shortcuts, power (with a confirmation card);
   - **Sound**: output, input with a live meter, "hear my mic", and a slider for every app;
@@ -176,7 +179,7 @@ Setup scripts you may want again (in `scripts/`):
 ```bash
 tests/run.sh
 ```
-About 62 standard-library tests in under two seconds, never touching the running desktop:
+About 64 standard-library tests in under two seconds, never touching the running desktop:
 every script compiles and uses no undefined names, shell and QML syntax, theme files, the
 calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the
 restyled screens (installed and undone in a sandbox), the lock card's interface, the boot

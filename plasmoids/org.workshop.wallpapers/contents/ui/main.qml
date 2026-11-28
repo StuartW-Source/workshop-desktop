@@ -102,8 +102,11 @@ PlasmoidItem {
 
     // ---- bar button ------------------------------------------------------------------------------
     compactRepresentation: MouseArea {
-        Layout.minimumWidth: Kirigami.Units.iconSizes.smallMedium + Kirigami.Units.smallSpacing * 2
+        // the same width as the other icons in the pill
+        Layout.minimumWidth: Math.round(Kirigami.Units.iconSizes.smallMedium * 1.7)
         Layout.preferredWidth: Layout.minimumWidth
+        Layout.maximumWidth: Layout.minimumWidth
+        hoverEnabled: true
         onClicked: root.expanded = !root.expanded
         Kirigami.Icon {
             // tray-icon size, so it matches the tray it sits next to

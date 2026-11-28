@@ -326,6 +326,31 @@ class Readouts(unittest.TestCase):
             self.assertIn(f'"{w}"', src)
 
 
+class RightPill(unittest.TestCase):
+    def test_order_and_tray(self):
+        """Workshop: theme switcher, wallpapers, quick panel, then the tray showing only its arrow.
+        XP keeps a classic notification area with the switchers and volume in the tray."""
+        bar = load("workshop-bar.py")
+        i = bar.BAR_LAYOUT.index("org.workshop.themeswitcher")
+        self.assertEqual(bar.BAR_LAYOUT[i:i + 4], ["org.workshop.themeswitcher", "org.workshop.wallpapers",
+                                                    "org.workshop.pitboard", "org.kde.plasma.systemtray"])
+        ws = bar.tray_config([], "workshop")[("General",)]
+        self.assertEqual(ws["shownItems"], "")
+        self.assertIn("org.kde.plasma.volume", ws["hiddenItems"].split(","))
+        for w in ("org.workshop.themeswitcher", "org.workshop.wallpapers", "org.workshop.pitboard"):
+            self.assertNotIn(w, ws["extraItems"].split(","))
+        xp = bar.tray_config([], "xp")[("General",)]
+        self.assertEqual(xp["shownItems"].split(","), bar.TRAYS["xp"]["shown"])
+        self.assertIn("org.workshop.themeswitcher", xp["extraItems"].split(","))
+
+    def test_quick_panel_icon(self):
+        qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
+        compact = qml[qml.index("compactRepresentation:"):qml.index("// ---- popup pieces")]
+        self.assertIn('root.wi("controls")', compact)
+        self.assertNotIn('"input-mouse"', compact)
+        self.assertIn("root.mouseBattery", compact)   # the battery level stays at a glance
+
+
 class Mixer(unittest.TestCase):
     def test_mixer_page(self):
         qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
