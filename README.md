@@ -117,7 +117,7 @@ The palette is derived from the image and pushed to the accent colour, bar, widg
 `scripts/install-cli.sh` links the `workshop-*` commands into `~/.local/bin`.
 
 ## Switch themes
-Six themes, each defined in one file under `presets/themes/`:
+Eight themes, each defined in one file under `presets/themes/`:
 
 | Theme | Look | Icons / cursor / font |
 |---|---|---|
@@ -126,6 +126,8 @@ Six themes, each defined in one file under `presets/themes/`:
 | `midnight` | dark navy, periwinkle accent, same shapes as Graphite | Tela-circle-blue-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
 | `crimson` | deep wine, rose-red accent, same shapes as Graphite | Tela-circle-red-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
 | `forest` | deep green, jade accent, same shapes as Graphite | Tela-circle-green-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
+| `lightning` | storm-night navy, amber-gold accent, drifting embers (from its wallpaper) | Tela-circle-yellow-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
+| `amethyst` | deep indigo, amethyst purple and magenta, sparkles (from its wallpapers) | Tela-circle-purple-dark, Workshop cursor, IBM Plex Sans + JetBrains Mono |
 | `xp` | a fun throwback: glossy blue title bars, beige windows, blue taskbar strip, green accent, rolling hills | Tela-circle-blue, white cursor, Verdana (titles Trebuchet MS bold) + Liberation Mono |
 
 Garage, Neon Tokyo and Blueprint were retired (removed; they are in the git history).

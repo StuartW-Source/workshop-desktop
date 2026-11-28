@@ -143,3 +143,17 @@ style. They now run `workshop-wait-change` (inotify, no polling) on the theme fi
 workshop-theme writes last, and reload when it returns. Clicking the current theme re-applies
 it instead of doing nothing. Tray popups are sized for the theme switcher (480 × 560) now that
 the Pit Board has its own popup.
+
+## Lightning and Amethyst (2026-11-28)
+Both built from the wallpapers in their folders: each image was reduced to its ten main
+colours (Pillow median-cut), and the theme takes its base, accent and highlights from those.
+- **Lightning** (`Lightning-Wallpaper.jpg`): navy #042b50 / #021e3e, steel blue-grey #2b4351,
+  amber-gold glow #744c14 up to accent #f0a830, parchment #d3cab8 for text (#ece6d8). Windows
+  are the navy itself (no tint needed); gold folders (Tela yellow); embers in amber; the GPU
+  needle is steel blue (#6fb4ff) against the amber gauges.
+- **Amethyst** (`Amethyst-Wallpaper.jpg`, plus the pastel sunset `Amethyst-Wallpaper-2.jpg`):
+  indigo #230b3a, violet #512370, amethyst #a746c3 / #c16fdd (accent #c45ce6), magenta
+  #bb2598 / #b90f80 (second accent #b91583, GPU needle #ff5cb8). Windows tinted 6 % toward the
+  accent; purple folders (Tela purple); magenta-lilac sparkles (fireflies effect).
+- New theme key `defaultWallpaper`: the image a theme starts on before you pick one (Amethyst
+  starts on the magenta artwork, which sorts after the sunset).

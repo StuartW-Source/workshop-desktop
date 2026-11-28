@@ -129,7 +129,7 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 class Themes(unittest.TestCase):
-    NAMES = ["graphite", "mist", "midnight", "crimson", "forest", "xp"]
+    NAMES = ["graphite", "mist", "midnight", "crimson", "forest", "lightning", "amethyst", "xp"]
 
     def test_the_themes_exist(self):
         self.assertEqual(sorted(p.stem for p in THEMES.glob("*.json")), sorted(self.NAMES))

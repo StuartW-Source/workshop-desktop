@@ -1,0 +1,86 @@
+{
+  "name": "amethyst",
+  "title": "Amethyst",
+  "description": "Deep indigo, amethyst purple and magenta: pill bar, rounded windows, flat thin gauges.",
+  "windowTint": 0.06,
+  "colors": {
+    "window": "#150a21",
+    "view": "#0f0719",
+    "alt": "#1c0f2c",
+    "button": "#231335",
+    "header": "#150a21",
+    "fg": "#f1e7f8",
+    "fgInactive": "#9a88ab",
+    "accent": "#c45ce6",
+    "accent2": "#b91583",
+    "selectionFg": "#0f0719",
+    "negative": "#ef5a7a",
+    "neutral": "#e0b25b",
+    "positive": "#6cc58a"
+  },
+  "plasmaStyle": "workshop",
+  "icons": "Tela-circle-purple-dark",
+  "cursor": "Workshop-Cursor-Amethyst",
+  "cursorColours": {
+    "body": "#f6ecfc",
+    "outline": "#3b1352"
+  },
+  "font": "IBM Plex Sans",
+  "fontSize": 10,
+  "mono": "JetBrains Mono",
+  "monoSize": 10,
+  "klassy": {
+    "WindowCornerRadius": "18",
+    "ButtonShape": "ShapeSmallCircle",
+    "KwinBorderSize": "NoSides",
+    "TitleAlignment": "AlignCenterFullWidth",
+    "DrawTitleBarSeparator": "false",
+    "TitleBarTopMargin": "4.5",
+    "TitleBarBottomMargin": "4.5"
+  },
+  "blurStrength": 10,
+  "islands": {
+    "bg": "#0e0617",
+    "bgAlpha": 0.94,
+    "border": "#c45ce6",
+    "borderAlpha": 0.14,
+    "radius": 16,
+    "shadow": "#000000",
+    "shadowAlpha": 0.35,
+    "shadowSize": 6,
+    "panelAlpha": 0,
+    "panelBlur": false,
+    "vMargin": 4
+  },
+  "widgets": {
+    "style": "minimal",
+    "ink": "#f1e7f8",
+    "dim": "#8f7ca2",
+    "bezel": "#2e1a44",
+    "face": "#130a1e",
+    "accent": "#c45ce6",
+    "needle": "#f1e7f8",
+    "led": "#c45ce6",
+    "glow": "#c45ce6",
+    "second": "#ff5cb8",
+    "warn": "#e0b25b",
+    "danger": "#ef5a7a",
+    "ok": "#6cc58a"
+  },
+  "kando": {
+    "background-color": "#150a21",
+    "ring-color": "#2e1a44",
+    "tick-color": "rgba(241,231,248,0.35)",
+    "accent-color": "#c45ce6",
+    "icon-color": "#f1e7f8",
+    "text-color": "#f1e7f8"
+  },
+  "wallpapers": "amethyst",
+  "desktop": "glance",
+  "live": {
+    "effect": "fireflies",
+    "tint": "#e08cff",
+    "intensity": 90
+  },
+  "defaultWallpaper": "Amethyst-Wallpaper.jpg"
+}

@@ -1,4 +1,4 @@
-// Theme switcher: a lamp per theme (Graphite, Mist, Midnight, Crimson, Forest, XP).
+// Theme switcher: a lamp per theme (Graphite, Mist, Midnight, Crimson, Forest, Lightning, Amethyst, XP).
 // Runs `workshop-theme <name>`, which cross-fades the whole desktop into the new theme.
 import QtQuick
 import QtQuick.Layouts
@@ -28,6 +28,8 @@ PlasmoidItem {
         { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7", base: "#0f1522", accent: "#7aa2f7" },
         { name: "crimson", title: "Crimson", color: "#5a0f1a", ring: "#ef3e55", base: "#22090d", accent: "#ef3e55" },
         { name: "forest", title: "Forest", color: "#1b3326", ring: "#5fbf8a", base: "#101814", accent: "#5fbf8a" },
+        { name: "lightning", title: "Lightning", color: "#13243b", ring: "#f0a830", base: "#0a1626", accent: "#f0a830" },
+        { name: "amethyst", title: "Amethyst", color: "#2a1440", ring: "#c45ce6", base: "#150a21", accent: "#c45ce6" },
         { name: "xp", title: "XP", color: "#2459d6", ring: "#5cbd47", base: "#2459d6", accent: "#5cbd47" },
     ]
     function titleOf(n) {

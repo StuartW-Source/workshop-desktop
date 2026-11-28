@@ -1,0 +1,84 @@
+{
+  "name": "lightning",
+  "title": "Lightning",
+  "description": "Storm-night navy, amber-gold glow: pill bar, rounded windows, flat thin gauges.",
+  "colors": {
+    "window": "#0a1626",
+    "view": "#07111d",
+    "alt": "#0f1d31",
+    "button": "#13243b",
+    "header": "#0a1626",
+    "fg": "#ece6d8",
+    "fgInactive": "#8592a5",
+    "accent": "#f0a830",
+    "accent2": "#b4781e",
+    "selectionFg": "#07111d",
+    "negative": "#ef5a5a",
+    "neutral": "#e0b25b",
+    "positive": "#6cc58a"
+  },
+  "plasmaStyle": "workshop",
+  "icons": "Tela-circle-yellow-dark",
+  "cursor": "Workshop-Cursor-Lightning",
+  "cursorColours": {
+    "body": "#f4ecda",
+    "outline": "#0b2442"
+  },
+  "font": "IBM Plex Sans",
+  "fontSize": 10,
+  "mono": "JetBrains Mono",
+  "monoSize": 10,
+  "klassy": {
+    "WindowCornerRadius": "18",
+    "ButtonShape": "ShapeSmallCircle",
+    "KwinBorderSize": "NoSides",
+    "TitleAlignment": "AlignCenterFullWidth",
+    "DrawTitleBarSeparator": "false",
+    "TitleBarTopMargin": "4.5",
+    "TitleBarBottomMargin": "4.5"
+  },
+  "blurStrength": 10,
+  "islands": {
+    "bg": "#071322",
+    "bgAlpha": 0.94,
+    "border": "#f0a830",
+    "borderAlpha": 0.14,
+    "radius": 16,
+    "shadow": "#000000",
+    "shadowAlpha": 0.35,
+    "shadowSize": 6,
+    "panelAlpha": 0,
+    "panelBlur": false,
+    "vMargin": 4
+  },
+  "widgets": {
+    "style": "minimal",
+    "ink": "#ece6d8",
+    "dim": "#7f8da2",
+    "bezel": "#1c2e47",
+    "face": "#0b1727",
+    "accent": "#f0a830",
+    "needle": "#ece6d8",
+    "led": "#f0a830",
+    "glow": "#f0a830",
+    "second": "#6fb4ff",
+    "warn": "#e0b25b",
+    "danger": "#ef5a5a",
+    "ok": "#6cc58a"
+  },
+  "kando": {
+    "background-color": "#0a1626",
+    "ring-color": "#1c2e47",
+    "tick-color": "rgba(236,230,216,0.35)",
+    "accent-color": "#f0a830",
+    "icon-color": "#ece6d8",
+    "text-color": "#ece6d8"
+  },
+  "wallpapers": "lightning",
+  "desktop": "glance",
+  "live": {
+    "effect": "embers",
+    "tint": "#ffb347",
+    "intensity": 90
+  }
+}

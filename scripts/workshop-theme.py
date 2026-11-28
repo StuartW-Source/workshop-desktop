@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Switch the whole desktop between the Workshop themes.
 
-    workshop-theme graphite|mist|midnight|crimson|forest|xp [--no-fade] [--no-wallpaper]
+    workshop-theme graphite|mist|midnight|crimson|forest|lightning|amethyst|xp [--no-fade] [--no-wallpaper]
     workshop-theme blur [0-15]        bar blur (no number: print it)
     workshop-theme current | list
     workshop-theme build            # only (re)generate theme files, apply nothing
@@ -548,7 +548,8 @@ def apply_wallpaper(t):
     if not imgs:
         print(f"wallpaper: {folder} is empty, keeping the current wallpaper")
         return
-    wl.set_wallpaper(str(imgs[0]), "all", keep=False, theme=t["name"])
+    first = folder / t["defaultWallpaper"] if t.get("defaultWallpaper") else None
+    wl.set_wallpaper(str(first if first and first.is_file() else imgs[0]), "all", keep=False, theme=t["name"])
 
 
 def apply(name, fade=True, wallpaper=True):
