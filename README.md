@@ -1,8 +1,9 @@
 # Workshop desktop
 
 A complete custom desktop for **KDE Plasma 6** on **CachyOS (Wayland)**: a floating pill bar,
-custom widgets, a keyboard-first launcher, a quick panel, snap layouts, animated wallpapers
-and eight switchable themes, all applied live. Plasma 6 / Qt 6 only.
+custom widgets, a keyboard-first launcher, a quick panel, snap layouts, animated wallpapers and
+eight switchable themes, all applied live. Plasma's own Alt+Tab switcher, volume popups, lock
+and log-out screens and splash screens are restyled to match. Plasma 6 / Qt 6 only.
 
 | Graphite | Mist | Midnight |
 |---|---|---|
@@ -22,7 +23,8 @@ cd ~/workshop-desktop
 yay for the AUR), backs up your Plasma settings to `backups/<date-time>/`, runs every setup step
 below in order, applies a theme and finishes with a health check. It's safe to run again.
 
-Log out and back in once afterwards (the new volume popups and splash need a fresh session).
+Log out and back in once afterwards (the volume popups, lock screen and splash need a fresh
+session).
 Then put your wallpapers in `~/Pictures/Wallpapers/<theme>/` (one folder per theme; the XP
 theme paints its own). Optional, once, needs your password: make the login screen follow the
 theme with `sudo scripts/workshop-login-sync.sh --auto`, and install the boot splash with
@@ -57,8 +59,10 @@ workshop-theme graphite                 # apply a theme
 ```
 </details>
 
-`kwin-effects-better-blur-dx` and `kwin-effect-rounded-corners-git` must be rebuilt after Plasma updates (KWin only loads effects built
-for its exact version); the login health check tells you when.
+`kwin-effects-better-blur-dx` and `kwin-effect-rounded-corners-git` must be rebuilt after
+Plasma updates (KWin only loads effects built for its exact version); the login health check
+tells you when, and also when a Plasma update changed the screens Workshop restyles (re-run
+`scripts/workshop-shell.py`).
 
 ## Themes
 
@@ -120,6 +124,23 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
   paused behind fullscreen and maximised windows; per-desktop wallpapers that cross-fade as you
   switch desktops.
 - **Popups** open with the same short scale-and-fade as the launcher.
+- **Alt+Tab**: live window previews on a card, the current one ringed in the accent.
+- **Volume, brightness and other on-screen popups**: a slim pill with an accent bar.
+- **Lock screen**: the password prompt is a card (picture, name, password, media) over the
+  blurred wallpaper and clock.
+- **Log-out screen**: one card with Sleep, Restart, Shut down and Log out.
+
+## Keyboard shortcuts
+
+| Keys | Does |
+|---|---|
+| Meta, Alt+F1 | launcher |
+| Meta+V | clipboard history |
+| Meta+Z | snap layouts for the active window |
+| Meta+Space | Kando pie menu |
+| Alt+Tab | window switcher |
+| Meta+Shift+C | desktop cube |
+| Meta+Shift+W | wobbly windows on/off |
 
 ## Tools
 
@@ -131,17 +152,27 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
 | `workshop-settings` | read and change every Workshop setting |
 | `workshop-gamemode` | game mode on/off/auto, keep gauges |
 | `workshop-controls` | DND, night light, mic, outputs, inputs, mic monitor |
-| `workshop-check` | health check: packages, effects, widgets, launcher, tools |
+| `workshop-check` | health check: packages, effects, widgets, restyled screens, launcher, snap layouts |
+
+Setup scripts you may want again (in `scripts/`):
+
+| Script | Does |
+|---|---|
+| `workshop-shell.py` | install the Workshop OSD, lock and log-out screens and splash (`--undo`, `--check`) |
+| `workshop-plymouth.py` | build and install the boot splash for the current theme (`--preview`, `--undo`) |
+| `workshop-corners.py` | window corner rules for your screens (re-run after changing screens) |
+| `workshop-login-sync.sh` | make the login screen follow the theme (`sudo`, `--auto`) |
 
 ## Tests
 
 ```bash
 tests/run.sh
 ```
-About 59 standard-library tests in under a second, never touching the running desktop: every
-script compiles and uses no undefined names, shell and QML syntax, theme files, the
-calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the shell pieces and snap layouts, and that
-the installer covers every step and package.
+About 59 standard-library tests in under two seconds, never touching the running desktop:
+every script compiles and uses no undefined names, shell and QML syntax, theme files, the
+calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the
+restyled screens (installed and undone in a sandbox), the lock card's interface, the boot
+splash, snap layouts, and that the installer covers every step and package.
 
 ## Performance
 
@@ -176,7 +207,15 @@ windows only when XP is used.
 ## Going back to stock
 
 `install.sh` backs up your Plasma settings to `backups/<date-time>/` before changing anything.
-A konsave archive of the original desktop, if you made one, restores everything:
+The restyled screens and the boot splash have their own undo:
+
+```bash
+scripts/workshop-shell.py --undo        # Plasma's OSD, lock and log-out screens and splash
+scripts/workshop-plymouth.py --undo     # the previous boot splash (asks for sudo)
+scripts/workshop-corners.py --undo      # the corner effect's own shaders
+```
+
+A konsave archive of the original desktop, if you made one, restores everything else:
 
 ```bash
 konsave -i backups/stock.knsv && konsave -a stock
