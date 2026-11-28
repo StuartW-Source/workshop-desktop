@@ -89,11 +89,43 @@ PlasmoidItem {
     }
 
     // thin progress bar; seekable when `seekable`
-    // scrubbing: while the bar is held, the playhead follows the mouse and the time shows where it
-    // will land; letting go seeks there
+    // live scrubbing, like a DAW: while the bar is held the track plays from wherever the
+    // playhead is, following the mouse (absolute seeks, at most every 80 ms). A paused track
+    // plays while you scrub and pauses again when you let go.
     property bool scrubbing: false
     property real scrubFrac: 0
+    property real sentFrac: -1
+    property bool resumePaused: false
     readonly property real shownPosition: scrubbing ? scrubFrac * length : position
+    function scrubStart(frac) {
+        scrubFrac = frac;
+        sentFrac = -1;
+        scrubbing = true;
+        resumePaused = player.playbackStatus !== Mpris.PlaybackStatus.Playing;
+        scrubSend();
+        if (resumePaused)
+            player.Play();
+    }
+    function scrubSend() {
+        if (!scrubbing || Math.abs(scrubFrac - sentFrac) * length < 50000)   // moved < 50 ms
+            return;
+        sentFrac = scrubFrac;
+        player.position = Math.round(scrubFrac * length);   // MPRIS SetPosition
+    }
+    function scrubEnd(frac) {
+        scrubFrac = frac;
+        scrubSend();
+        scrubbing = false;
+        if (resumePaused)
+            player.Pause();
+        player.updatePosition();
+    }
+    Timer {
+        interval: 80
+        repeat: true
+        running: root.scrubbing
+        onTriggered: root.scrubSend()
+    }
 
     component Progress: Item {
         id: pr
@@ -138,15 +170,10 @@ PlasmoidItem {
             preventStealing: true
             cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
             function at(x) { return Math.max(0, Math.min(1, x / width)); }
-            onPressed: (m) => { root.scrubFrac = at(m.x); root.scrubbing = true; }
+            onPressed: (m) => root.scrubStart(at(m.x))
             onPositionChanged: (m) => { if (pressed) root.scrubFrac = at(m.x); }
-            onReleased: (m) => {
-                const target = at(m.x) * root.length;
-                root.player.Seek(target - root.position);
-                root.player.updatePosition();
-                root.scrubbing = false;
-            }
-            onCanceled: root.scrubbing = false
+            onReleased: (m) => root.scrubEnd(at(m.x))
+            onCanceled: root.scrubEnd(root.scrubFrac)
         }
     }
 
