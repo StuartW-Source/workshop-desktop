@@ -72,7 +72,7 @@ BAR_LAYOUT = [
     # centre
     "org.kde.plasma.digitalclock",
     "|",
-    "plasmusic-toolbar",
+    "org.workshop.media",            # now playing: hover card, click for the player
     "luisbocanegra.audio.visualizer",
     "<>",
     # right: dash island (lit warning lamps, then the gauges), then the tray island
@@ -92,8 +92,6 @@ WIDGET_OVERRIDES = {
     # Fixed widths, so the islands don't shift when the focused window or track changes.
     # Window title: as wide as the text, up to 360 px, then ends in "…" (lengthKind 2 = maximum).
     "org.kde.windowtitle": {("Appearance",): {"lengthKind": "2", "fixedLength": "360", "elidePos": "3"}},
-    "plasmusic-toolbar": {("General",): {"useSongTextFixedWidth": "true", "songTextFixedWidth": "220",
-                                         "showWhenNoMedia": "false"}},
     # Bars (style 0; the default is a wave line), growing from the middle so they sit centred
     # in the island. Hidden after 2 s of silence; lighter noise reduction so the bars fall to
     # zero (and the idle timer starts) sooner after a player stops.
@@ -105,7 +103,7 @@ WIDGET_OVERRIDES = {
 
 # Widgets that hide themselves (no media / silence). An island containing one gives every
 # widget full padding on both sides, so whichever is left showing still sits inside it.
-SELF_HIDING = {"plasmusic-toolbar", "luisbocanegra.audio.visualizer", "org.workshop.warninglights"}
+SELF_HIDING = {"org.workshop.media", "luisbocanegra.audio.visualizer", "org.workshop.warninglights"}
 
 
 def read_old_panels():
