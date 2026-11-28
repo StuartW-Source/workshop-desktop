@@ -7,7 +7,8 @@
 In Plasma 6 the Meta key on its own is an ordinary global shortcut (kglobalaccel), owned by
 plasmashell's "Activate Application Launcher" (Meta, Alt+F1). This moves Meta to a command
 shortcut that toggles the Workshop launcher over D-Bus, along with Alt+F1 (Kickoff is no
-longer on the bar).
+longer on the bar). Meta+V moves the same way from Plasma's clipboard popup to the Workshop
+clipboard history card.
 """
 import subprocess
 import sys
@@ -23,6 +24,7 @@ BIN = HOME / ".local" / "bin" / "workshop-launcher"
 
 KEY_META = 0x01000022            # Meta pressed and released on its own
 KEY_ALT_F1 = 0x08000000 | 0x01000030
+KEY_META_V = 0x10000000 | 0x56
 
 PLASMA_LAUNCHER = ["plasmashell", "activate application launcher", "Plasma", "Activate Application Launcher"]
 TOGGLE_FILE = "workshop-launcher-toggle.desktop"
@@ -30,6 +32,11 @@ TOGGLE_ID = [TOGGLE_FILE, "_launch", "Workshop Launcher", "Workshop Launcher"]
 # fast path through D-Bus; starts the launcher if it isn't running
 TOGGLE_CMD = (f"sh -c 'qdbus6 org.workshop.Launcher /Launcher org.workshop.Launcher.toggle "
               f"|| {BIN} toggle'")
+
+PLASMA_CLIP = ["plasmashell", "show-on-mouse-pos", "Plasma", "Show Clipboard Items at Mouse Position"]
+CLIP_FILE = "workshop-clipboard-toggle.desktop"
+CLIP_ID = [CLIP_FILE, "_launch", "Workshop Clipboard", "Workshop Clipboard"]
+CLIP_CMD = f"{BIN} clipboard"
 
 
 def kga():
@@ -67,24 +74,33 @@ def install():
     acc.setShortcutKeys(TOGGLE_ID, keys(KEY_META), dbus.UInt32(0x2))
     # a second key only sticks through setForeignShortcutKeys
     acc.setForeignShortcutKeys(TOGGLE_ID, keys(KEY_META, KEY_ALT_F1))
+    # Meta+V: clipboard history card instead of Plasma's popup at the mouse
+    (APPS / CLIP_FILE).write_text(entry("Workshop Clipboard", CLIP_CMD,
+                                        "X-KDE-GlobalAccel-CommandShortcut=true\n"))
+    acc.setForeignShortcutKeys(PLASMA_CLIP, keys())
+    acc.doRegister(CLIP_ID)
+    acc.setShortcutKeys(CLIP_ID, keys(KEY_META_V), dbus.UInt32(0x2))
     # restart a running launcher so it picks up QML/script changes
     subprocess.run(["pkill", "-f", r"^python3 .*workshop-launcher( |$)"])
     subprocess.Popen([str(BIN)], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     got = [hex(int(s[0][0])) for s in acc.shortcutKeys(TOGGLE_ID)]
-    print("Meta and Alt+F1 open the Workshop launcher", got)
+    clip = [hex(int(s[0][0])) for s in acc.shortcutKeys(CLIP_ID)]
+    print("Meta and Alt+F1 open the Workshop launcher", got, "; Meta+V the clipboard history", clip)
 
 
 def undo():
     acc = kga()
     acc.setForeignShortcutKeys(PLASMA_LAUNCHER, keys(KEY_META, KEY_ALT_F1))
-    try:
-        acc.setShortcutKeys(TOGGLE_ID, keys(), dbus.UInt32(0x2))
-        acc.unregister(TOGGLE_ID[0], TOGGLE_ID[1])
-    except dbus.DBusException:
-        pass
-    for f in (AUTOSTART / "workshop-launcher.desktop", APPS / TOGGLE_FILE):
+    for sid in (TOGGLE_ID, CLIP_ID):
+        try:
+            acc.setShortcutKeys(sid, keys(), dbus.UInt32(0x2))
+            acc.unregister(sid[0], sid[1])
+        except dbus.DBusException:
+            pass
+    acc.setForeignShortcutKeys(PLASMA_CLIP, keys(KEY_META_V))
+    for f in (AUTOSTART / "workshop-launcher.desktop", APPS / TOGGLE_FILE, APPS / CLIP_FILE):
         f.unlink(missing_ok=True)
-    print("Meta opens Plasma's launcher again; the Workshop launcher no longer autostarts")
+    print("Meta and Meta+V are Plasma's again; the Workshop launcher no longer autostarts")
 
 
 if __name__ == "__main__":

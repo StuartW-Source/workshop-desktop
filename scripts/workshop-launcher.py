@@ -7,6 +7,7 @@
     workshop-launcher power shutdown|reboot [--test]   ask to confirm, then shut down / restart
     workshop-launcher top [N]    print the N most-used apps as JSON (id, name, icon)
     workshop-launcher launch ID  bring the app forward if it's open, else start it (counts as used)
+    workshop-launcher clipboard  show/hide the clipboard history card (Meta+V)
 
 The resident process owns the D-Bus service org.workshop.Launcher (/Launcher, method
 toggle), which KWin calls when Meta is pressed on its own (kwinrc [ModifierOnlyShortcuts]).
@@ -564,6 +565,7 @@ def run_daemon():
         toggled = pyqtSignal()
         themeChanged = pyqtSignal()
         powerRequested = pyqtSignal(str, bool)   # action, test mode
+        clipboardToggled = pyqtSignal()
 
         def __init__(self):
             super().__init__()
@@ -588,6 +590,34 @@ def run_daemon():
             argv = terminal_cmd(cmd) if how == "term" else ["sh", "-c", cmd]
             subprocess.Popen(argv, start_new_session=True, env=app_env(), cwd=str(HOME),
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+        @pyqtSlot(result="QVariantList")
+        def clipHistory(self):
+            # Klipper's history, newest first (text items)
+            try:
+                import dbus
+                k = dbus.Interface(dbus.SessionBus().get_object("org.kde.klipper", "/klipper"),
+                                   "org.kde.klipper.klipper")
+                hist = [str(x) for x in k.getClipboardHistoryMenu()]
+            except Exception:
+                return []
+            out = []
+            for i, t in enumerate(hist):
+                if not t.strip():
+                    continue
+                out.append({"i": i, "text": t[:4000], "lines": t.count("\n") + 1,
+                            "preview": " ".join(t[:400].split())})
+            return out
+
+        @pyqtSlot(int)
+        def pickClip(self, i):
+            try:
+                import dbus
+                k = dbus.Interface(dbus.SessionBus().get_object("org.kde.klipper", "/klipper"),
+                                   "org.kde.klipper.klipper")
+                k.setClipboardContents(k.getClipboardHistoryItem(i))
+            except Exception:
+                pass
 
         @pyqtSlot(str)
         def openPath(self, path):
@@ -669,6 +699,10 @@ def run_daemon():
         def launchNew(self, did):          # called back by the KWin script: no open window
             start_app(did)
 
+        @pyqtSlot()
+        def clipboard(self):               # show/hide the clipboard history card
+            backend.clipboardToggled.emit()
+
     holder = QObject()
     Adaptor(holder)
     bus = QDBusConnection.sessionBus()
@@ -686,7 +720,8 @@ def run_daemon():
     engine.setInitialProperties({"backend": backend})
     engine.load(QUrl.fromLocalFile(str(QML)))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power.qml")))
-    if len(engine.rootObjects()) < 2:
+    engine.load(QUrl.fromLocalFile(str(HERE / "workshop-clipboard.qml")))
+    if len(engine.rootObjects()) < 3:
         sys.exit("workshop-launcher: failed to load the QML")
     if "--show" in sys.argv:
         QTimer.singleShot(200, backend.toggled.emit)
@@ -705,6 +740,9 @@ def main():
         r = subprocess.run(["qdbus6", SERVICE, PATH, f"{IFACE}.confirmPower", sys.argv[2], test],
                            capture_output=True)
         if r.returncode != 0:
+            sys.exit("workshop-launcher isn't running; start it first (workshop-launcher &)")
+    elif cmd == "clipboard":
+        if not dbus_call("clipboard"):
             sys.exit("workshop-launcher isn't running; start it first (workshop-launcher &)")
     elif cmd == "reindex":
         dbus_call("reindex")

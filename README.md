@@ -27,7 +27,7 @@ sudo pacman -S --needed python-pyqt6 python-dbus python-pillow ttf-ibm-plex ttf-
 ```
 
 ```bash
-paru -S --needed plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasma6-applets-window-title plasma6-applets-plasmusic-toolbar kwin-effects-better-blur-dx kwin-effect-rounded-corners-git klassy kando-bin konsave tela-circle-icon-theme-git bibata-cursor-theme-bin
+paru -S --needed plasma6-applets-panel-colorizer plasma6-applets-kurve-git plasma6-applets-window-title kwin-effects-better-blur-dx kwin-effect-rounded-corners-git klassy kando-bin konsave tela-circle-icon-theme-git bibata-cursor-theme-bin
 ```
 
 `kwin-effects-better-blur-dx` and `kwin-effect-rounded-corners-git` need rebuilding after Plasma
@@ -120,6 +120,11 @@ Press **Meta** on its own (or Alt+F1): a centred search card (layer-shell overla
 chips (Recent, All, Internet, Games, ...) and your most-used apps. Type to search names and what
 apps do; Left/Right changes folder, Up/Down moves, Enter launches, Esc or click outside closes.
 With no match, Enter hands the text to KRunner.
+
+- `=2^10+sqrt(16)` (or plain arithmetic like `12*7`) shows the answer; Enter copies it.
+- `>command` runs a command in the background; the second row runs it in a terminal.
+- Recent files and folders appear under the apps, and in the Files folder.
+- **Meta+V** opens clipboard history in the same card: type to filter, Enter copies.
 
 ```bash
 scripts/workshop-launcher-setup.py

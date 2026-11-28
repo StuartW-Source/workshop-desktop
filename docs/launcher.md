@@ -60,3 +60,25 @@ cancels; Y, or Enter/Space on Yes, confirms. Confirming calls KDE's `logoutAndSh
 `logoutAndReboot`, so apps are asked to close (and save) first. Colours follow the theme
 (Plasma colour scheme + the Workshop palette's danger colour). `--test` makes Yes only close
 the card.
+
+## Extras (2026-11-28)
+- Calculator: `=` then a sum (`=2^10+sqrt(16)`, `=pi*2`, `=10/3`), or plain arithmetic with no
+  `=` (`12*7`, `3x4`). A safe evaluator (Python AST: numbers, `+ - * / // % ^ **`, maths
+  functions and constants; no names or calls beyond those, huge powers refused). The answer is
+  the top row in the accent colour; Enter copies it through Klipper, so it stays on the
+  clipboard after the card closes.
+- Commands: `>` then a command. First row runs it detached in your home folder; second row runs
+  it in a terminal that stays open (Ghostty, else Konsole).
+- Recent files and folders: from `~/.local/share/recently-used.xbel` (written by KDE and GTK
+  apps), newest first, existing local paths only (temporary paths skipped), cached until the
+  file changes. Up to six matches show under the apps when searching Recent or All; the Files
+  folder lists them all. Enter opens with `xdg-open`.
+
+## Clipboard history (Meta+V)
+`scripts/workshop-clipboard.qml`, the third window of the resident launcher: the same rounded
+card listing Klipper's history (D-Bus `getClipboardHistoryMenu`), newest first, two lines per
+item with a line count for longer ones. Type to filter, Up/Down, Enter or click puts the item
+back on the clipboard (`setClipboardContents`), Esc or a click outside closes.
+`workshop-launcher clipboard` toggles it. Setup moves Meta+V from plasmashell's "Show Clipboard
+Items at Mouse Position" to a command shortcut (`workshop-clipboard-toggle.desktop`); `--undo`
+gives it back.
