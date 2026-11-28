@@ -82,7 +82,7 @@ Three presets, each defined in one file under `presets/themes/`:
 
 | Theme | Look | Icons / cursor / font |
 |---|---|---|
-| `graphite` | near-black monochrome; pill bar, 14 px rounded windows, flat thin gauges | Tela-circle-grey-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
+| `graphite` | near-black monochrome; pill bar, 18 px rounded windows, flat thin gauges | Tela-circle-grey-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
 | `mist` | pale-grey monochrome, same shapes as Graphite | Tela-circle-grey-light, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
 | `midnight` | dark navy, periwinkle accent, same shapes as Graphite | Tela-circle-blue-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |
 | `crimson` | deep wine, rose-red accent, same shapes as Graphite | Tela-circle-red-dark, Bibata-Modern-Classic, IBM Plex Sans + JetBrains Mono |

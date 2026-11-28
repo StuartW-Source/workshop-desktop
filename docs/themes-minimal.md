@@ -7,7 +7,7 @@ git history (removed in the audit).
 ## Look
 - **Bar:** pills. No frosted band (`islands.panelBlur: false`, panel alpha 0): the islands sit
   directly on the wallpaper, radius 16 on a 40 px bar, faint hairline edge, soft shadow.
-- **Windows:** Klassy with 14 px corners, small round buttons, no separator, title bar in the
+- **Windows:** Klassy with 18 px corners, small round buttons, no separator, title bar in the
   theme's header colour. `workshop-theme` now also selects Klassy as the decoration every time,
   because restoring `stock` puts Breeze back.
 - **Gauges:** new `minimal` widget style: flat faces with a hairline rim, no bezel, glow,

@@ -36,13 +36,13 @@ kw --group $G --key MoveFactor 5   # smaller reaction to movement (default 10)
 # --- Rounded corners (kwin-effect-rounded-corners, CachyOS repo) ---------------
 # Rounds every window as KWin draws it, including maximised and tiled ones, so their top
 # corners curve under the pill bar, and apps with their own title bars (Electron). Radius
-# matches Klassy's 14 px; Klassy draws the hairline and shadows, so the effect's are off.
+# matches Klassy's 18 px; Klassy draws the hairline and shadows, so the effect's are off.
 # Fullscreen windows (games, video) stay square.
 if [[ -e /usr/lib/qt6/plugins/kwin/effects/plugins/kwin4_effect_shapecorners.so ]]; then
   kw --group Plugins --key kwin4_effect_shapecornersEnabled true
   G=Round-Corners
-  kw --group $G --key Size 14
-  kw --group $G --key InactiveCornerRadius 14
+  kw --group $G --key Size 18
+  kw --group $G --key InactiveCornerRadius 18
   kw --group $G --key DisableRoundMaximize false
   kw --group $G --key DisableRoundTile false
   kw --group $G --key DisableRoundFullScreen true

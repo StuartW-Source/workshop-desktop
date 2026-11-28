@@ -25,7 +25,7 @@
   "mono": "JetBrains Mono",
   "monoSize": 10,
   "klassy": {
-    "WindowCornerRadius": "14",
+    "WindowCornerRadius": "18",
     "ButtonShape": "ShapeSmallCircle",
     "KwinBorderSize": "NoSides",
     "TitleAlignment": "AlignCenterFullWidth",
