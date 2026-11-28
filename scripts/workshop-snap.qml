@@ -74,6 +74,8 @@ Window {
     function showOn(newInfo, newMode) {
         if (!newInfo)
             return;
+        if (!visible)
+            backend.refreshTheme();   // the theme may have changed since the launcher started
         const moved = !info || info.screen !== newInfo.screen;
         info = newInfo;
         if (visible && mode === newMode && !moved)

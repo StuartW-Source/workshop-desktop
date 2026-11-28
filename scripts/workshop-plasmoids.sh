@@ -27,6 +27,19 @@ for id in "${ids[@]}"; do
   fi
 done
 
+# Workshop widgets that no longer exist in the repo (e.g. org.workshop.coolant, retired when the
+# bar got labelled readouts): uninstall them, so an old install matches the repo. Only when
+# installing everything.
+if [[ $# -eq 0 ]]; then
+  for d in "$HOME"/.local/share/plasma/plasmoids/org.workshop.*; do
+    [[ -d $d ]] || continue
+    id=$(basename "$d")
+    if [[ ! -d $id ]]; then
+      kpackagetool6 -t Plasma/Applet -r "$id" >/dev/null && echo "removed   $id (no longer part of Workshop)"
+    fi
+  done
+fi
+
 # Updating a tray applet while plasmashell runs makes Plasma drop it from the tray's config:
 # put it back (and restart plasmashell).
 if [[ $tray_updated -eq 1 ]] && pgrep -x plasmashell >/dev/null; then

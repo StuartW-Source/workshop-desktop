@@ -21,8 +21,6 @@ PlasmoidItem {
 
     readonly property real highUse: 90
     readonly property real usedPct: usedPctSensor.value || 0
-    // status Ready = real data; before that the value reads 0
-    readonly property bool high: usedPctSensor.status === 2 /* Sensor.Status.Ready */ && usedPct >= highUse
 
     WorkshopPalette { id: workshopPalette }
     // game mode: hidden on the bar (and its sensors stopped)

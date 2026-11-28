@@ -8,8 +8,7 @@
 //
 // Each report carries what the launcher needs: the window, the screen and its work area, and
 // the other windows on that screen and desktop (for snap assist). Moving windows is done by the
-// launcher with one-shot scripts. When no window is being dragged, the pointer handler returns
-// at once.
+// launcher with one-shot scripts. The pointer is only watched while a window is being dragged.
 const L = ["org.workshop.Launcher", "/Launcher", "org.workshop.Launcher"];
 const MAXIMIZE_AREA = 2;   // KWin.MaximizeArea
 
@@ -61,10 +60,14 @@ function watch(w) {
         if (w.move && snappable(w)) {
             dragging = w;
             reporting = false;
+            workspace.cursorPosChanged.connect(onCursor);   // only while a window is dragged
         }
     });
     w.interactiveMoveResizeFinished.connect(function () {
-        if (dragging === w && reporting)
+        if (dragging !== w)
+            return;
+        workspace.cursorPosChanged.disconnect(onCursor);
+        if (reporting)
             callDBus(L[0], L[1], L[2], "snapDrop", JSON.stringify(info(w, w.output)));
         dragging = null;
         reporting = false;
@@ -73,7 +76,7 @@ function watch(w) {
 workspace.windowList().forEach(watch);
 workspace.windowAdded.connect(watch);
 
-workspace.cursorPosChanged.connect(function () {
+function onCursor() {
     if (!dragging)
         return;
     const p = workspace.cursorPos;
@@ -92,4 +95,4 @@ workspace.cursorPosChanged.connect(function () {
     msg.cursor = { x: Math.round(p.x), y: Math.round(p.y) };
     msg.zone = zone;
     callDBus(L[0], L[1], L[2], "snapDrag", JSON.stringify(msg));
-});
+}

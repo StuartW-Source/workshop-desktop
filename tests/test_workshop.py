@@ -289,7 +289,7 @@ class GameMode(unittest.TestCase):
         self.assertEqual(called, [])
 
     def test_gauges_hide_in_game_mode(self):
-        for w in ("tachometer", "gpu", "coolant", "fuel"):
+        for w in ("tachometer", "gpu", "fuel"):
             qml = (REPO / "plasmoids" / f"org.workshop.{w}" / "contents/ui/main.qml").read_text()
             with self.subTest(widget=w):
                 self.assertIn("workshopPalette.gameMode ? PlasmaCore.Types.HiddenStatus", qml)
@@ -320,9 +320,8 @@ class Readouts(unittest.TestCase):
                 self.assertGreater(extra, 0)
         self.assertTrue((SHARED / "VitalsCard.qml").exists())
 
-    def test_temperature_dial_is_off_the_bar(self):
+    def test_bar_has_the_three_readouts(self):
         src = (SCRIPTS / "workshop-bar.py").read_text()
-        self.assertNotIn('    "org.workshop.coolant",', src)
         for w in ("org.workshop.tachometer", "org.workshop.gpu", "org.workshop.fuel"):
             self.assertIn(f'"{w}"', src)
 
@@ -687,6 +686,14 @@ class Shell(unittest.TestCase):
                 sh.subprocess = NoRun
                 with contextlib.redirect_stdout(io.StringIO()):
                     sh.install_osd(); sh.install_logout(); sh.install_splashes()
+                self.assertEqual(sh.check(), [])
+                # a Plasma update changing the lock screen: back to Plasma's own (locking keeps working)
+                (sh.SHELL_PKG / "contents/lockscreen/LockScreenUi.qml").write_text("// older copy\n")
+                self.assertEqual(sh.fall_back_if_stale(), ["lock screen"])
+                self.assertFalse((sh.SHELL_PKG / "contents/lockscreen").exists())
+                self.assertTrue((sh.SHELL_PKG / "contents/logout/Logout.qml").exists())
+                with contextlib.redirect_stdout(io.StringIO()):
+                    sh.install_lockscreen()
                 self.assertEqual(sh.check(), [])
                 self.assertIn(str(sh.QML_ROOT), sh.DROPIN.read_text())
                 self.assertIn("PLASMA_DEFAULT_SHELL=org.workshop.desktop", sh.DBUS_SERVICE.read_text())

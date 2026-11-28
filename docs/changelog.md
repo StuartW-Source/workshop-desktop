@@ -422,3 +422,21 @@ The history is sampled with the readout (1 s, RAM 2 s; not in game mode); the ex
 sensors only run while the card is open. The dial (`Dial.qml`) is kept for the desktop
 temperature gauge.
 
+## Audit (2026-11-28, evening)
+- **Removed**: the temperature dial widget (`org.workshop.coolant`; its readings are in the CPU
+  and GPU readouts), `Dial.qml` and `CompactGauge.qml` (only it used them), two unused constants
+  (`workshop-bar.py` PRESETS, `workshop-settings.py` LIVE), a stale property in the RAM widget
+  and an unused function in the log-out screen. `workshop-plasmoids.sh` now uninstalls Workshop
+  widgets that are no longer in the repo, so older installs match.
+- **Fixed**: the Alt+Tab switcher's title row had the id `header`, which the grid's own `header`
+  property shadowed; the snap layouts overlay kept the colours of the theme the launcher started
+  with (it now refreshes them when it opens).
+- **Safer after Plasma updates**: if an update changes Plasma's lock screen, log-out screen or
+  OSD, the login health check switches that screen back to Plasma's own (removing the Workshop
+  copy, which falls back by itself) and says so, instead of risking a lock screen that won't
+  show. Checked that the lock screen falls back cleanly; covered by a test.
+- **Lighter**: snap layouts only listen to pointer movement while a window is being dragged.
+- Measured: plasmashell about 2.6 % of one core, KWin about 6 % (with a video playing and an
+  animated wallpaper showing), the launcher idle. Logs show no Workshop warnings (the remaining
+  ones are Panel Colorizer's and Plasma's own).
+

@@ -69,7 +69,7 @@ KWin.TabBoxSwitcher {
                     x: main.shadow
                     y: main.shadow - 6
                     width: main.cols * (main.tileW + main.gap) - main.gap + 2 * main.pad
-                    height: header.height + main.visibleRows * (main.tileH + main.gap) - main.gap + 2 * main.pad + 14
+                    height: titleRow.height + main.visibleRows * (main.tileH + main.gap) - main.gap + 2 * main.pad + 14
                     radius: 26
                     color: Qt.rgba(main.cardSolid.r, main.cardSolid.g, main.cardSolid.b, 0.97)
                     border.color: Qt.rgba(main.ink.r, main.ink.g, main.ink.b, 0.10)
@@ -77,7 +77,7 @@ KWin.TabBoxSwitcher {
 
                     // the current window's title, large, like the launcher's search line
                     RowLayout {
-                        id: header
+                        id: titleRow
                         x: main.pad
                         y: main.pad - 4
                         width: parent.width - 2 * main.pad
@@ -110,7 +110,7 @@ KWin.TabBoxSwitcher {
                     GridView {
                         id: grid
                         x: main.pad
-                        y: header.y + header.height + 14
+                        y: titleRow.y + titleRow.height + 14
                         width: parent.width - 2 * main.pad + main.gap
                         height: main.visibleRows * (main.tileH + main.gap)
                         cellWidth: main.tileW + main.gap

@@ -23,7 +23,6 @@ from pathlib import Path
 HOME = Path.home()
 REPO = Path(__file__).resolve().parent.parent
 APPLETSRC = HOME / ".config" / "plasma-org.kde.plasma.desktop-appletsrc"
-PRESETS = HOME / ".config" / "panel-colorizer" / "presets"
 
 BAR_HEIGHT = 40
 DOCK_HEIGHT = 52
@@ -83,8 +82,6 @@ BAR_LAYOUT = [
     "org.workshop.tachometer",       # CPU: load and temperature; click for the full gauge
     "org.workshop.gpu",              # GPU: load and temperature
     "org.workshop.fuel",             # RAM
-    # (org.workshop.coolant, the separate temperature dial, is desktop-only now: its two
-    # readings are in the CPU and GPU readouts)
     "|",
     "org.kde.plasma.systemtray",       # tray: theme + wallpaper popups, volume, network; rest in ⌄
     "org.workshop.pitboard",           # quick panel (its own applet, not in the tray: see TRAY_REMOVED)

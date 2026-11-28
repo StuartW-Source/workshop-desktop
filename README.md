@@ -184,14 +184,14 @@ splash, snap layouts, and that the installer covers every step and package.
 
 ## Performance
 
-Measured 28 Nov 2026 (Ryzen 7 9800X3D, RX 9070, two 1440p screens), music playing, animated
-wallpapers on:
+Measured 28 Nov 2026 (Ryzen 7 9800X3D, RX 9070, two 1440p screens), a YouTube video playing,
+animated wallpaper visible on one screen, 30 s samples:
 
 | | |
 |---|---|
-| plasmashell CPU | about 4.8 % of one core (3.5 % with still wallpapers) |
-| KWin CPU | about 2.7 % of one core |
-| plasmashell memory | about 580 MiB |
+| plasmashell CPU | about 2.6 % of one core |
+| KWin CPU | about 6 % of one core (compositing the video and the animated wallpaper) |
+| plasmashell memory | about 560 MiB |
 | Workshop launcher (resident) | about 140 MiB, no measurable CPU |
 
 How it stays light: sensors update every 1–2 s and stop entirely in game mode; widgets get
@@ -199,7 +199,9 @@ theme changes pushed to them instead of polling (tray widgets sleep on an inotif
 animated wallpapers run at 20 fps and stop behind fullscreen or maximised windows; the
 visualizer runs at 30 fps and sleeps without audio; slow checks (updates, failed services) run
 every 30 and 5 minutes; the launcher stays resident so it opens instantly, and loads the XP
-windows only when XP is used.
+windows only when XP is used. The readout cards' extra sensors (clocks, VRAM, power, fan, cache,
+swap) only run while a card is open; snap layouts only watch the pointer while a window is being
+dragged; the restyled Alt+Tab, popups, lock and log-out screens cost nothing until they show.
 
 ## Layout
 

@@ -12,7 +12,7 @@ While on:
 - power profile: performance (power-profiles-daemon);
 - animated wallpapers off (still images), blur effect unloaded;
 - Do Not Disturb on;
-- the bar's gauges (tachometer, GPU, coolant, fuel) hide and stop sampling, unless you keep
+- the bar's readouts (CPU, GPU, RAM) hide and stop sampling, unless you keep
   them (`gauges show`: to watch temperatures and load while playing);
 - a detected game is registered with Feral GameMode (gamemoded) for its CPU / IO tweaks.
 Everything is put back exactly as it was when game mode ends: each setting's previous state is
@@ -73,8 +73,7 @@ def set_palette_flag(on):
     spec = importlib.util.spec_from_file_location("wp", SCRIPTS / "workshop-common.py")
     wp = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(wp)
-    wp.notify_widgets(["org.workshop.tachometer", "org.workshop.gpu", "org.workshop.coolant",
-                       "org.workshop.fuel"])
+    wp.notify_widgets(["org.workshop.tachometer", "org.workshop.gpu", "org.workshop.fuel"])
 
 
 def effect(method, name):

@@ -30,7 +30,6 @@ Item {
     signal cancelSoftwareUpdateRequested()
 
     function sleepRequested() { root.suspendRequested(2); }
-    function hibernateRequested() { root.suspendRequested(4); }
 
     property real timeout: 30
     property real remainingTime: root.timeout

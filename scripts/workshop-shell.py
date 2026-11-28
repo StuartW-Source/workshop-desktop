@@ -197,6 +197,27 @@ def check():
     return out
 
 
+def fall_back_if_stale():
+    """After a Plasma update changed what a Workshop screen replaces, use Plasma's own until the
+    Workshop one is re-installed: remove the Workshop copy (the OSD module, the log-out or lock
+    screen folder). Everything falls back to Plasma's own by itself; for the lock screen this
+    keeps locking working. Run by workshop-check at login. Returns what was switched back."""
+    back = []
+    for msg, _ in check():
+        if "changed since" not in msg:
+            continue
+        if "OSD" in msg:
+            shutil.rmtree(OSD_MINE, ignore_errors=True)
+            back.append("volume/brightness popups")
+        elif "log-out" in msg:
+            shutil.rmtree(SHELL_PKG / "contents/logout", ignore_errors=True)
+            back.append("log-out screen")
+        elif "lock screen" in msg:
+            shutil.rmtree(SHELL_PKG / "contents/lockscreen", ignore_errors=True)
+            back.append("lock screen")
+    return back
+
+
 def undo():
     shutil.rmtree(OSD_MINE, ignore_errors=True)
     DROPIN.unlink(missing_ok=True)

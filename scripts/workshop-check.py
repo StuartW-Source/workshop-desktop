@@ -60,8 +60,9 @@ def version_of(meta):
         return ""
 
 
-def checks():
-    """[(ok, area, message, fix)]"""
+def checks(heal=False):
+    """[(ok, area, message, fix)]. heal: if a Plasma update changed a screen Workshop restyles,
+    switch it back to Plasma's own (so e.g. locking keeps working) and say so."""
     out = []
     add = lambda ok, area, msg, fix="": out.append((ok, area, msg, fix))
 
@@ -118,6 +119,10 @@ def checks():
         spec = importlib.util.spec_from_file_location("workshop_shell", SCRIPTS / "workshop-shell.py")
         shell = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(shell)
+        back = shell.fall_back_if_stale() if heal else []
+        if back:
+            add(False, "shell", "Plasma was updated: back to Plasma's own " + ", ".join(back),
+                f"re-run {SCRIPTS}/workshop-shell.py for the Workshop ones")
         shell_problems = shell.check()
     except Exception as e:   # noqa: BLE001 - a broken check must not hide the others
         shell_problems = [(f"can't check the OSD, lock and log-out screens and splash: {e}", "")]
@@ -185,7 +190,7 @@ def main():
         return
     if "--delay" in a:
         time.sleep(float(a[a.index("--delay") + 1]))   # let the session settle after login
-    results = checks()
+    results = checks(heal="--notify" in a)
     problems = [r for r in results if not r[0]]
     if "--json" in a:
         print(json.dumps([{"ok": ok, "area": ar, "message": m, "fix": f} for ok, ar, m, f in results], indent=1))

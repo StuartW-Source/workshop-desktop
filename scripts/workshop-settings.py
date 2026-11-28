@@ -26,7 +26,6 @@ HOME = Path.home()
 SCRIPTS = Path(__file__).resolve().parent
 WORKSHOP = HOME / ".config" / "workshop"
 LAUNCHER = WORKSHOP / "launcher.json"
-LIVE = WORKSHOP / "live.json"
 AUTOSTART_CHECK = HOME / ".config" / "autostart" / "workshop-check.desktop"
 FOLDERS = ("recent", "all", "files")
 
