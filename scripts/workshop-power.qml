@@ -27,7 +27,7 @@ Window {
     property bool test: false       // test mode: Yes only closes
     readonly property string headline: action === "reboot" ? "Restart PC?" : "Shut down PC?"
     readonly property string yesText: action === "reboot" ? "Yes, restart" : "Yes, shut down"
-    readonly property string icon: action === "reboot" ? "system-reboot" : "system-shutdown"
+    readonly property string icon: backend.iconDir + (action === "reboot" ? "/wi-reboot.svg" : "/wi-shutdown.svg")
 
     color: "transparent"
     visible: false

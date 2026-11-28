@@ -225,8 +225,8 @@ PlasmoidItem {
                     }
                 }
                 Repeater {
-                    model: [{ key: "day", at: "dayAt", label: i18n("Day"), icon: "weather-clear" },
-                            { key: "night", at: "nightAt", label: i18n("Night"), icon: "weather-clear-night" }]
+                    model: [{ key: "day", at: "dayAt", label: i18n("Day"), icon: Qt.resolvedUrl("shared/wi-sun.svg") },
+                            { key: "night", at: "nightAt", label: i18n("Night"), icon: Qt.resolvedUrl("shared/wi-moon.svg") }]
                     delegate: RowLayout {
                         id: slot
                         required property var modelData
@@ -235,6 +235,8 @@ PlasmoidItem {
                         spacing: Kirigami.Units.smallSpacing
                         Kirigami.Icon {
                             source: slot.modelData.icon
+                            isMask: true
+                            color: root.ink
                             Layout.preferredWidth: Kirigami.Units.iconSizes.small
                             Layout.preferredHeight: Layout.preferredWidth
                         }

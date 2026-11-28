@@ -481,17 +481,17 @@ def search_all(apps, usage, text, folder="recent"):
         if not cmd:
             return [{"kind": "hint", "id": "", "name": "Type a command to run",
                      "comment": "↵ runs it in the background, the second row in a terminal",
-                     "icon": "utilities-terminal"}]
-        return [{"kind": "cmd", "id": cmd, "name": cmd, "comment": "run", "icon": "system-run"},
+                     "icon": "wi:terminal"}]
+        return [{"kind": "cmd", "id": cmd, "name": cmd, "comment": "run", "icon": "wi:run"},
                 {"kind": "term", "id": cmd, "name": cmd, "comment": "run in a terminal",
-                 "icon": "utilities-terminal"}]
+                 "icon": "wi:terminal"}]
     if t.startswith("="):
         r = calc(t[1:])
         if r is None:
             return [{"kind": "hint", "id": "", "name": "= …" if not t[1:].strip() else "…",
                      "comment": "sums: + − × ÷ ^ %, sqrt(), sin(), ln(), pi",
-                     "icon": "accessories-calculator"}]
-        return [{"kind": "calc", "id": r, "name": "= " + r, "comment": "↵ copy", "icon": "accessories-calculator"}]
+                     "icon": "wi:calculator"}]
+        return [{"kind": "calc", "id": r, "name": "= " + r, "comment": "↵ copy", "icon": "wi:calculator"}]
     if folder == "files":
         return file_hits(t.lower(), MAX_RESULTS)
     out = []
@@ -499,7 +499,7 @@ def search_all(apps, usage, text, folder="recent"):
         r = calc(t)   # plain arithmetic works without the =
         if r is not None:
             out.append({"kind": "calc", "id": r, "name": "= " + r, "comment": "↵ copy",
-                        "icon": "accessories-calculator"})
+                        "icon": "wi:calculator"})
     out += search(apps, usage, text, folder)
     if t and folder in ("recent", "all"):
         out += file_hits(t.lower(), 6)
@@ -576,6 +576,10 @@ def run_daemon():
         @pyqtProperty("QVariantMap", notify=themeChanged)
         def colours(self):
             return self._theme
+
+        @pyqtProperty(str, constant=True)
+        def iconDir(self):   # Workshop line icons (scripts/workshop-icons.py)
+            return QUrl.fromLocalFile(str(HERE.parent / "plasmoids" / "shared")).toString()
 
         @pyqtSlot(str, str, result="QVariantList")
         def search(self, text, folder):

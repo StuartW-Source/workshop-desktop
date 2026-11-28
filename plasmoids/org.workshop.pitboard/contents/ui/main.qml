@@ -211,6 +211,9 @@ PlasmoidItem {
     readonly property color tileBg: Qt.rgba(ink.r, ink.g, ink.b, 0.06)
     readonly property color tileHover: Qt.rgba(ink.r, ink.g, ink.b, 0.12)
 
+    // Workshop line icons (scripts/workshop-icons.py), drawn as masks in the theme's colours
+    function wi(name) { return Qt.resolvedUrl("shared/wi-" + name + ".svg"); }
+
     // a rounded tile: icon over a label
     component Tile: Rectangle {
         id: tile
@@ -412,25 +415,25 @@ PlasmoidItem {
                 columnSpacing: Kirigami.Units.smallSpacing
                 rowSpacing: Kirigami.Units.smallSpacing
                 Toggle {
-                    icon: root.ctl.dnd ? "notifications-disabled" : "notifications"
+                    icon: root.wi(root.ctl.dnd ? "bell-off" : "bell")
                     label: i18n("Do not disturb")
                     on: root.ctl.dnd
                     onClicked: root.control("dnd " + (root.ctl.dnd ? "off" : "on"))
                 }
                 Toggle {
-                    icon: "night-light-symbolic"
+                    icon: root.wi("moon")
                     label: i18n("Night light")
                     on: root.ctl.night
                     onClicked: root.control("night " + (root.ctl.night ? "off" : "on"))
                 }
                 Toggle {
-                    icon: root.ctl.mic_muted ? "microphone-sensitivity-muted" : "microphone-sensitivity-high"
+                    icon: root.wi(root.ctl.mic_muted ? "mic-off" : "mic")
                     label: root.ctl.mic_muted ? i18n("Mic muted") : i18n("Mic on")
                     on: root.ctl.mic_muted
                     onClicked: root.control("mic toggle")
                 }
                 Toggle {
-                    icon: "audio-speakers-symbolic"
+                    icon: root.wi("speaker")
                     label: root.currentSink ? root.currentSink.desc : i18n("Audio output")
                     onClicked: root.page = "outputs"
                 }
@@ -487,14 +490,14 @@ PlasmoidItem {
                 columns: 4
                 columnSpacing: Kirigami.Units.smallSpacing
                 rowSpacing: Kirigami.Units.smallSpacing
-                Tile { icon: "configure"; mask: true; label: i18n("Settings"); onClicked: root.launchApp("systemsettings.desktop") }
-                Tile { icon: "folder"; mask: true; label: i18n("Files"); onClicked: root.launchApp("org.kde.dolphin.desktop") }
-                Tile { icon: "utilities-terminal"; mask: true; label: i18n("Terminal"); onClicked: root.launchApp("com.mitchellh.ghostty.desktop") }
-                Tile { icon: "view-list-icons"; mask: true; label: i18n("All apps"); onClicked: root.runAndClose(root.bin + "workshop-launcher\" toggle") }
+                Tile { icon: root.wi("settings"); mask: true; label: i18n("Settings"); onClicked: root.launchApp("systemsettings.desktop") }
+                Tile { icon: root.wi("folder"); mask: true; label: i18n("Files"); onClicked: root.launchApp("org.kde.dolphin.desktop") }
+                Tile { icon: root.wi("terminal"); mask: true; label: i18n("Terminal"); onClicked: root.launchApp("com.mitchellh.ghostty.desktop") }
+                Tile { icon: root.wi("all"); mask: true; label: i18n("All apps"); onClicked: root.runAndClose(root.bin + "workshop-launcher\" toggle") }
                 Tile { themeGlyph: true; mask: true; label: i18n("Theme"); onClicked: root.page = "themes" }
-                Tile { icon: "photo"; mask: true; label: i18n("Wallpaper"); onClicked: root.page = "wallpapers" }
-                Tile { icon: "camera-photo"; mask: true; label: i18n("Screenshot"); onClicked: root.runAndClose("spectacle -r") }
-                Tile { icon: "system-lock-screen"; mask: true; label: i18n("Lock"); onClicked: root.runAndClose("loginctl lock-session") }
+                Tile { icon: root.wi("image"); mask: true; label: i18n("Wallpaper"); onClicked: root.page = "wallpapers" }
+                Tile { icon: root.wi("camera"); mask: true; label: i18n("Screenshot"); onClicked: root.runAndClose("spectacle -r") }
+                Tile { icon: root.wi("lock"); mask: true; label: i18n("Lock"); onClicked: root.runAndClose("loginctl lock-session") }
             }
 
             // power: each opens a centred confirmation card (workshop-launcher power ...)
@@ -504,8 +507,8 @@ PlasmoidItem {
                 spacing: Kirigami.Units.smallSpacing
                 Repeater {
                     model: [
-                        { action: "reboot", label: i18n("Restart"), icon: "system-reboot" },
-                        { action: "shutdown", label: i18n("Shut down"), icon: "system-shutdown" },
+                        { action: "reboot", label: i18n("Restart"), icon: root.wi("reboot") },
+                        { action: "shutdown", label: i18n("Shut down"), icon: root.wi("shutdown") },
                     ]
                     delegate: Rectangle {
                         id: pw
@@ -552,8 +555,7 @@ PlasmoidItem {
                     anchors.rightMargin: Kirigami.Units.largeSpacing * 1.5
                     spacing: Kirigami.Units.largeSpacing
                     Kirigami.Icon {
-                        source: "blurfx"
-                        fallback: "kstars_stars"
+                        source: root.wi("blur")
                         isMask: true
                         color: root.ink
                         Layout.preferredWidth: Kirigami.Units.iconSizes.small

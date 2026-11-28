@@ -111,7 +111,7 @@ PlasmoidItem {
             width: Kirigami.Units.iconSizes.smallMedium
             height: width
             // a monochrome line icon in the bar's text colour, like the rest of the tray
-            source: "photo"
+            source: Qt.resolvedUrl("shared/wi-image.svg")
             isMask: true
             color: workshopPalette.panelInk
             active: parent.containsMouse

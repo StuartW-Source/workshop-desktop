@@ -32,6 +32,10 @@ Window {
     readonly property color dim: Qt.rgba(ink.r, ink.g, ink.b, 0.55)
     readonly property color edge: Qt.rgba(ink.r, ink.g, ink.b, 0.10)
     readonly property color pick: Qt.rgba(accent.r, accent.g, accent.b, 0.22)
+    // "wi:name" = a Workshop line icon (drawn as a mask in the theme's colours)
+    function wi(name) { return backend.iconDir + "/wi-" + name + ".svg"; }
+    function isWi(src) { return typeof src === "string" && src.indexOf("wi:") === 0; }
+    function iconSource(src) { return isWi(src) ? wi(src.slice(3)) : src; }
 
     property var results: []
     property int current: 0
@@ -177,7 +181,7 @@ Window {
                     anchors.rightMargin: 18
                     spacing: 12
                     Kirigami.Icon {
-                        source: "search"
+                        source: win.wi("search")
                         isMask: true
                         color: win.dim
                         Layout.preferredWidth: 22
@@ -259,7 +263,7 @@ Window {
                             anchors.verticalCenter: parent.verticalCenter
                             width: 16
                             height: 16
-                            source: chip.modelData.icon
+                            source: win.wi(chip.modelData.key)
                             isMask: true
                             color: chip.sel ? win.ink : win.dim
                         }
@@ -310,7 +314,9 @@ Window {
                         anchors.rightMargin: 14
                         spacing: 14
                         Kirigami.Icon {
-                            source: row.modelData.icon
+                            source: win.iconSource(row.modelData.icon)
+                            isMask: win.isWi(row.modelData.icon)
+                            color: win.accent
                             Layout.preferredWidth: 34
                             Layout.preferredHeight: 34
                             Layout.alignment: Qt.AlignVCenter

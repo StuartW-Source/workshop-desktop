@@ -141,7 +141,7 @@ Window {
                     anchors.rightMargin: 18
                     spacing: 12
                     Kirigami.Icon {
-                        source: "edit-paste"
+                        source: win.backend.iconDir + "/wi-clipboard.svg"
                         isMask: true
                         color: win.dim
                         Layout.preferredWidth: 22
