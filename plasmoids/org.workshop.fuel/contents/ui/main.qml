@@ -1,5 +1,5 @@
-// Fuel gauge, now for memory: RAM in use as a 120° sweep (0-100 %), red zone and an amber RAM
-// light from 90 %. Polled every 2 s. (Disk space is still watched by the DISK warning lamp.)
+// RAM: on the bar a labelled readout (memory in use, a thin bar); click for the full fuel-style
+// gauge (a 120° sweep, red zone and an amber RAM light from 90 %). Polled every 2 s. (Disk space is still watched by the DISK warning lamp.)
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -46,17 +46,13 @@ PlasmoidItem {
         updateRateLimit: 60000
     }
 
-    compactRepresentation: CompactGauge {
+    compactRepresentation: CompactReadout {
         pal: workshopPalette
         plasmoidItem: root
-        text: fmt(root.usedPct, "%")
-        dial.startAngle: -60
-        dial.sweep: 120
-        dial.majorCount: 2
-        dial.value: root.usedPct
-        dial.zoneFrom: root.highUse
-        dial.lightOn: root.high
-        dial.lightColor: workshopPalette.warn
+        label: "RAM"
+        value: root.usedPct
+        warnFrom: 80
+        dangerFrom: root.highUse
     }
 
     fullRepresentation: Item {

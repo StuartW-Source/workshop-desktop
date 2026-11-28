@@ -296,6 +296,24 @@ class GameMode(unittest.TestCase):
                 self.assertEqual(qml.count("Sensors.Sensor {"), qml.count("enabled: !workshopPalette.gameMode"))
 
 
+class Readouts(unittest.TestCase):
+    def test_bar_readouts(self):
+        """CPU and GPU show load and temperature, RAM its use, as labelled readouts."""
+        for w, label, temp in (("tachometer", "CPU", True), ("gpu", "GPU", True), ("fuel", "RAM", False)):
+            qml = (REPO / "plasmoids" / f"org.workshop.{w}" / "contents/ui/main.qml").read_text()
+            with self.subTest(widget=w):
+                self.assertIn("compactRepresentation: CompactReadout {", qml)
+                self.assertIn(f'label: "{label}"', qml)
+                self.assertEqual("showTemp: true" in qml, temp)
+        self.assertTrue((SHARED / "CompactReadout.qml").exists())
+
+    def test_temperature_dial_is_off_the_bar(self):
+        src = (SCRIPTS / "workshop-bar.py").read_text()
+        self.assertNotIn('    "org.workshop.coolant",', src)
+        for w in ("org.workshop.tachometer", "org.workshop.gpu", "org.workshop.fuel"):
+            self.assertIn(f'"{w}"', src)
+
+
 class Mixer(unittest.TestCase):
     def test_mixer_page(self):
         qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()

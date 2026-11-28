@@ -80,10 +80,11 @@ BAR_LAYOUT = [
     "<>",
     # right: dash island (lit warning lamps, then the gauges), then the tray island
     "org.workshop.warninglights",    # TEMP / DISK / UPD / SYS lamps, only while lit
-    "org.workshop.tachometer",       # mini dials (Phase 3); click for the full gauge
-    "org.workshop.gpu",              # GPU load (boost gauge)
-    "org.workshop.coolant",
-    "org.workshop.fuel",
+    "org.workshop.tachometer",       # CPU: load and temperature; click for the full gauge
+    "org.workshop.gpu",              # GPU: load and temperature
+    "org.workshop.fuel",             # RAM
+    # (org.workshop.coolant, the separate temperature dial, is desktop-only now: its two
+    # readings are in the CPU and GPU readouts)
     "|",
     "org.kde.plasma.systemtray",       # tray: theme + wallpaper popups, volume, network; rest in ⌄
     "org.workshop.pitboard",           # quick panel (its own applet, not in the tray: see TRAY_REMOVED)

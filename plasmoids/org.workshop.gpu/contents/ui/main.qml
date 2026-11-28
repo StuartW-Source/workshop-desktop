@@ -1,5 +1,6 @@
-// Boost gauge: GPU load (main needle, 0-100 %) and VRAM use (second needle), like a turbo
-// boost gauge. BOOST light at 95 % load. Sensors polled at 1 s (load) and 2 s (VRAM).
+// GPU: on the bar a labelled readout (load, junction temperature, a thin load bar); click for
+// the full boost gauge (load on the main needle, VRAM on the second, BOOST light at 95 %).
+// Load polled at 1 s, VRAM and temperature at 2 s.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -16,11 +17,12 @@ PlasmoidItem {
     preferredRepresentation: inPanel ? compactRepresentation : fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     toolTipMainText: i18n("GPU")
-    toolTipSubText: i18n("Load %1 % · VRAM %2 %", Math.round(load), Math.round(vram))
+    toolTipSubText: i18n("Load %1 % · VRAM %2 % · %3 °C", Math.round(load), Math.round(vram), Math.round(temp))
 
     readonly property real boostLine: 95
     readonly property real load: gpu.value || 0
     readonly property real vram: mem.value || 0
+    readonly property real temp: gpuTemp.value || 0
 
     WorkshopPalette { id: workshopPalette }
     // game mode: hidden on the bar (and its sensors stopped)
@@ -38,15 +40,24 @@ PlasmoidItem {
         sensorId: "gpu/all/usedPercent" // VRAM used
         updateRateLimit: 2000
     }
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode   // game mode: no sampling
+        id: gpuTemp
+        sensorId: "gpu/gpu0/temp2" // junction
+        updateRateLimit: 2000
+    }
 
-    compactRepresentation: CompactGauge {
+    compactRepresentation: CompactReadout {
         pal: workshopPalette
         plasmoidItem: root
-        text: fmt(root.load, "%")
-        dial.value: root.load
-        dial.secondValue: root.vram
-        dial.zoneFrom: root.boostLine
-        dial.lightOn: root.load >= root.boostLine
+        label: "GPU"
+        value: root.load
+        warnFrom: 80
+        dangerFrom: root.boostLine
+        showTemp: true
+        temp: root.temp
+        tempWarn: 90
+        tempDanger: 100   // the RX 9070's junction throttles near 110 °C
     }
 
     fullRepresentation: Item {

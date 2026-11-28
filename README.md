@@ -106,7 +106,9 @@ Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md
 ## What's on the desktop
 
 - **Bar** (one per screen): desktop dots and window title; clock and media; warning lamps and
-  gauges (CPU, GPU, temperatures, fuel); tray and the Pit Board. Pill islands drawn by Panel
+  system readouts (CPU load and temperature, GPU load and temperature, RAM), each with a thin
+  bar in the theme's accent that turns amber/red when busy or hot (click one for its full
+  gauge); tray and the Pit Board. Pill islands drawn by Panel
   Colorizer; blur adjustable.
 - **Media**: track and play/pause on the bar; hover for a card; click for the player with album
   art and live scrubbing (the track plays as you drag).
@@ -173,7 +175,7 @@ Setup scripts you may want again (in `scripts/`):
 ```bash
 tests/run.sh
 ```
-About 59 standard-library tests in under two seconds, never touching the running desktop:
+About 61 standard-library tests in under two seconds, never touching the running desktop:
 every script compiles and uses no undefined names, shell and QML syntax, theme files, the
 calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the
 restyled screens (installed and undone in a sandbox), the lock card's interface, the boot

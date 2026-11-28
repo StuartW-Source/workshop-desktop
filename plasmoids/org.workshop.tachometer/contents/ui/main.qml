@@ -1,5 +1,6 @@
-// Tachometer: total CPU load as a rev counter (0-10 x1000 r/min = 0-100 %),
-// red line above 85 %. Sensor polled at 1 s.
+// CPU: on the bar a labelled readout (load, hottest core temperature, a thin load bar); click
+// for the full tachometer (0-10 x1000 r/min = 0-100 %, red line above 85 %).
+// Load polled at 1 s, temperature at 2 s.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -15,11 +16,12 @@ PlasmoidItem {
                                     || Plasmoid.formFactor === PlasmaCore.Types.Vertical
     preferredRepresentation: inPanel ? compactRepresentation : fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
-    toolTipMainText: i18n("CPU load")
-    toolTipSubText: Math.round(load) + " %"
+    toolTipMainText: i18n("CPU")
+    toolTipSubText: i18n("Load %1 % · %2 °C", Math.round(load), Math.round(temp))
 
     readonly property real redLine: 85
     readonly property real load: cpu.value || 0
+    readonly property real temp: cpuTemp.value || 0
 
     WorkshopPalette { id: workshopPalette }
     // game mode: hidden on the bar (and its sensors stopped)
@@ -31,14 +33,24 @@ PlasmoidItem {
         sensorId: "cpu/all/usage"
         updateRateLimit: 1000
     }
+    Sensors.Sensor {
+        enabled: !workshopPalette.gameMode   // game mode: no sampling
+        id: cpuTemp
+        sensorId: "cpu/all/maximumTemperature"
+        updateRateLimit: 2000
+    }
 
-    compactRepresentation: CompactGauge {
+    compactRepresentation: CompactReadout {
         pal: workshopPalette
         plasmoidItem: root
-        text: fmt(root.load, "%")
-        dial.value: root.load
-        dial.zoneFrom: root.redLine
-        dial.lightOn: root.load >= root.redLine
+        label: "CPU"
+        value: root.load
+        warnFrom: 70
+        dangerFrom: root.redLine
+        showTemp: true
+        temp: root.temp
+        tempWarn: 80
+        tempDanger: 90   // the 9800X3D throttles near 95 °C
     }
 
     fullRepresentation: Item {

@@ -398,3 +398,14 @@ main page has no empty space under it.
   It can't follow theme switches by itself (it lives in the boot image).
 - The Limine boot menu was left alone (it boots straight through).
 
+## Bar readouts instead of dials (2026-11-28)
+The car-dial mini gauges on the bar were hard to read at bar size and didn't say which reading
+was which. They're now labelled readouts in the theme's monospace font
+(`plasmoids/shared/CompactReadout.qml`): `CPU 4% 54°`, `GPU 13% 36°`, `RAM 34%`, each with a
+thin bar underneath in the theme's accent that fills with load, turning to the warning colour
+(CPU 70 %, GPU 80 %, RAM 80 %) and the danger colour (85 / 95 / 90 %); temperatures turn
+amber/red from 80/90 °C (CPU) and 90/100 °C (GPU junction). The CPU and GPU widgets gained a
+temperature sensor (2 s, stopped in game mode), so the separate temperature dial
+(`org.workshop.coolant`) left the bar; it's still available on the desktop. Clicking a readout
+still opens its full gauge. Checked on Lightning, Mist and Crimson.
+
