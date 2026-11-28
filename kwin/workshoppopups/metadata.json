@@ -1,0 +1,15 @@
+{
+    "KPackageStructure": "KWin/Effect",
+    "KPlugin": {
+        "Category": "Appearance",
+        "Description": "Workshop: popups, menus, notifications and on-screen displays open with a short scale-and-fade, the same as the launcher",
+        "EnabledByDefault": false,
+        "Icon": "preferences-system-windows-effect-fadingpopups",
+        "Id": "workshoppopups",
+        "License": "GPL",
+        "Name": "Workshop popups",
+        "Version": "1.0"
+    },
+    "X-KDE-Ordering": 60,
+    "X-Plasma-API": "javascript"
+}

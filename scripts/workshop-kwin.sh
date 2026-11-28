@@ -22,6 +22,16 @@ kw --group $G --key BlurNonMatching false
 kw --group $G --key BlurDocks true
 kw --group $G --key BlurMenus true
 
+# --- Popups: one scale-and-fade for every popup (kwin/workshoppopups), like the launcher.
+# It replaces the stock Sliding popups and Fading popups, which would fight over the windows.
+here="$(cd "$(dirname "$0")/.." && pwd)"
+fxdir="$HOME/.local/share/kwin/effects/workshoppopups"
+mkdir -p "$(dirname "$fxdir")"
+rm -rf "$fxdir" && cp -r "$here/kwin/workshoppopups" "$fxdir"
+kw --group Plugins --key slidingpopupsEnabled false
+kw --group Plugins --key fadingpopupsEnabled false
+kw --group Plugins --key workshoppopupsEnabled true
+
 # --- Desktop cube (built in; default shortcut Meta+C) --------------------------
 kw --group Plugins --key cubeEnabled true
 
@@ -60,6 +70,10 @@ E=(qdbus6 org.kde.KWin /Effects)
 "${E[@]}" org.kde.kwin.Effects.unloadEffect blur >/dev/null 2>&1 || true
 "${E[@]}" org.kde.kwin.Effects.loadEffect better_blur_dx >/dev/null
 "${E[@]}" org.kde.kwin.Effects.loadEffect cube >/dev/null
+for fx in slidingpopups fadingpopups workshoppopups; do
+  "${E[@]}" org.kde.kwin.Effects.unloadEffect "$fx" >/dev/null 2>&1 || true
+done
+"${E[@]}" org.kde.kwin.Effects.loadEffect workshoppopups >/dev/null
 if [[ -e /usr/lib/qt6/plugins/kwin/effects/plugins/kwin4_effect_shapecorners.so ]]; then
   "${E[@]}" org.kde.kwin.Effects.unloadEffect kwin4_effect_shapecorners >/dev/null 2>&1 || true
   "${E[@]}" org.kde.kwin.Effects.loadEffect kwin4_effect_shapecorners >/dev/null
