@@ -1,0 +1,146 @@
+#!/usr/bin/env python3
+"""What's using disk space, and what's waiting to update: for the warning lamps' card.
+
+    workshop-storage.py storage    JSON: disks, and the space each clean-up would free
+    workshop-storage.py updates    JSON: pending updates (official repos, and AUR with paru/yay)
+
+Nothing is changed here: each storage item carries the command that cleans it, which the card
+runs in a terminal (so anything that needs your password asks there). Measuring takes a second
+or two; it only runs when the card's page opens.
+"""
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+HOME = Path.home()
+
+
+def sh(*cmd, timeout=15):
+    try:
+        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout).stdout
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def du(path, timeout=6):
+    """Bytes under a path (0 if missing or too slow to measure)."""
+    p = Path(path)
+    if not p.exists():
+        return 0
+    out = sh("du", "-sb", "--one-file-system", str(p), timeout=timeout)
+    try:
+        return int(out.split()[0])
+    except (IndexError, ValueError):
+        return 0
+
+
+def disks():
+    seen, out = set(), []
+    for mount in ("/", str(HOME)):
+        try:
+            st = os.statvfs(mount)
+        except OSError:
+            continue
+        key = (st.f_blocks, st.f_bfree)   # one entry per filesystem (Btrfs subvolumes report the same)
+        if key in seen:
+            continue
+        seen.add(key)
+        size, free = st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize
+        out.append({"mount": mount if mount == "/" else "~", "size": size, "used": size - free,
+                    "percent": round(100 * (size - free) / size) if size else 0})
+    return out
+
+
+def journal_bytes():
+    m = re.search(r"take up ([\d.]+)([BKMGT])", sh("journalctl", "--disk-usage"))
+    if not m:
+        return 0
+    return int(float(m.group(1)) * {"B": 1, "K": 1 << 10, "M": 1 << 20, "G": 1 << 30, "T": 1 << 40}[m.group(2)])
+
+
+def orphans():
+    names = sh("pacman", "-Qdtq").split()
+    if not names:
+        return [], 0
+    total = 0
+    for m in re.finditer(r"Installed Size\s*:\s*([\d.]+)\s*(B|KiB|MiB|GiB)", sh("pacman", "-Qi", *names)):
+        total += int(float(m.group(1)) * {"B": 1, "KiB": 1 << 10, "MiB": 1 << 20, "GiB": 1 << 30}[m.group(2)])
+    return names, total
+
+
+def flatpak_unused():
+    if not shutil.which("flatpak"):
+        return []
+    out = sh("flatpak", "uninstall", "--unused", "--assumeno", timeout=20)
+    return [l.split()[1] for l in out.splitlines() if re.match(r"\s*\d+\.\s", l) and len(l.split()) > 1]
+
+
+def storage():
+    items = []
+    cache = Path("/var/cache/pacman/pkg")
+    keep = "sudo paccache -rk2 && sudo paccache -ruk0" if shutil.which("paccache") else ""
+    items.append({"key": "pkgcache", "label": "Package cache",
+                  "detail": "old versions of installed packages, and packages you removed",
+                  "bytes": du(cache), "action": "Keep 2 versions", "command": keep})
+    jb = journal_bytes()
+    big = jb > 250 << 20
+    items.append({"key": "journal", "label": "System logs", "detail": "the systemd journal",
+                  "bytes": jb, "action": "Trim to 200 MB" if big else "",
+                  "command": "sudo journalctl --vacuum-size=200M" if big else ""})
+    names, size = orphans()
+    items.append({"key": "orphans", "label": "Unused packages",
+                  "detail": (f"{len(names)} installed as dependencies and no longer needed" if names
+                             else "none: every dependency is still needed"),
+                  "bytes": size, "action": "Remove" if names else "",
+                  "command": "sudo pacman -Rns $(pacman -Qdtq)" if names else ""})
+    fl = flatpak_unused()
+    if shutil.which("flatpak"):
+        items.append({"key": "flatpak", "label": "Unused Flatpak runtimes",
+                      "detail": f"{len(fl)} no longer used by any app" if fl else "none",
+                      "bytes": 0, "count": len(fl), "action": "Remove" if fl else "",
+                      "command": "flatpak uninstall --unused" if fl else ""})
+    helper = "paru" if shutil.which("paru") else "yay" if shutil.which("yay") else ""
+    if helper:
+        items.append({"key": "aur", "label": "AUR build cache", "detail": f"{helper}'s downloaded sources and builds",
+                      "bytes": du(HOME / ".cache" / helper), "action": "Clean",
+                      "command": f"{helper} -Sc --aur"})
+    trash = HOME / ".local/share/Trash"
+    items.append({"key": "trash", "label": "Trash", "detail": "files you deleted",
+                  "bytes": du(trash), "action": "Empty",
+                  "command": "ktrash6 --empty" if shutil.which("ktrash6") else f"rm -rf {trash}/files/* {trash}/info/*"})
+    items.append({"key": "cache", "label": "App caches", "detail": "~/.cache: apps rebuild these as needed",
+                  "bytes": du(HOME / ".cache", timeout=8), "action": "Open", "command": "dolphin ~/.cache", "gui": True})
+    return {"disks": disks(), "items": items}
+
+
+def updates():
+    out = []
+    for line in sh("checkupdates", timeout=60).splitlines():
+        p = line.split()
+        if len(p) >= 4:
+            out.append({"name": p[0], "from": p[1], "to": p[3], "source": "repo"})
+    helper = "paru" if shutil.which("paru") else "yay" if shutil.which("yay") else ""
+    if helper:
+        for line in sh(helper, "-Qua", timeout=60).splitlines():
+            p = line.split()
+            if len(p) >= 4 and p[2] == "->":
+                out.append({"name": p[0], "from": p[1], "to": p[3], "source": "aur"})
+    return {"updates": out}
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "storage":
+        print(json.dumps(storage()))
+    elif cmd == "updates":
+        print(json.dumps(updates()))
+    else:
+        sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    main()

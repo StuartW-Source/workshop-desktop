@@ -4,10 +4,10 @@
 //   UPD   amber  pending updates (`checkupdates`)               (every 30 min)
 //   SYS   red    failed systemd units, system or user          (every minute)
 // In the bar only lit lamps are shown (with none lit the widget is an empty start of its pill,
-// never hidden: see below). Clicking a
-// lamp opens a card listing all four; UPD opens the CachyOS updater (cachy-update) and SYS an
-// overview of the failed units (workshop-failed-units), each in a terminal opened by the
-// launcher. On the desktop all lamps show.
+// never hidden: see below). Clicking it opens a card listing all four: DISK opens a Storage
+// page (disk use and what's taking space, with clean-ups), UPD an Updates page (what's pending,
+// and Update now: the CachyOS updater), SYS the failed-units overview; commands run in a
+// terminal opened by the launcher (workshop-storage, workshop-failed-units, cachy-update).
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -43,11 +43,12 @@ PlasmoidItem {
           detail: i18n("Temperature: CPU %1 °C, GPU %2 °C", Math.round(cpuT.value || 0), Math.round(gpuT.value || 0)) },
         { key: "DISK", icon: Qt.resolvedUrl("shared/lamp-fuel.svg"), color: workshopPalette.warn,
           on: diskFree.status === 2 /* Sensor.Status.Ready */ && diskFree.value < 10,
-          detail: i18n("Disk: %1 % free", Math.round(diskFree.value || 0)) },
+          detail: i18n("Disk: %1 % free", Math.round(diskFree.value || 0)),
+          action: i18n("Storage"), page: "storage" },
         { key: "UPD", icon: Qt.resolvedUrl("shared/lamp-service.svg"), color: workshopPalette.warn,
           on: updates > 0,
           detail: updates > 0 ? i18np("%1 update pending", "%1 updates pending", updates) : i18n("Up to date"),
-          action: i18n("Update"), command: "cachy-update" },
+          action: i18n("Review"), page: "updates" },
         { key: "SYS", icon: Qt.resolvedUrl("shared/lamp-engine.svg"), color: workshopPalette.danger,
           on: failedUnits > 0,
           detail: failedUnits > 0 ? i18n("Failed units: %1", failedList) : i18n("No failed units"),
@@ -86,19 +87,49 @@ PlasmoidItem {
                 const units = out ? out.split("\n") : [];
                 root.failedUnits = units.length;
                 root.failedList = units.join(", ");
+            } else if (source.startsWith(root.storageCmd + " #")) {
+                try { root.storage = JSON.parse(out); } catch (e) { root.storage = { disks: [], items: [] }; }
+            } else if (source.startsWith(root.updatesListCmd + " #")) {
+                try { root.updateList = JSON.parse(out).updates; } catch (e) { root.updateList = []; }
+                root.updates = root.updateList.filter(u => u.source === "repo").length;
             }
         }
     }
-    // a lamp's action, in a terminal window opened by the Workshop launcher (outside
-    // plasmashell, in the user's terminal); refresh the lamps a little later
-    function openAction(lamp) {
-        root.run("qdbus6 org.workshop.Launcher /Launcher org.workshop.Launcher.runInTerminal "
-                 + "'" + lamp.command.replace(/'/g, "") + "'");
+    // A command from the card, run by the Workshop launcher (outside plasmashell): in a terminal
+    // (anything that may ask for your password), or as an app. Refresh the lamps a little later.
+    function runCommand(cmd, gui) {
+        root.run("qdbus6 org.workshop.Launcher /Launcher org.workshop.Launcher."
+                 + (gui ? "runDetached " : "runInTerminal ") + "'" + cmd.replace(/'/g, "") + "'");
         recheck.restart();
         Qt.callLater(() => { root.expanded = false; });   // after the click has been handled
     }
-    // opening the card re-reads the failed units, so a fixed unit doesn't linger (cheap)
-    onExpandedChanged: () => { if (root.expanded) root.run(root.failedCmd); }
+    function openAction(lamp) {
+        if (lamp.page) {   // a page of the card: storage or updates
+            root.page = lamp.page;
+            if (lamp.page === "storage") { root.storage = null; root.run(root.storageCmd); }
+            else { root.updateList = null; root.run(root.updatesListCmd); }
+        } else {
+            root.runCommand(lamp.command, false);
+        }
+    }
+    // the card's pages, and what they show (measured only when a page opens)
+    property string page: "main"
+    property var storage: null
+    property var updateList: null
+    readonly property string storageCmd: "\"$HOME/.local/bin/workshop-storage\" storage"
+    readonly property string updatesListCmd: "\"$HOME/.local/bin/workshop-storage\" updates"
+    function size(b) {
+        return b >= 1073741824 ? (b / 1073741824).toFixed(1) + " GiB"
+             : b >= 1048576 ? Math.round(b / 1048576) + " MiB" : b > 0 ? Math.round(b / 1024) + " KiB" : "–";
+    }
+    // opening the card re-reads the failed units, so a fixed unit doesn't linger (cheap);
+    // closing it goes back to its first page
+    onExpandedChanged: () => {
+        if (root.expanded)
+            root.run(root.failedCmd);
+        else
+            root.page = "main";
+    }
     Timer {
         id: recheck
         interval: 120000   // after the update or a fix, look again
@@ -217,76 +248,345 @@ PlasmoidItem {
         }
     }
 
-    // the card: one tile per lamp; updates and failed units open their tool when clicked
-    fullRepresentation: ColumnLayout {
-        Layout.preferredWidth: Kirigami.Units.gridUnit * 19
-        Layout.minimumWidth: Kirigami.Units.gridUnit * 16
-        spacing: Kirigami.Units.smallSpacing
-        Item { Layout.preferredHeight: 2 }
-        readonly property color ink: Kirigami.Theme.textColor
-        Repeater {
-            model: 4   // fixed: the tiles update in place instead of being rebuilt with each sensor reading
-            delegate: Rectangle {
-                id: tile
-                required property int index
-                readonly property var modelData: root.lamps[index]
-                readonly property bool actionable: !!modelData.command
+    // ---- the card --------------------------------------------------------------------------
+    // main: one tile per lamp (Storage and Review open pages, Details the failed-units overview)
+    // storage: disk use and what's taking space, each with its clean-up
+    // updates: what's waiting to update, and Update now
+    fullRepresentation: Item {
+        Layout.preferredWidth: Kirigami.Units.gridUnit * 21
+        Layout.minimumWidth: Kirigami.Units.gridUnit * 17
+        // the popup follows each page's height (minimum and preferred both, or Plasma keeps the
+        // size the popup opened with)
+        readonly property real pageHeight: Math.min(pages.item ? pages.item.implicitHeight : Kirigami.Units.gridUnit * 10,
+                                                    Kirigami.Units.gridUnit * 34)
+        Layout.minimumHeight: pageHeight
+        Layout.preferredHeight: pageHeight
+        Layout.maximumHeight: pageHeight
+
+        Loader {
+            id: pages
+            anchors.fill: parent
+            sourceComponent: root.page === "storage" ? storagePage : root.page === "updates" ? updatesPage : mainPage
+        }
+
+        // a tile's soft background, a page header, a pill button
+        component Tile: Rectangle {
+            property bool hot: false
+            radius: 14
+            color: hot ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12) : Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.05)
+            Behavior on color { ColorAnimation { duration: 100 } }
+        }
+        component Header: RowLayout {
+            property string title
+            property string sub: ""
+            signal refresh()
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            spacing: Kirigami.Units.smallSpacing
+            Rectangle {
+                width: 30; height: 30; radius: 15
+                color: backMouse.containsMouse ? Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12) : "transparent"
+                Kirigami.Icon {
+                    anchors.centerIn: parent
+                    width: 18; height: 18
+                    source: Qt.resolvedUrl("shared/wi-back.svg")
+                    isMask: true
+                    color: Kirigami.Theme.textColor
+                }
+                MouseArea { id: backMouse; anchors.fill: parent; hoverEnabled: true; onClicked: root.page = "main" }
+            }
+            Text {
+                text: parent.title
+                color: Kirigami.Theme.textColor
+                font.family: Kirigami.Theme.fixedWidthFont.family
+                font.pixelSize: 16
+                font.weight: Font.Medium
+            }
+            Text {
                 Layout.fillWidth: true
-                Layout.margins: Kirigami.Units.smallSpacing
-                Layout.topMargin: 0
-                Layout.bottomMargin: 0
-                implicitHeight: row.implicitHeight + Kirigami.Units.largeSpacing * 1.4
-                radius: 14
-                color: actionable && tileMouse.containsMouse ? Qt.rgba(parent.ink.r, parent.ink.g, parent.ink.b, 0.12)
-                                                             : Qt.rgba(parent.ink.r, parent.ink.g, parent.ink.b, 0.05)
-                Behavior on color { ColorAnimation { duration: 100 } }
-                RowLayout {
-                    id: row
-                    anchors.fill: parent
-                    anchors.leftMargin: Kirigami.Units.largeSpacing
-                    anchors.rightMargin: Kirigami.Units.largeSpacing
-                    spacing: Kirigami.Units.largeSpacing
-                    Lamp {
-                        info: tile.modelData
-                        size: Kirigami.Units.iconSizes.medium
-                        Layout.alignment: Qt.AlignVCenter
-                    }
-                    ColumnLayout {
+                text: parent.sub
+                color: workshopPalette.dim
+                font.family: Kirigami.Theme.fixedWidthFont.family
+                font.pixelSize: 12
+                elide: Text.ElideRight
+            }
+            Text {
+                text: "↻"
+                color: refreshMouse.containsMouse ? workshopPalette.accent : workshopPalette.dim
+                font.pixelSize: 18
+                MouseArea { id: refreshMouse; anchors.fill: parent; anchors.margins: -6; hoverEnabled: true; onClicked: parent.parent.refresh() }
+            }
+        }
+        component Pill: Rectangle {
+            property string text
+            property bool strong: false
+            signal clicked()
+            implicitWidth: pillText.implicitWidth + 24
+            implicitHeight: 28
+            radius: 14
+            color: strong ? (pillMouse.containsMouse ? Qt.lighter(workshopPalette.accent, 1.12) : workshopPalette.accent)
+                          : (pillMouse.containsMouse ? Qt.rgba(workshopPalette.accent.r, workshopPalette.accent.g, workshopPalette.accent.b, 0.25)
+                                                     : Qt.rgba(workshopPalette.accent.r, workshopPalette.accent.g, workshopPalette.accent.b, 0.14))
+            Text {
+                id: pillText
+                anchors.centerIn: parent
+                text: parent.text
+                color: parent.strong ? "#ffffff" : Kirigami.Theme.textColor
+                font.family: Kirigami.Theme.fixedWidthFont.family
+                font.pixelSize: 12
+            }
+            MouseArea { id: pillMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.clicked() }
+        }
+
+        // ---- main: the four lamps ----
+        Component {
+            id: mainPage
+            ColumnLayout {
+                spacing: Kirigami.Units.smallSpacing
+                Item { Layout.preferredHeight: 2 }
+                Repeater {
+                    model: 4   // fixed: the tiles update in place instead of being rebuilt with each sensor reading
+                    delegate: Tile {
+                        id: tile
+                        required property int index
+                        readonly property var modelData: root.lamps[index]
+                        readonly property bool actionable: !!(modelData.command || modelData.page)
+                        hot: actionable && tileMouse.containsMouse
                         Layout.fillWidth: true
-                        spacing: 1
-                        Text {
-                            text: tile.modelData.key
-                            color: workshopPalette.dim
-                            font.family: Kirigami.Theme.fixedWidthFont.family
-                            font.pixelSize: 11
-                            font.letterSpacing: 0.6
+                        Layout.leftMargin: Kirigami.Units.smallSpacing
+                        Layout.rightMargin: Kirigami.Units.smallSpacing
+                        implicitHeight: row.implicitHeight + Kirigami.Units.largeSpacing * 1.4
+                        RowLayout {
+                            id: row
+                            anchors.fill: parent
+                            anchors.leftMargin: Kirigami.Units.largeSpacing
+                            anchors.rightMargin: Kirigami.Units.largeSpacing
+                            spacing: Kirigami.Units.largeSpacing
+                            Lamp {
+                                info: tile.modelData
+                                size: Kirigami.Units.iconSizes.medium
+                                Layout.alignment: Qt.AlignVCenter
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+                                Text {
+                                    text: tile.modelData.key
+                                    color: workshopPalette.dim
+                                    font.family: Kirigami.Theme.fixedWidthFont.family
+                                    font.pixelSize: 11
+                                    font.letterSpacing: 0.6
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: tile.modelData.detail
+                                    color: tile.modelData.on ? Kirigami.Theme.textColor : workshopPalette.dim
+                                    wrapMode: Text.Wrap
+                                }
+                            }
+                            Text {   // "Storage ›", "Review ›", "Details ›"
+                                visible: tile.actionable
+                                text: tile.modelData.action + "  ›"
+                                color: tileMouse.containsMouse ? workshopPalette.accent : workshopPalette.dim
+                                font.family: Kirigami.Theme.fixedWidthFont.family
+                                font.pixelSize: 12
+                                Layout.alignment: Qt.AlignVCenter
+                            }
                         }
-                        Text {
-                            Layout.fillWidth: true
-                            text: tile.modelData.detail
-                            color: tile.modelData.on ? Kirigami.Theme.textColor : workshopPalette.dim
-                            wrapMode: Text.Wrap
+                        MouseArea {
+                            id: tileMouse
+                            anchors.fill: parent
+                            enabled: tile.actionable
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.openAction(tile.modelData)
                         }
-                    }
-                    Text {   // "Update ›", "Details ›"
-                        visible: tile.actionable
-                        text: tile.modelData.action + "  ›"
-                        color: tileMouse.containsMouse ? workshopPalette.accent : workshopPalette.dim
-                        font.family: Kirigami.Theme.fixedWidthFont.family
-                        font.pixelSize: 12
-                        Layout.alignment: Qt.AlignVCenter
                     }
                 }
-                MouseArea {
-                    id: tileMouse
-                    anchors.fill: parent
-                    enabled: tile.actionable
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.openAction(tile.modelData)
+                Item { Layout.preferredHeight: Kirigami.Units.smallSpacing }
+            }
+        }
+
+        // ---- storage ----
+        Component {
+            id: storagePage
+            ColumnLayout {
+                spacing: Kirigami.Units.smallSpacing
+                Header {
+                    title: "Storage"
+                    sub: root.storage ? "" : "measuring…"
+                    onRefresh: { root.storage = null; root.run(root.storageCmd); }
+                }
+                Repeater {   // the disk(s): use as a bar
+                    model: root.storage ? root.storage.disks : []
+                    delegate: Tile {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Kirigami.Units.smallSpacing
+                        Layout.rightMargin: Kirigami.Units.smallSpacing
+                        implicitHeight: 58
+                        Text {
+                            x: 14; y: 10
+                            text: (modelData.mount === "/" ? "Disk" : "Home") + "  " + modelData.percent + "% used"
+                            color: Kirigami.Theme.textColor
+                            font.family: Kirigami.Theme.fixedWidthFont.family
+                            font.pixelSize: 13
+                        }
+                        Text {
+                            anchors.right: parent.right; anchors.rightMargin: 14; y: 10
+                            text: root.size(modelData.size - modelData.used) + " free"
+                            color: workshopPalette.dim
+                            font.family: Kirigami.Theme.fixedWidthFont.family
+                            font.pixelSize: 12
+                        }
+                        Rectangle {
+                            x: 14; y: 36
+                            width: parent.width - 28; height: 6; radius: 3
+                            color: Qt.rgba(Kirigami.Theme.textColor.r, Kirigami.Theme.textColor.g, Kirigami.Theme.textColor.b, 0.12)
+                            Rectangle {
+                                height: parent.height; radius: parent.radius
+                                width: parent.width * Math.min(1, modelData.percent / 100)
+                                color: modelData.percent >= 90 ? workshopPalette.danger : modelData.percent >= 80 ? workshopPalette.warn : workshopPalette.accent
+                            }
+                        }
+                    }
+                }
+                Repeater {   // what's taking space, each with its clean-up
+                    model: root.storage ? root.storage.items : []
+                    delegate: Tile {
+                        id: item
+                        required property var modelData
+                        Layout.fillWidth: true
+                        Layout.leftMargin: Kirigami.Units.smallSpacing
+                        Layout.rightMargin: Kirigami.Units.smallSpacing
+                        implicitHeight: itemRow.implicitHeight + 18
+                        RowLayout {
+                            id: itemRow
+                            anchors.fill: parent
+                            anchors.leftMargin: 14
+                            anchors.rightMargin: 10
+                            spacing: 10
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+                                Text {
+                                    text: item.modelData.label
+                                    color: Kirigami.Theme.textColor
+                                    font.pixelSize: 13
+                                }
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: item.modelData.detail
+                                    color: workshopPalette.dim
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                }
+                            }
+                            Text {
+                                text: item.modelData.bytes > 0 ? root.size(item.modelData.bytes) : (item.modelData.count ? String(item.modelData.count) : "")
+                                color: Kirigami.Theme.textColor
+                                font.family: Kirigami.Theme.fixedWidthFont.family
+                                font.pixelSize: 13
+                            }
+                            Pill {
+                                visible: !!item.modelData.command
+                                text: item.modelData.action
+                                onClicked: root.runCommand(item.modelData.command, !!item.modelData.gui)
+                            }
+                        }
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    Layout.margins: Kirigami.Units.smallSpacing
+                    visible: !!root.storage
+                    text: "Clean-ups run in a terminal; those that need your password ask there."
+                    color: workshopPalette.dim
+                    font.pixelSize: 11
+                    wrapMode: Text.Wrap
                 }
             }
         }
-        Item { Layout.preferredHeight: Kirigami.Units.smallSpacing }
+
+        // ---- updates ----
+        Component {
+            id: updatesPage
+            ColumnLayout {
+                spacing: Kirigami.Units.smallSpacing
+                Header {
+                    title: "Updates"
+                    sub: root.updateList === null ? "checking…" : root.updateList.length + " pending"
+                    onRefresh: { root.updateList = null; root.run(root.updatesListCmd); }
+                }
+                Tile {
+                    Layout.fillWidth: true
+                    Layout.leftMargin: Kirigami.Units.smallSpacing
+                    Layout.rightMargin: Kirigami.Units.smallSpacing
+                    Layout.preferredHeight: Math.min(list.contentHeight + 16, Kirigami.Units.gridUnit * 18)
+                    visible: !!root.updateList && root.updateList.length > 0
+                    ListView {
+                        id: list
+                        anchors.fill: parent
+                        anchors.margins: 8
+                        clip: true
+                        model: root.updateList || []
+                        boundsBehavior: Flickable.StopAtBounds
+                        delegate: RowLayout {
+                            required property var modelData
+                            width: list.width
+                            height: 24
+                            spacing: 8
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.name
+                                color: Kirigami.Theme.textColor
+                                font.pixelSize: 13
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                visible: modelData.source === "aur"
+                                text: "AUR"
+                                color: workshopPalette.accent
+                                font.family: Kirigami.Theme.fixedWidthFont.family
+                                font.pixelSize: 10
+                            }
+                            Text {
+                                text: modelData.from + " → " + modelData.to
+                                color: workshopPalette.dim
+                                font.family: Kirigami.Theme.fixedWidthFont.family
+                                font.pixelSize: 11
+                            }
+                        }
+                    }
+                }
+                Text {
+                    Layout.fillWidth: true
+                    Layout.margins: Kirigami.Units.largeSpacing
+                    visible: !!root.updateList && root.updateList.length === 0
+                    horizontalAlignment: Text.AlignHCenter
+                    text: "Everything is up to date."
+                    color: workshopPalette.dim
+                    font.family: Kirigami.Theme.fixedWidthFont.family
+                    font.pixelSize: 13
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.margins: Kirigami.Units.smallSpacing
+                    Text {
+                        Layout.fillWidth: true
+                        text: "The updater shows the news first and asks before installing."
+                        color: workshopPalette.dim
+                        font.pixelSize: 11
+                        wrapMode: Text.Wrap
+                    }
+                    Pill {
+                        visible: !!root.updateList && root.updateList.length > 0
+                        text: "Update now"
+                        strong: true
+                        onClicked: root.runCommand("cachy-update", false)
+                    }
+                }
+            }
+        }
     }
 }

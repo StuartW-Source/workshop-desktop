@@ -354,9 +354,9 @@ class RightPill(unittest.TestCase):
 class WarningCard(unittest.TestCase):
     def test_lamps_open_their_tools(self):
         qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
-        self.assertIn('command: "cachy-update"', qml)
+        self.assertIn('root.runCommand("cachy-update", false)', qml)   # the Updates page's Update now
         self.assertIn('command: "workshop-failed-units"', qml)
-        self.assertIn("org.workshop.Launcher.runInTerminal", qml)
+        self.assertIn('(gui ? "runDetached " : "runInTerminal ")', qml)
         self.assertIn("def runInTerminal(self, cmd)", (SCRIPTS / "workshop-launcher.py").read_text())
         self.assertIn("workshop-failed-units", (SCRIPTS / "install-cli.sh").read_text())
 
@@ -652,6 +652,63 @@ class ScreensOff(unittest.TestCase):
                 self.assertEqual(wl.theme_pictures("no-such-theme"), [])
             finally:
                 wl.MEMORY = saved
+
+
+class Palette(unittest.TestCase):
+    """The launcher's command palette: conversions, emoji, web search, quick actions."""
+    @classmethod
+    def setUpClass(cls):
+        cls.l = load("workshop-launcher.py")
+
+    def test_units(self):
+        c = self.l.convert
+        self.assertEqual(c("5 km in mi")["id"], "3.10686")
+        self.assertEqual(c("212 f to c")["id"], "100")
+        self.assertEqual(c("0 c in k")["id"], "273.15")
+        self.assertEqual(c("1 gib to mib")["name"], "1,024 MiB")
+        self.assertIsNone(c("5 km in kg"))   # different quantities
+        self.assertIsNone(c("hello world"))
+
+    def test_currency_uses_cached_rates(self):
+        with tempfile.TemporaryDirectory() as d:
+            saved = self.l.RATES
+            try:
+                self.l.RATES = Path(d) / "rates.json"
+                self.l.RATES.write_text(json.dumps({"EUR": 1.0, "USD": 1.1, "GBP": 0.88, "_date": "x"}))
+                self.assertEqual(self.l.convert("11 usd in gbp")["id"], "8.80")
+            finally:
+                self.l.RATES = saved
+
+    def test_emoji_web_actions(self):
+        hits = self.l.emoji_hits("fire")
+        self.assertEqual(hits[0]["glyph"], "🔥")
+        self.assertIn("duckduckgo.com/?q=kde+plasma", self.l.web_hits("kde plasma")[0]["id"])
+        self.assertEqual([h["name"] for h in self.l.action_hits("lock")], ["Lock the screen"])
+        self.assertIn("Theme: Forest", [h["name"] for h in self.l.action_hits("forest")])
+        qml = (SCRIPTS / "workshop-launcher.qml").read_text()
+        for kind in ('case "copy":', 'case "url":', 'case "action":'):
+            self.assertIn(kind, qml)
+
+
+class StorageCard(unittest.TestCase):
+    def test_storage_helper(self):
+        st = load("workshop-storage.py")
+        disks = st.disks()
+        self.assertTrue(disks and all(0 <= d["percent"] <= 100 for d in disks))
+        qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
+        for needle in ('page: "storage"', 'page: "updates"', "id: storagePage", "id: updatesPage", "runDetached"):
+            self.assertIn(needle, qml)
+        self.assertIn("def runDetached(self, cmd)", (SCRIPTS / "workshop-launcher.py").read_text())
+
+
+class SelfRepair(unittest.TestCase):
+    def test_repairs(self):
+        check = load("workshop-check.py")
+        self.assertIn("workshop-gamemode", check.TOOLS)   # read from install-cli.sh
+        src = (SCRIPTS / "workshop-check.py").read_text()
+        for needle in ("workshop-patch-plugins.sh", "workshop-plasmoids.sh", "install-cli.sh",
+                       "corners_stale()", "restarted the launcher", "Workshop repaired itself"):
+            self.assertIn(needle, src)
 
 
 class Cursors(unittest.TestCase):

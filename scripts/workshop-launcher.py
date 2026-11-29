@@ -30,6 +30,7 @@ from pathlib import Path
 
 HOME = Path.home()
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parent
 QML = HERE / "workshop-launcher.qml"
 USAGE = HOME / ".local" / "share" / "workshop" / "launcher-usage.json"
 PALETTE = HOME / ".config" / "workshop" / "palette.json"
@@ -495,7 +496,179 @@ def terminal_cmd(cmd):
     return ["xterm", "-hold", "-e", "sh", "-c", cmd]
 
 
-def search_all(apps, usage, text, folder="recent"):
+# ---- command palette: emoji, web search, conversions, quick actions -------------------------
+# `:name` finds an emoji (Enter copies it); `?words` searches the web; "5 km in mi",
+# "70 f to c", "20 usd in gbp" convert (Enter copies); words like "lock", "night light on",
+# "forest" or "game mode" offer quick actions above the apps.
+_EMOJI = []
+
+
+def emoji_hits(q, limit=MAX_RESULTS):
+    import unicodedata
+    if not _EMOJI:   # built the first time it's used (about 3,000 names, a few ms)
+        for lo, hi in ((0x1F300, 0x1F5FF), (0x1F600, 0x1F64F), (0x1F680, 0x1F6FF), (0x1F900, 0x1F9FF),
+                       (0x1FA70, 0x1FAFF), (0x2600, 0x26FF), (0x2700, 0x27BF)):
+            for cp in range(lo, hi + 1):
+                name = unicodedata.name(chr(cp), "")
+                if name:
+                    _EMOJI.append((chr(cp), name.lower()))
+    words = q.lower().split()
+    if not words:
+        return [{"kind": "hint", "id": "", "name": "Type a word: heart, fire, smile, rocket…",
+                 "comment": "↵ copies the emoji", "icon": "wi:clipboard"}]
+    hits = [(e, n) for e, n in _EMOJI if all(w in n for w in words)]
+    # whole-word matches first ("heart" before "hearts"), then names starting with it, then short
+    hits.sort(key=lambda h: (words[0] not in h[1].split(), not h[1].startswith(words[0]), len(h[1])))
+    return [{"kind": "copy", "id": e, "name": n, "glyph": e, "comment": "↵ copy", "icon": ""}
+            for e, n in hits[:limit]]
+
+
+def web_hits(q):
+    q = q.strip()
+    if not q:
+        return [{"kind": "hint", "id": "", "name": "Type what to search the web for",
+                 "comment": "opens in your browser (DuckDuckGo)", "icon": "wi:internet"}]
+    from urllib.parse import quote_plus
+    return [{"kind": "url", "id": "https://duckduckgo.com/?q=" + quote_plus(q), "name": q,
+             "comment": "↵ search the web", "icon": "wi:internet"}]
+
+
+# unit -> (quantity, factor to the base unit); temperatures are converted separately
+_UNITS = {}
+for _q, _table in {
+    "length": {"mm": 0.001, "cm": 0.01, "m": 1, "km": 1000, "in": 0.0254, "inch": 0.0254, "inches": 0.0254,
+               "ft": 0.3048, "foot": 0.3048, "feet": 0.3048, "yd": 0.9144, "mi": 1609.344, "mile": 1609.344,
+               "miles": 1609.344, "nmi": 1852},
+    "mass": {"mg": 1e-6, "g": 0.001, "kg": 1, "t": 1000, "oz": 0.028349523125, "lb": 0.45359237,
+             "lbs": 0.45359237, "st": 6.35029318, "stone": 6.35029318},
+    "volume": {"ml": 0.001, "cl": 0.01, "l": 1, "floz": 0.0284130625, "pt": 0.56826125, "pint": 0.56826125,
+               "gal": 4.54609, "usgal": 3.785411784, "cup": 0.25},
+    "data": {"b": 1, "kb": 1e3, "mb": 1e6, "gb": 1e9, "tb": 1e12, "kib": 1024, "mib": 1024 ** 2,
+             "gib": 1024 ** 3, "tib": 1024 ** 4},
+    "time": {"ms": 0.001, "s": 1, "sec": 1, "min": 60, "h": 3600, "hr": 3600, "hours": 3600, "day": 86400,
+             "days": 86400, "week": 604800, "weeks": 604800},
+    "speed": {"kmh": 1 / 3.6, "kph": 1 / 3.6, "mph": 0.44704, "mps": 1, "knot": 0.514444, "knots": 0.514444},
+}.items():
+    for _u, _f in _table.items():
+        _UNITS[_u] = (_q, _f)
+_TEMPS = {"c": "c", "°c": "c", "celsius": "c", "f": "f", "°f": "f", "fahrenheit": "f", "k": "k", "kelvin": "k"}
+_CONVERT = re.compile(r"^\s*(-?[\d.,]+)\s*([a-z°]+)\s+(?:in|to|as)\s+([a-z°]+)\s*$", re.I)
+RATES = HOME / ".cache" / "workshop" / "rates.json"
+
+
+def _fmt(v):
+    return f"{v:,.6g}" if abs(v) < 1e6 else f"{v:,.0f}"
+
+
+def convert(text, on_rates=None):
+    """'5 km in mi' -> a result row, or None. Currencies use cached daily rates (ECB, through
+    frankfurter.app), fetched in the background the first time; on_rates is called when they
+    arrive so the launcher can search again."""
+    m = _CONVERT.match(text)
+    if not m:
+        return None
+    try:
+        v = float(m.group(1).replace(",", ""))
+    except ValueError:
+        return None
+    a, b = m.group(2).lower(), m.group(3).lower()
+    if a in _TEMPS and b in _TEMPS:
+        a, b = _TEMPS[a], _TEMPS[b]
+        c = {"c": v, "f": (v - 32) * 5 / 9, "k": v - 273.15}[a]
+        r = {"c": c, "f": c * 9 / 5 + 32, "k": c + 273.15}[b]
+        unit = {"c": "°C", "f": "°F", "k": "K"}[b]
+        return {"kind": "copy", "id": _fmt(r), "name": f"{_fmt(r)} {unit}", "comment": "↵ copy", "icon": "wi:calculator"}
+    if a in _UNITS and b in _UNITS and _UNITS[a][0] == _UNITS[b][0]:
+        r = v * _UNITS[a][1] / _UNITS[b][1]
+        shown = b.upper().replace("I", "i") if _UNITS[b][0] == "data" else b   # MB, GiB
+        return {"kind": "copy", "id": _fmt(r), "name": f"{_fmt(r)} {shown}", "comment": "↵ copy",
+                "icon": "wi:calculator"}
+    if len(a) == 3 and len(b) == 3 and a.isalpha() and b.isalpha():
+        rates = currency_rates(on_rates)
+        if rates is None:
+            return {"kind": "hint", "id": "", "name": "Getting exchange rates…", "comment": "", "icon": "wi:calculator"}
+        A, B = a.upper(), b.upper()
+        if A in rates and B in rates:
+            r = v / rates[A] * rates[B]
+            return {"kind": "copy", "id": f"{r:.2f}", "name": f"{r:,.2f} {B}",
+                    "comment": f"↵ copy · rates of {rates.get('_date', 'today')}", "icon": "wi:calculator"}
+    return None
+
+
+_FETCHING = []
+
+
+def currency_rates(on_rates=None):
+    """{CODE: per-EUR rate, '_date': ...} from the cache if under 12 h old, else None while a
+    background fetch runs (only what you typed leaves the machine: nothing; the request is a
+    plain public rates download)."""
+    try:
+        data = json.loads(RATES.read_text())
+        if time.time() - RATES.stat().st_mtime < 12 * 3600:
+            return data
+    except (OSError, ValueError):
+        data = None
+    if not _FETCHING:
+        _FETCHING.append(True)
+        import threading
+
+        def fetch():
+            try:
+                import urllib.request
+                with urllib.request.urlopen("https://api.frankfurter.app/latest?from=EUR", timeout=6) as r:
+                    j = json.loads(r.read())
+                rates = {"EUR": 1.0, **j["rates"], "_date": j.get("date", "")}
+                RATES.parent.mkdir(parents=True, exist_ok=True)
+                RATES.write_text(json.dumps(rates))
+            except Exception:   # noqa: BLE001 - offline: keep any older rates
+                pass
+            finally:
+                _FETCHING.clear()
+                if on_rates:
+                    on_rates()
+        threading.Thread(target=fetch, daemon=True).start()
+    return data   # an older cache still answers while the new rates come in
+
+
+def actions():
+    """Quick actions: (title, extra words, command, icon). Power actions go through the
+    confirmation card."""
+    tools = HOME / ".local" / "bin"
+    out = [("Lock the screen", "lock", "loginctl lock-session", "wi:lock"),
+           ("Sleep", "suspend sleep", "systemctl suspend", "wi:moon"),
+           ("Restart…", "reboot restart", "power:reboot", "wi:reboot"),
+           ("Shut down…", "power off shutdown", "power:shutdown", "wi:shutdown"),
+           ("Log out", "logout sign out", "qdbus6 org.kde.LogoutPrompt /LogoutPrompt org.kde.LogoutPrompt.promptLogout", "wi:logout"),
+           ("Night light on", "night light warm", f"{tools}/workshop-controls night on", "wi:moon"),
+           ("Night light off", "night light", f"{tools}/workshop-controls night off", "wi:sun"),
+           ("Do not disturb on", "dnd do not disturb quiet", f"{tools}/workshop-controls dnd on", "wi:bell-off"),
+           ("Do not disturb off", "dnd do not disturb", f"{tools}/workshop-controls dnd off", "wi:bell"),
+           ("Game mode on", "game mode gaming", f"{tools}/workshop-gamemode on", "wi:games"),
+           ("Game mode off", "game mode", f"{tools}/workshop-gamemode off", "wi:games"),
+           ("Mute the microphone", "mic microphone mute unmute", f"{tools}/workshop-controls mic toggle", "wi:mic-off"),
+           ("Screenshot", "screenshot capture", "spectacle", "wi:camera"),
+           ("Empty the trash", "trash empty bin", "ktrash6 --empty", "wi:files"),
+           ("Failed services", "failed units services errors", "term:workshop-failed-units", "wi:system"),
+           ("Update the system", "update upgrade", "term:cachy-update", "wi:system")]
+    for f in sorted((REPO / "presets" / "themes").glob("*.json")):
+        title = f.stem.capitalize() if f.stem != "xp" else "XP"
+        out.append((f"Theme: {title}", f"theme switch {f.stem}", f"{tools}/workshop-theme {f.stem}", "wi:image"))
+    return out
+
+
+def action_hits(q, limit=3):
+    words = q.lower().split()
+    if not words or len(q) < 3:
+        return []
+    hits = []
+    for title, extra, cmd, icon in actions():
+        hay = (title + " " + extra).lower().split()
+        if all(any(h.startswith(w) for h in hay) for w in words):
+            hits.append({"kind": "action", "id": cmd, "name": title, "comment": "action", "icon": icon})
+    return hits[:limit]
+
+
+def search_all(apps, usage, text, folder="recent", on_rates=None):
     """Apps plus the extras: `=sum` (or plain arithmetic) calculates, `>cmd` runs a command,
     and recent files and folders appear under the apps (and in the Files folder)."""
     t = text.strip()
@@ -508,6 +681,10 @@ def search_all(apps, usage, text, folder="recent"):
         return [{"kind": "cmd", "id": cmd, "name": cmd, "comment": "run", "icon": "wi:run"},
                 {"kind": "term", "id": cmd, "name": cmd, "comment": "run in a terminal",
                  "icon": "wi:terminal"}]
+    if t.startswith(":"):
+        return emoji_hits(t[1:])
+    if t.startswith("?"):
+        return web_hits(t[1:])
     if t.startswith("="):
         r = calc(t[1:])
         if r is None:
@@ -518,6 +695,11 @@ def search_all(apps, usage, text, folder="recent"):
     if folder == "files":
         return file_hits(t.lower(), MAX_RESULTS)
     out = []
+    conv = convert(t, on_rates) if t else None
+    if conv:
+        out.append(conv)
+    if t and folder in ("recent", "all"):
+        out += action_hits(t)
     if t and LOOKS_LIKE_MATHS.match(t) and re.search(r"\d\s*[-+*/%^x×÷]", t):
         r = calc(t)   # plain arithmetic works without the =
         if r is not None:
@@ -599,6 +781,7 @@ def run_daemon():
         snapOpen = pyqtSignal("QVariantMap")    # Meta+Z (workshop-snap.js)
         snapDrag = pyqtSignal("QVariantMap")    # a window dragged to the top of the screen
         snapDrop = pyqtSignal("QVariantMap")
+        searchAgain = pyqtSignal()              # exchange rates arrived: search again
         veilIn = pyqtSignal(str, str)           # theme switch: picture, colour (workshop-veil.qml)
         veilOut = pyqtSignal()
         veilStateChanged = pyqtSignal()
@@ -640,7 +823,7 @@ def run_daemon():
 
         @pyqtSlot(str, str, result="QVariantList")
         def search(self, text, folder):
-            res = search_all(self.apps, self.usage, text, folder)
+            res = search_all(self.apps, self.usage, text, folder, on_rates=self.searchAgain.emit)
             for r in res:   # file icons from their type
                 if r.get("kind") == "file" and "icon" not in r:
                     r["icon"] = "folder" if r["dir"] else mimes.mimeTypeForFile(r["path"]).iconName()
@@ -851,6 +1034,10 @@ def run_daemon():
         @pyqtSlot()
         def clipboard(self):               # show/hide the clipboard history card
             backend.clipboardToggled.emit()
+
+        @pyqtSlot(str)
+        def runDetached(self, cmd):        # from widgets: an app of its own, outside plasmashell
+            backend.runCommand(cmd, "bg")
 
         @pyqtSlot(str)
         def runInTerminal(self, cmd):      # from widgets (e.g. the warning lamps' card): a terminal

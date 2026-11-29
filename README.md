@@ -107,8 +107,9 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
 ## What's on the desktop
 
 - **Bar** (one per screen): desktop dots and window title; clock and media; warning lamps
-  (temperature, disk, updates, failed services; click for a card where Updates opens the CachyOS
-  updater and Failed units an overview with each unit's status and log) and
+  (temperature, disk, updates, failed services; click for a card: Storage shows disk use and
+  what's taking space with one-click clean-ups, Updates lists what's pending with Update now,
+  Failed units opens an overview with each unit's status and log) and
   system readouts (CPU load and temperature, GPU load and temperature, RAM), each with a thin
   bar in the theme's accent that turns amber/red when busy or hot. Click one for its card: the
   value large, a one-minute graph and details (temperatures and clocks; VRAM, power and fan;
@@ -119,7 +120,10 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
 - **Media**: track and play/pause on the bar; hover for a card; click for the player with album
   art and live scrubbing (the track plays as you drag).
 - **Launcher** (Meta or Alt+F1): search apps by name or what they do, folders, recent files,
-  `=` calculator (Enter copies), `>` commands. Apps already open come forward.
+  `=` calculator (Enter copies), `>` commands. Apps already open come forward. Also a command
+  palette: `:heart` finds emoji, `?words` searches the web, `5 km in mi`, `70 f to c` or
+  `20 usd in gbp` convert (daily exchange rates), and quick actions ("lock", "night light on",
+  "game mode", "forest", "update") show above the apps.
 - **Clipboard history** (Meta+V) in the same card style.
 - **Snap layouts** (Meta+Z, or drag a window to the top middle of the screen): pick a space in
   one of six layouts, then fill the others from your open windows (snap assist).
@@ -167,7 +171,8 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
 | `workshop-gamemode` | game mode on/off/auto, keep gauges |
 | `workshop-controls` | DND, night light, mic, outputs, inputs, mic monitor |
 | `workshop-failed-units` | failed system and user services: status, last log lines, how to fix; R refresh, C clear |
-| `workshop-check` | health check: packages, effects, widgets, restyled screens, launcher, snap layouts |
+| `workshop-storage` | what's using disk space (and its clean-up), what's waiting to update (JSON) |
+| `workshop-check` | health check (`--repair` fixes what it can first; at login it repairs by itself) |
 
 Setup scripts you may want again (in `scripts/`):
 
@@ -183,7 +188,7 @@ Setup scripts you may want again (in `scripts/`):
 ```bash
 tests/run.sh
 ```
-About 73 standard-library tests in under two seconds, never touching the running desktop:
+About 78 standard-library tests in under two seconds, never touching the running desktop:
 every script compiles and uses no undefined names, shell and QML syntax, theme files, the
 calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the
 restyled screens (installed and undone in a sandbox), the lock card's interface, the boot

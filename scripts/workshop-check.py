@@ -3,8 +3,15 @@
 
     workshop-check                     report (exit 1 if something needs attention)
     workshop-check --json              the same as JSON
-    workshop-check --notify [--delay N]  at login: a notification only if something is wrong
+    workshop-check --repair            fix what it can first, then report
+    workshop-check --notify [--delay N]  at login: repair, then a notification only if it repaired
+                                       something or something still needs you
     workshop-check --install-autostart   run --notify at every login (installed by install.sh)
+
+Repairs by itself (after Plasma or package updates): the widget performance patches, missing
+Workshop widgets or tools, the window-corner shaders, the launcher and its KWin scripts. Only
+reported (they need your password or a rebuild): packages and KWin effects. The restyled
+screens (OSD, lock, log-out) fall back to Plasma's own until re-installed.
 
 Checks: packages, KWin effects actually loading (Better Blur DX and rounded corners must be
 rebuilt after a Plasma update, or KWin silently refuses them), Workshop widgets and the live
@@ -12,6 +19,7 @@ wallpaper plugin, the patched third-party widgets (re-patch after their packages
 launcher, the command-line tools, and the current theme's cursor set.
 """
 import json
+import re
 import subprocess
 import sys
 import time
@@ -39,8 +47,9 @@ EFFECTS = {
 }
 PATCHED = {"luisbocanegra.audio.visualizer": "audio visualizer",
            "luisbocanegra.panel.colorizer": "Panel Colorizer"}
-TOOLS = ["workshop-theme", "workshop-wallpaper", "workshop-launcher", "workshop-controls", "workshop-check",
-         "workshop-failed-units"]
+# every tool install-cli.sh links (read from it, so the two never disagree)
+TOOLS = (re.search(r"for tool in ([^;]+); do", (SCRIPTS / "install-cli.sh").read_text()) or [None, ""])[1].split() \
+    or ["workshop-theme", "workshop-wallpaper", "workshop-launcher", "workshop-check"]
 
 
 def run(*cmd):
@@ -172,6 +181,76 @@ def checks(heal=False):
     return out
 
 
+# ---- self-repair (at login, --notify) ----------------------------------------------------------
+def _load(name, file):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location(name, SCRIPTS / file)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def corners_stale():
+    """The corner shaders are patched copies of the effect's: stale once the effect updates."""
+    try:
+        wc = _load("workshop_corners", "workshop-corners.py")
+        if not all((wc.SYSTEM / n).exists() for n in wc.NAMES):
+            return False
+        want = wc.shortest_screen() - wc.MARGIN
+        return any(not (wc.LOCAL / n).exists()
+                   or (wc.LOCAL / n).read_text() != wc.patch((wc.SYSTEM / n).read_text(), want)
+                   for n in wc.NAMES)
+    except Exception:   # noqa: BLE001 - never let a repair check stop the others
+        return False
+
+
+def repair():
+    """Fix what commonly breaks after a Plasma or package update, before reporting. Returns what
+    was repaired. Things that need your password or a rebuild (packages, KWin effects) are only
+    reported; the restyled screens fall back to Plasma's own instead (see checks(heal=True))."""
+    fixed = []
+    restart_shell = False
+    # performance-patched copies of third-party widgets, older than their package now
+    stale = []
+    for pid in PATCHED:
+        sysmeta = Path("/usr/share/plasma/plasmoids") / pid / "metadata.json"
+        mine = LOCAL_PLASMOIDS / pid / "metadata.json"
+        if sysmeta.exists() and (not mine.exists() or version_of(sysmeta) != version_of(mine)):
+            stale.append(PATCHED[pid])
+    if stale and run("bash", str(SCRIPTS / "workshop-patch-plugins.sh")).returncode == 0:
+        fixed.append("re-applied the performance patches to " + " and ".join(stale))
+        restart_shell = True
+    # Workshop widgets
+    want = sorted(p.name for p in (REPO / "plasmoids").glob("org.workshop.*"))
+    if any(not (LOCAL_PLASMOIDS / w).is_dir() for w in want):
+        if run("bash", str(SCRIPTS / "workshop-plasmoids.sh")).returncode == 0:
+            fixed.append("re-installed the Workshop widgets")
+            restart_shell = True
+    # command-line tools
+    if any(not (HOME / ".local/bin" / t).exists() for t in TOOLS):
+        if run("bash", str(SCRIPTS / "install-cli.sh")).returncode == 0:
+            fixed.append("re-linked the command-line tools")
+    # window corner shaders (the rounded-corners effect was updated)
+    if corners_stale() and run(sys.executable, str(SCRIPTS / "workshop-corners.py")).returncode == 0:
+        for verb in ("unloadEffect", "loadEffect"):
+            run("qdbus6", "org.kde.KWin", "/Effects", f"org.kde.kwin.Effects.{verb}", "kwin4_effect_shapecorners")
+        fixed.append("updated the window-corner shaders for the new rounded-corners effect")
+    # the launcher, and its KWin scripts (snap layouts, game mode watcher)
+    launcher_up = run("qdbus6", "org.workshop.Launcher", "/Launcher").returncode == 0
+    snap = run("qdbus6", "org.kde.KWin", "/Scripting", "org.kde.kwin.Scripting.isScriptLoaded",
+               "workshop-snap").stdout.strip() == "true"
+    if not launcher_up or not snap:
+        if launcher_up:
+            run("pkill", "-f", r"^python3 .*workshop-launcher( |$)")
+            time.sleep(0.5)
+        run("systemd-run", "--user", "--collect", "--quiet", str(HOME / ".local/bin/workshop-launcher"))
+        fixed.append("restarted the launcher" if launcher_up else "started the launcher")
+    if restart_shell:   # load the re-installed widgets
+        run("systemctl", "--user", "reset-failed", "plasma-plasmashell")
+        run("systemctl", "--user", "restart", "plasma-plasmashell")
+    return fixed
+
+
 def plasma_version():
     r = run("plasmashell", "--version")
     return r.stdout.strip().split()[-1] if r.stdout.strip() else ""
@@ -203,6 +282,9 @@ def main():
         return
     if "--delay" in a:
         time.sleep(float(a[a.index("--delay") + 1]))   # let the session settle after login
+    repaired = repair() if "--notify" in a or "--repair" in a else []
+    if repaired:
+        time.sleep(3)   # let a restarted launcher / plasmashell come up before checking
     results = checks(heal="--notify" in a)
     problems = [r for r in results if not r[0]]
     if "--json" in a:
@@ -214,12 +296,18 @@ def main():
         except (OSError, ValueError):
             state = {}
         updated = pv if state.get("plasma") and pv and state["plasma"] != pv else ""
+        if repaired:
+            run("notify-send", "--app-name=Workshop", "--icon=preferences-desktop-theme",
+                (f"Plasma updated to {updated}: " if updated else "") + "Workshop repaired itself",
+                "\n".join(f"• {m}" for m in repaired))
         if problems:
             notify(problems, updated)
         STATE.parent.mkdir(parents=True, exist_ok=True)
         STATE.write_text(json.dumps({"plasma": pv, "checked": time.time(),
                                      "problems": [m for _, _, m, _ in problems]}) + "\n")
     else:
+        for m in repaired:
+            print(f"  ⟳ repaired  {m}")
         for ok, area, msg, fix in results:
             print(f"  {'✓' if ok else '✗'} {area:9} {msg}" + ("" if ok or not fix else f"\n              → {fix}"))
         print(f"\n{'All good.' if not problems else f'{len(problems)} to fix.'}")

@@ -551,3 +551,25 @@ it, and wallpapers were written only to desktops on a screen. Now:
 - the "which pictures does this theme show" logic lives in one place
   (`workshop-wallpaper.theme_pictures` / `apply_theme`), used by theme switches, the veil and
   returning screens.
+
+## Command palette, storage and updates cards, self-repair (2026-11-29)
+- **Launcher command palette** (`workshop-launcher.py`): `:word` finds emoji (Enter copies);
+  `?words` searches the web (DuckDuckGo); "5 km in mi", "70 f to c", "2 gib to mb",
+  "100 kmh in mph" convert units, and "20 usd in gbp" converts currency with daily ECB rates
+  (frankfurter.app, cached 12 h in `~/.cache/workshop/rates.json`, fetched in the background;
+  the result appears when they arrive). Quick actions match what you type and show above the
+  apps: lock, sleep, restart/shut down (through the confirmation card), log out, night light,
+  Do not disturb, game mode, mute the mic, screenshot, empty the trash, failed services,
+  update, and every theme.
+- **Storage and Updates pages** in the warning card (`workshop-storage`, new): Storage shows
+  disk use, then the package cache, system logs, unused packages, unused Flatpak runtimes, the
+  AUR build cache, the trash and app caches, each with its clean-up (run in a terminal, so
+  anything that needs your password asks there); Updates lists pending repo and AUR updates
+  with Update now. Measured only when a page opens; the popup follows each page's height.
+- **Self-repair** (`workshop-check --repair`, and at every login): re-applies the widget
+  performance patches after their packages update, re-installs missing Workshop widgets,
+  re-links missing tools (the list now comes from install-cli.sh), refreshes the window-corner
+  shaders after the effect updates, and (re)starts the launcher and its KWin scripts; then a
+  notification says what it repaired. Packages and KWin effects still need you (password,
+  rebuild); the restyled screens still fall back to Plasma's own until re-installed.
+

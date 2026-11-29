@@ -5,8 +5,10 @@
 // to change folder, Up/Down/Tab/PageUp/PageDown to move, Enter to launch, Esc or a click
 // outside the card to close. With no matches, Enter hands the text to KRunner.
 // Extras: "=sum" (or plain arithmetic) calculates and Enter copies the answer; ">command" runs
-// a command (second row: in a terminal); recent files and folders show under the apps and in
-// the Files folder.
+// a command (second row: in a terminal); ":word" finds an emoji (Enter copies); "?words"
+// searches the web; "5 km in mi" / "70 f to c" / "20 usd in gbp" convert (Enter copies);
+// quick actions ("lock", "night light on", "forest", "game mode"...) show above the apps;
+// recent files and folders show under the apps and in the Files folder.
 import QtQuick
 import QtQuick.Window
 import QtQuick.Layouts
@@ -104,6 +106,13 @@ Window {
         switch (r.kind || "app") {
         case "hint": return;                                  // nothing to do yet
         case "calc": backend.copyText(r.id); break;           // copy the answer
+        case "copy": backend.copyText(r.id); break;           // a conversion or an emoji
+        case "url": backend.openPath(r.id); break;            // a web search
+        case "action":                                        // a quick action
+            if (r.id.indexOf("power:") === 0) { backend.askPower(r.id.slice(6)); break; }
+            if (r.id.indexOf("term:") === 0) { backend.runCommand(r.id.slice(5), "term"); break; }
+            backend.runCommand(r.id, "bg");
+            break;
         case "cmd": backend.runCommand(r.id, "bg"); break;
         case "term": backend.runCommand(r.id, "term"); break;
         case "file": backend.openPath(r.path); break;
@@ -114,6 +123,9 @@ Window {
 
     Connections {
         target: win.backend
+        function onSearchAgain() {   // exchange rates arrived for a currency conversion
+            if (win.visible) win.refresh();
+        }
         function onToggled() {
             if (!win.visible && win.backend.launcherStyle() === "xp")
                 return;   // the XP start menu (workshop-launcher-xp.qml) answers instead
@@ -317,11 +329,20 @@ Window {
                         anchors.rightMargin: 14
                         spacing: 14
                         Kirigami.Icon {
+                            visible: !row.modelData.glyph
                             source: win.iconSource(row.modelData.icon)
                             isMask: win.isWi(row.modelData.icon)
                             color: win.accent
                             Layout.preferredWidth: 34
                             Layout.preferredHeight: 34
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                        Text {   // an emoji
+                            visible: !!row.modelData.glyph
+                            text: row.modelData.glyph || ""
+                            font.pixelSize: 26
+                            horizontalAlignment: Text.AlignHCenter
+                            Layout.preferredWidth: 34
                             Layout.alignment: Qt.AlignVCenter
                         }
                         Text {
@@ -375,7 +396,7 @@ Window {
                 Layout.fillWidth: true
                 Layout.topMargin: 4
                 horizontalAlignment: Text.AlignHCenter
-                text: "←/→ folders   ↑/↓ move   ↵ open   =sum   >command   esc close"
+                text: "←/→ folders   ↑/↓ move   ↵ open   =sum   >command   :emoji   ?web   esc close"
                 color: win.dim
                 opacity: 0.6
                 font.family: win.c.font
