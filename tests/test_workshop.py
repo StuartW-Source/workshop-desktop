@@ -378,6 +378,16 @@ class WarningCard(unittest.TestCase):
         self.assertIn("workshop-wait-change\\\" /var/log/pacman.log", qml)
         self.assertIn("root.run(root.updatesCmd);", qml[qml.index("id: afterPacman"):])
 
+    def test_login_sync_never_gives_up(self):
+        """Theme switches write the watched files in bursts: the sync unit must not hit systemd's
+        start limit (which left it failed and the path unit no longer watching)."""
+        sh = (SCRIPTS / "workshop-login-sync.sh").read_text()
+        for needle in ("StartLimitIntervalSec=0", "TriggerLimitIntervalSec=0", "ExecStartPre=/usr/bin/sleep 3",
+                       'systemctl reset-failed "$UNIT.service" "$UNIT.path"'):
+            self.assertIn(needle, sh)
+        check = (SCRIPTS / "workshop-check.py").read_text()
+        self.assertIn('startswith("workshop-")', check)   # the health check reports failed Workshop services
+
     def test_lamps_are_the_pills_permanent_start(self):
         """Panel Colorizer rounds the pill's end on its first widget and loses track when a widget
         hides or shrinks to (almost) nothing, so the warning lamps never hide: with nothing lit
@@ -388,7 +398,8 @@ class WarningCard(unittest.TestCase):
         self.assertIn("root.litCount > 0 ? lampRow.implicitWidth + pad + 3 : 4", qml)
 
     def test_failed_units_overview_runs(self):
-        r = subprocess.run(["bash", str(SCRIPTS / "workshop-failed-units.sh")], capture_output=True, text=True, timeout=20)
+        r = subprocess.run(["bash", str(SCRIPTS / "workshop-failed-units.sh")], capture_output=True, text=True,
+                           timeout=20, stdin=subprocess.DEVNULL)   # not a terminal: no key prompt
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("System units", r.stdout)
         self.assertIn("User units", r.stdout)

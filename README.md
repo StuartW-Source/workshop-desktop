@@ -166,7 +166,7 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
 | `workshop-settings` | read and change every Workshop setting |
 | `workshop-gamemode` | game mode on/off/auto, keep gauges |
 | `workshop-controls` | DND, night light, mic, outputs, inputs, mic monitor |
-| `workshop-failed-units` | failed system and user services: status, last log lines, how to fix |
+| `workshop-failed-units` | failed system and user services: status, last log lines, how to fix; R refresh, C clear |
 | `workshop-check` | health check: packages, effects, widgets, restyled screens, launcher, snap layouts |
 
 Setup scripts you may want again (in `scripts/`):
@@ -183,7 +183,7 @@ Setup scripts you may want again (in `scripts/`):
 ```bash
 tests/run.sh
 ```
-About 70 standard-library tests in under two seconds, never touching the running desktop:
+About 71 standard-library tests in under two seconds, never touching the running desktop:
 every script compiles and uses no undefined names, shell and QML syntax, theme files, the
 calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the
 restyled screens (installed and undone in a sandbox), the lock card's interface, the boot

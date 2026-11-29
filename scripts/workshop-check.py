@@ -132,6 +132,18 @@ def checks(heal=False):
     if not shell_problems:
         add(True, "shell", "Workshop OSD, lock and log-out screens and splash installed")
 
+    # Workshop's own services (system: the login-screen sync; user: auto theme...)
+    failed = []
+    for scope in ([], ["--user"]):
+        listed = run("systemctl", *scope, "--failed", "--no-legend", "--plain").stdout
+        failed += [l.split()[0] for l in listed.splitlines() if l.split() and l.split()[0].startswith("workshop-")]
+    for unit in failed:
+        fix = (f"sudo {SCRIPTS}/workshop-login-sync.sh --auto" if unit.startswith("workshop-login-sync")
+               else f"re-run {REPO}/install.sh --no-packages")
+        add(False, "services", f"{unit} failed", fix)
+    if not failed:
+        add(True, "services", "Workshop services running")
+
     # launcher (and its KWin scripts: snap layouts, game mode watcher) and tools
     up = run("qdbus6", "org.workshop.Launcher", "/Launcher").returncode == 0
     add(up, "launcher", "launcher running" if up else "launcher isn't running",

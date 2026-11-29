@@ -88,10 +88,17 @@ if [[ ${1:-} == --auto ]]; then
     cat >"/etc/systemd/system/$UNIT.service" <<EOF
 [Unit]
 Description=Match the login screen to the Workshop theme
+# a theme switch writes the watched files several times, and switches can come close together:
+# never give up on starting (the default limit, 5 starts in 10 s, left the sync failed and the
+# path unit no longer watching)
+StartLimitIntervalSec=0
 
 [Service]
 Type=oneshot
 Environment=WORKSHOP_USER=$USER_NAME
+# let a burst of writes settle, so one switch makes one sync (changes during the pause are
+# merged into this run)
+ExecStartPre=/usr/bin/sleep 3
 ExecStart=$SELF
 EOF
     cat >"/etc/systemd/system/$UNIT.path" <<EOF
@@ -101,11 +108,14 @@ Description=Watch for Workshop theme and wallpaper changes
 [Path]
 PathChanged=$USER_HOME/.config/workshop/theme
 PathChanged=$USER_HOME/.config/kscreenlockerrc
+TriggerLimitIntervalSec=0
 
 [Install]
 WantedBy=multi-user.target
 EOF
     systemctl daemon-reload
+    systemctl reset-failed "$UNIT.service" "$UNIT.path" 2>/dev/null || true   # an older version may have given up
     systemctl enable --now "$UNIT.path"
+    systemctl restart "$UNIT.path"
     echo "login screen will follow theme and wallpaper changes (undo: sudo $0 --no-auto)"
 fi

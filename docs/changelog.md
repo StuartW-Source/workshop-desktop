@@ -527,3 +527,14 @@ no crash; a test guards both causes.
   health check, logs. The red SYS lamp is real: `openrazer-daemon` fails because the user isn't
   in the `openrazer` group.
 
+## Fix: login-screen sync gave up after many quick theme switches (2026-11-29)
+- A theme switch writes the files the login-screen sync watches several times; many switches in
+  a row hit systemd's default start limit (5 starts in 10 s), which left
+  `workshop-login-sync.service` failed and its path unit no longer watching (the login screen
+  stopped following the theme). The service now has no start limit and waits 3 s first so a
+  burst of writes becomes one sync; the path unit has no trigger limit; `--auto` clears an old
+  failure. Needs `sudo scripts/workshop-login-sync.sh --auto` once to install the new units.
+- The health check now reports any failed `workshop-*` service, with its fix.
+- `workshop-failed-units`: R refreshes, C clears the list (system units ask for your password),
+  Q quits; Workshop's own units show the exact fix.
+
