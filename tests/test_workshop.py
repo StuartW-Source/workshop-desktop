@@ -628,6 +628,42 @@ class Wallpapers(unittest.TestCase):
         self.assertFalse(cfg["PauseOnMaximized"])
         self.assertEqual(cfg["Effect"], "fireflies")
 
+    def test_music_pulse_is_on_by_default_and_can_be_turned_off(self):
+        self.wl.LIVE_SETTINGS.unlink(missing_ok=True)
+        self.assertTrue(self.wl.live_config(self.a, "forest")["MusicReact"])
+        self.wl.LIVE_SETTINGS.write_text(json.dumps({"music": False}))
+        self.assertFalse(self.wl.live_config(self.a, "forest")["MusicReact"])
+
+    def test_music_pulse_reaches_the_shader(self):
+        ui = REPO / "wallpapers/org.workshop.livewall/contents/ui"
+        frag = (ui / "shaders/wall.frag").read_text()
+        main = (ui / "main.qml").read_text()
+        self.assertIn("float beat;", frag)
+        self.assertIn("property real beat: root.beat", main)
+        self.assertIn('source: "MusicPulse.qml"', main)
+        xml = (ui.parent / "config/main.xml").read_text()
+        self.assertIn('name="MusicReact"', xml)
+        # the compiled shader is rebuilt with the source (scripts/workshop-livewall.sh)
+        self.assertGreaterEqual((ui / "shaders/wall.frag.qsb").stat().st_mtime, (ui / "shaders/wall.frag").stat().st_mtime)
+
+
+class NotificationCards(unittest.TestCase):
+    """The notification restyle follows Plasma's popups from the quick panel."""
+    qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/NotificationStyler.qml").read_text()
+    panel = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
+
+    def test_loaded_by_the_quick_panel_with_retries(self):
+        self.assertIn('Qt.resolvedUrl("NotificationStyler.qml")', self.panel)
+
+    def test_hides_plasmas_frame_and_dresses_each_popup_once(self):
+        self.assertIn("DialogBackground", self.qml)
+        self.assertIn("popupInstantiator", self.qml)
+        self.assertIn('objectName === "workshopCard"', self.qml)
+
+    def test_critical_is_the_urgency_bit_flag(self):
+        # NotificationManager urgencies are flags: low 1, normal 2, critical 4
+        self.assertIn("mi.urgency === 4", self.qml)
+
 
 # ---- cursors ----------------------------------------------------------------------------------
 def xcursor(images):

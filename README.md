@@ -141,17 +141,18 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
   - notifications, most used apps, shortcuts, power (with a confirmation card);
   - **Sound**: output, input with a live meter, "hear my mic", and a slider for every app;
   - **Workshop settings**: bar blur, animated wallpaper and its strength, pause behind
-    maximised windows, the launcher's opening folder, popup animations, day/night themes, game
+    maximised windows, pulse with music, the launcher's opening folder, popup animations, day/night themes, game
     mode options, login health check (also `workshop-settings <key> <value>`).
 - **Game mode** (Pit Board, `workshop-gamemode`, or by itself when a Steam game goes
   fullscreen): performance power profile, still wallpapers, no blur, Do not disturb, gauges
   hidden (optional) and the game registered with GameMode; everything restored afterwards.
 - **Animated wallpapers** (Workshop Live): your image with a slow drift and the theme's effect,
-  paused behind fullscreen and maximised windows; per-desktop wallpapers that cross-fade as you
-  switch desktops.
+  which pulses with the music that's playing; paused behind fullscreen and maximised windows;
+  per-desktop wallpapers that cross-fade as you switch desktops.
 - **Popups** open with the same short scale-and-fade as the launcher.
 - **Alt+Tab**: live window previews on a card, the current one ringed in the accent.
 - **Volume, brightness and other on-screen popups**: a slim pill with an accent bar.
+- **Notifications**: cards with an accent stripe that counts down, and the app icon in a disc.
 - **Lock screen**: the password prompt is a card (picture, name, password, media) over the
   blurred wallpaper and clock.
 - **Log-out screen**: one card with Sleep, Restart, Shut down and Log out.

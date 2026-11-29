@@ -32,3 +32,11 @@ a screen to Workshop Live if it was on the plain image plugin); a normal `set` c
 shared image and keeps per-desktop picks. Each theme remembers its picks
 (`theme-wallpapers.json`, key `desktops`); a theme switch applies that theme's picks or clears
 them. Tested with a temporary second desktop: cross-fade on switch both ways.
+
+## Music (2026-11-29)
+`MusicReact` (default on): `MusicPulse.qml` reads Plasma's audio peak meter (`VolumeMonitor` on
+`PreferredDevice.sink`) while an MPRIS player is Playing. main.qml turns it into `beat` (0..1):
+the peak over the recent loudest peak (which decays 0.5 % per frame, floor 0.04), only the part
+above 40 % counts, quick rise and a soft fall. The shader multiplies the effect strength by
+1 + 1.6 × beat and the clock runs up to 1.9× faster on the beat. Loaded only while the effect
+runs, so nothing is measured while paused.

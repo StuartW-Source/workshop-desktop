@@ -598,3 +598,19 @@ it, and wallpapers were written only to desktops on a screen. Now:
   different home folder, adds wallpapers and themes you don't have, and applies the theme (and
   the day/night timer). `install.sh --restore FILE` does it as part of an install.
 
+
+## Notification cards and music-reactive wallpaper (2026-11-29)
+- **Notification popups** are Workshop cards, like the OSD and launcher: the theme's card
+  colour with a faint edge instead of Plasma's frame, an accent stripe on the left that shrinks
+  as the popup's time runs out (amber for critical ones), and the app icon in an accent disc.
+  The notifications applet's QML is compiled into it (its module is registered from C++, so an
+  import-path override can't reach it, unlike the OSD); the quick panel loads
+  `NotificationStyler.qml`, which follows Plasma's popups as they're made and dresses each one.
+  Actions, replies, progress and history stay Plasma's own; anything it can't find after a
+  Plasma update simply stays Plasma's.
+- **Wallpaper pulses with music** (Workshop Live, `MusicReact`, on by default; quick panel →
+  Settings → "Pulse with music", or `workshop-settings liveMusic on|off`): while a media player
+  is playing, the effect brightens and quickens on the beat. The level is Plasma's own audio
+  peak meter on the speakers (no extra process), scaled to the song's recent loudest peak so it
+  follows the music rather than the volume; it only runs while the effect does (not behind
+  fullscreen or maximised windows), and the clock runs at 30 fps while it pulses.

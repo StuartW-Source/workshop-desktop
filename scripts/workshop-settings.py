@@ -9,6 +9,7 @@ Keys:
     live               on|off      animated wallpapers (Workshop Live) or still images
     liveStrength       0-150       wallpaper effect strength, % of the theme's own
     pauseOnMaximized   on|off      stop wallpaper effects while a maximised window covers them
+    liveMusic          on|off      wallpaper effects pulse with the music that's playing
     launcherFolder     recent|all|files   the folder the launcher opens on
     popupAnimations    on|off      Workshop scale-and-fade for popups (off = Plasma's own)
     autoTheme          on|off      day/night theme schedule (times in the theme switcher)
@@ -75,6 +76,7 @@ def get():
         "live": wl.live_enabled(),
         "liveStrength": live["strength"],
         "pauseOnMaximized": live["pauseOnMaximized"],
+        "liveMusic": live["music"],
         "launcherFolder": read_json(LAUNCHER, {"defaultFolder": "recent"})["defaultFolder"],
         "popupAnimations": kread("kwinrc", "Plugins", "workshoppopupsEnabled") == "true",
         "autoTheme": bool(auto.get("enabled")),
@@ -107,6 +109,9 @@ def set_value(key, value):
     elif key == "pauseOnMaximized":
         wl = module("wl", "workshop-wallpaper.py")
         wl.save_live_settings(pauseOnMaximized=flag(value))
+    elif key == "liveMusic":
+        wl = module("wl", "workshop-wallpaper.py")
+        wl.save_live_settings(music=flag(value))
     elif key == "launcherFolder":
         if value not in FOLDERS:
             sys.exit(f"launcherFolder: one of {', '.join(FOLDERS)}")

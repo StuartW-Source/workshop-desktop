@@ -2,6 +2,7 @@
 // shaders/wall.frag). Frames are only drawn while it
 // runs: the clock is a Timer capped at `Fps`, and everything stops while a fullscreen window
 // (or, with PauseOnMaximized, a maximised one) is on this screen, or the screen is locked off.
+// With MusicReact, the effect also pulses with the music that's playing (MusicPulse.qml).
 import QtQuick
 import QtQuick.Window
 import org.kde.plasma.plasmoid
@@ -49,10 +50,34 @@ WallpaperItem {
     // ---- clock: stepped, capped; nothing redraws while paused --------------------------------
     property real t: 0
     Timer {
-        interval: Math.max(16, Math.round(1000 / Math.max(1, root.cfg.Fps)))
+        // 30 fps while the music drives it (beats need it), else the configured rate
+        interval: root.pulsing ? 33 : Math.max(16, Math.round(1000 / Math.max(1, root.cfg.Fps)))
         running: root.running && (root.cfg.Effect !== "none" || root.cfg.Drift)
         repeat: true
-        onTriggered: root.t += interval / 1000
+        onTriggered: {
+            root.follow();
+            root.t += interval / 1000 * (1 + 0.9 * root.beat);   // the effect quickens on the beat
+        }
+    }
+
+    // ---- music: the beat (0..1) from the speakers' peak level ------------------------------
+    Loader {
+        id: music
+        active: root.cfg.MusicReact && root.running && root.cfg.Effect !== "none"
+        source: "MusicPulse.qml"
+    }
+    readonly property bool pulsing: !!music.item && music.item.playing
+    property real beat: 0
+    property real gain: 0.3      // recent loudest peak: the beat follows the song, not the volume
+    function follow() {
+        const p = music.item ? music.item.peak : 0;
+        if (!pulsing && beat < 0.01) {
+            beat = 0;
+            return;
+        }
+        gain = Math.max(p, gain * 0.995, 0.04);
+        const lvl = Math.max(0, (p / gain - 0.4) / 0.6);   // only the louder part counts as a beat
+        beat = lvl > beat ? beat + (lvl - beat) * 0.6 : beat * 0.85;   // quick rise, soft fall
     }
 
     Rectangle { anchors.fill: parent; color: "black" }
@@ -86,6 +111,7 @@ WallpaperItem {
             property real intensity: Math.max(0, Math.min(1, (root.cfg.Intensity ?? 100) / 100))
             property real drift: root.cfg.Drift ? 1 : 0
             property color tint: root.cfg.Tint || "#ffffff"
+            property real beat: root.beat
             fragmentShader: "shaders/wall.frag.qsb"
         }
     }

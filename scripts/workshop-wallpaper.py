@@ -122,8 +122,9 @@ LIVE_SETTINGS = Path.home() / ".config" / "workshop" / "live.json"
 
 
 def live_settings():
-    """Your settings on top of each theme's: effect strength (% of the theme's) and pausing."""
-    cfg = {"strength": 100, "pauseOnMaximized": True}
+    """Your settings on top of each theme's: effect strength (% of the theme's), pausing, and
+    pulsing with music."""
+    cfg = {"strength": 100, "pauseOnMaximized": True, "music": True}
     try:
         cfg.update(json.loads(LIVE_SETTINGS.read_text()))
     except (OSError, ValueError):
@@ -143,7 +144,7 @@ def live_config(path, theme):
     """Workshop Live settings for an image: the theme's effect and colour, your strength."""
     mine = live_settings()
     cfg = {"Image": path.as_uri(), "Effect": "none", "Tint": "#ffffff", "Intensity": 100,
-           "Drift": True, "PauseOnMaximized": bool(mine["pauseOnMaximized"])}
+           "Drift": True, "PauseOnMaximized": bool(mine["pauseOnMaximized"]), "MusicReact": bool(mine["music"])}
     try:
         t = json.loads((REPO / "presets" / "themes" / f"{theme}.json").read_text())
         live = t.get("live", {})
@@ -164,7 +165,8 @@ def save_live_settings(**change):
        f" if (d.wallpaperPlugin !== '{LIVE_PLUGIN}') return;"
        f" d.currentConfigGroup = ['Wallpaper', '{LIVE_PLUGIN}', 'General'];"
        f" d.writeConfig('Intensity', {inten});"
-       f" d.writeConfig('PauseOnMaximized', {json.dumps(bool(cfg['pauseOnMaximized']))}); }});")
+       f" d.writeConfig('PauseOnMaximized', {json.dumps(bool(cfg['pauseOnMaximized']))});"
+       f" d.writeConfig('MusicReact', {json.dumps(bool(cfg['music']))}); }});")
 
 
 # ---- per-desktop wallpapers ----------------------------------------------------------------

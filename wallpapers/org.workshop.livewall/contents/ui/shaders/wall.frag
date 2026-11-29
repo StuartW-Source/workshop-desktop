@@ -2,6 +2,7 @@
 //   - drift: slow zoom/pan (cover-fit, never shows an edge)
 //   - effect: 1 sweep (soft light band), 2 haze (drifting fog), 3 stars (twinkle in dark
 //     areas), 4 embers (rising sparks), 5 fireflies (wandering glowing motes)
+//   - beat: with music playing, the effect brightens and quickens on the beat
 #version 440
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -15,6 +16,7 @@ layout(std140, binding = 0) uniform buf {
     float intensity;  // 0..1
     float drift;      // 0 or 1
     vec4 tint;        // effect colour (theme accent)
+    float beat;       // 0..1: the music's pulse (0 when nothing plays)
 };
 layout(binding = 1) uniform sampler2D src;
 
@@ -60,7 +62,7 @@ void main() {
         iuv = 0.5 + (iuv - 0.5) / z + o;
     }
     vec4 col = texture(src, iuv);
-    float k = intensity;
+    float k = intensity * (1.0 + 1.6 * beat);   // the music lifts the effect on each beat
     float lum = dot(col.rgb, vec3(0.299, 0.587, 0.114));
 
     if (effect > 0.5 && effect < 1.5) {          // sweep

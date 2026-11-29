@@ -86,7 +86,7 @@ PlasmoidItem {
 
     // ---- Workshop settings (workshop-settings) ------------------------------------------------
     readonly property string settingsCmd: bin + "workshop-settings\""
-    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true,
+    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true, liveMusic: true,
                               launcherFolder: "recent", popupAnimations: true, autoTheme: false, loginCheck: true,
                               gameModeAuto: true, gameModeGauges: false })
     function setSetting(key, value) {
@@ -209,6 +209,28 @@ PlasmoidItem {
         function onThemeFilesChanged() { root.run(root.themeCmd); }
     }
     Component.onCompleted: { run(listCmd); run(themeCmd); }
+
+    // Workshop notification popups (NotificationStyler.qml). Loaded once the tray's notifications
+    // applet is up (its module only exists then); tried again a few times if not yet.
+    Loader {
+        id: notificationStyler
+        active: false
+    }
+    Timer {
+        property int tries: 0
+        interval: 4000
+        running: true
+        repeat: true
+        onTriggered: {
+            if (notificationStyler.status === Loader.Ready || ++tries > 6) {
+                stop();
+                return;
+            }
+            notificationStyler.source = "";
+            notificationStyler.source = Qt.resolvedUrl("NotificationStyler.qml");
+            notificationStyler.active = true;
+        }
+    }
 
     Timer { // mouse battery: every 5 minutes
         interval: 300000
@@ -1020,6 +1042,13 @@ PlasmoidItem {
                 enabled: root.settings.live
                 checked: root.settings.pauseOnMaximized
                 onToggled: root.setSetting("pauseOnMaximized", !root.settings.pauseOnMaximized)
+            }
+            SettingSwitch {
+                label: i18n("Pulse with music")
+                hint: i18n("The effect beats along with what's playing")
+                enabled: root.settings.live
+                checked: root.settings.liveMusic
+                onToggled: root.setSetting("liveMusic", !root.settings.liveMusic)
             }
 
             Heading { text: i18n("Launcher"); Layout.topMargin: Kirigami.Units.smallSpacing }
