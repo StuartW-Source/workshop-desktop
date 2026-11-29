@@ -121,6 +121,33 @@ PlasmoidItem {
         onTriggered: { root.run(root.updatesCmd); root.run(root.failedCmd); }
     }
 
+    // After any install or update (pacman closes its log when it finishes, whoever ran it: the
+    // updater, paru, Discover...), check again at once, so the UPD lamp goes out on every bar.
+    // A sleeping inotify watcher (workshop-wait-change), no polling.
+    readonly property string pacmanWatchCmd: "\"$HOME/.local/bin/workshop-wait-change\" /var/log/pacman.log"
+    P5Support.DataSource {
+        id: pacmanWatch
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            afterPacman.restart();
+        }
+        Component.onCompleted: watchPacman()
+        function watchPacman() {
+            connectSource(root.pacmanWatchCmd + " #" + Date.now() + Math.floor(Math.random() * 1e6));
+        }
+    }
+    Timer {   // let pacman's hooks finish, then look again and go back to watching
+        id: afterPacman
+        interval: 3000
+        onTriggered: {
+            root.run(root.updatesCmd);
+            root.run(root.failedCmd);
+            pacmanWatch.watchPacman();
+        }
+    }
+
     // Each bar (one per screen) has its own instance; a random start offset keeps them from
     // running checkupdates at the same moment.
     Timer {
@@ -175,12 +202,17 @@ PlasmoidItem {
     }
 
     compactRepresentation: Item {
-        Layout.minimumWidth: lampRow.implicitWidth
-        Layout.preferredWidth: lampRow.implicitWidth
+        // the lamps pad their own outer (left) side, so when they all go out nothing is left
+        // behind in the pill (the island edge padding belongs to the CPU readout next to them)
+        readonly property int pad: root.litCount > 0 ? Math.round(Kirigami.Units.smallSpacing * 2.5) : 0
+        Layout.minimumWidth: root.litCount > 0 ? lampRow.implicitWidth + pad : 0
+        Layout.preferredWidth: Layout.minimumWidth
+        Layout.maximumWidth: Layout.minimumWidth
         Layout.fillHeight: true
         Row {
             id: lampRow
-            anchors.centerIn: parent
+            x: parent.pad
+            anchors.verticalCenter: parent.verticalCenter
             spacing: Math.round(Kirigami.Units.smallSpacing * 0.75)
             // a fixed set of four (only the lit ones show): rebuilding the list every time a sensor
             // updates would recreate the lamps every 2 s

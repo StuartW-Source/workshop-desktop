@@ -182,7 +182,7 @@ Setup scripts you may want again (in `scripts/`):
 ```bash
 tests/run.sh
 ```
-About 67 standard-library tests in under two seconds, never touching the running desktop:
+About 69 standard-library tests in under two seconds, never touching the running desktop:
 every script compiles and uses no undefined names, shell and QML syntax, theme files, the
 calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the
 restyled screens (installed and undone in a sandbox), the lock card's interface, the boot

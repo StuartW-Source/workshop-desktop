@@ -484,3 +484,14 @@ card's popup was being sized). Two causes, both fixed in `org.workshop.warningli
 Checked: a dozen open/close cycles and four tile clicks (Details three times, Update once) with
 no crash; a test guards both causes.
 
+## Fix: updates lamp stayed lit; gap on the other bar (2026-11-29)
+- After updating, the UPD lamp stayed lit: only the bar whose Update tile was clicked
+  re-checked, once, two minutes later. Each bar now watches `/var/log/pacman.log` with a sleeping
+  inotify watcher (`workshop-wait-change`, no polling); pacman closes the log when it finishes,
+  whoever ran it, and three seconds later every bar re-checks updates and failed units.
+- When its lamps went out the warning widget left an empty gap at the start of the monitoring
+  pill (the island edge padding stayed on the hidden widget). The lamps now pad their own left
+  side, only while lit, and take no island padding (`kind()` in `workshop-bar.py` returns none
+  for a self-hiding widget at an island's edge next to a fixed one); the CPU readout carries the
+  pill's edge.
+

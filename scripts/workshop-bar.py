@@ -326,16 +326,17 @@ def island_overrides_js(colorizer_var, islands):
     for isl in filter(None, islands):
         if any(plugin in SELF_HIDING for _, plugin in isl):
             # self-hiding widgets pad both sides, except one at the very start or end next to a
-            # fixed widget: it pads only the outer side (the fixed widget pads that side too, for
-            # when it hides), so it sits close to its neighbour; of the fixed widgets, the
-            # outermost pad the outer side
+            # fixed widget: that one gets no island padding at all (it pads its own outer side,
+            # and only while it shows; the fixed widget next to it carries the island's edge), so
+            # it sits close to its neighbour and leaves no gap when it hides; of the fixed
+            # widgets, the outermost pad the outer side
             def kind(i, w):
                 if i == 0 and len(isl) > 1 and isl[1][1] not in SELF_HIDING:
-                    return "start"
+                    return None
                 if i == len(isl) - 1 and len(isl) > 1 and isl[-2][1] not in SELF_HIDING:
-                    return "end"
+                    return None
                 return "solo"
-            ends = [(w, kind(i, w)) for i, w in enumerate(isl) if w[1] in SELF_HIDING]
+            ends = [(w, kind(i, w)) for i, w in enumerate(isl) if w[1] in SELF_HIDING and kind(i, w)]
             fixed = [w for w in isl if w[1] not in SELF_HIDING]
             if len(fixed) == 1:
                 ends.append((fixed[0], "solo"))

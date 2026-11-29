@@ -371,6 +371,21 @@ class WarningCard(unittest.TestCase):
         self.assertNotIn("model: root.litLamps", qml)
         self.assertIn("Qt.callLater(() => { root.expanded = false; })", qml)
 
+    def test_updates_lamp_rechecks_after_pacman(self):
+        """Every bar re-checks as soon as pacman finishes (it closes its log), not only the bar
+        whose Update tile was clicked, two minutes later."""
+        qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
+        self.assertIn("workshop-wait-change\\\" /var/log/pacman.log", qml)
+        self.assertIn("root.run(root.updatesCmd);", qml[qml.index("id: afterPacman"):])
+
+    def test_hidden_lamps_leave_no_gap(self):
+        """The lamps pad themselves (only while lit); the island's edge padding is the CPU
+        readout's, so no island preset goes on the lamps."""
+        bar = (SCRIPTS / "workshop-bar.py").read_text()
+        self.assertIn("return None", bar[bar.index("def kind(i, w):"):])
+        qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
+        self.assertIn("root.litCount > 0 ? lampRow.implicitWidth + pad : 0", qml)
+
     def test_failed_units_overview_runs(self):
         r = subprocess.run(["bash", str(SCRIPTS / "workshop-failed-units.sh")], capture_output=True, text=True, timeout=20)
         self.assertEqual(r.returncode, 0, r.stderr)
