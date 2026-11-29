@@ -6,7 +6,7 @@
     workshop-backup restore FILE [--no-apply]       put it back (and apply its theme)
 
 A backup holds your choices, not what Workshop rebuilds by itself:
-  - settings: the current theme, day/night schedule, bar blur, animated wallpaper on/off and
+  - settings: the current theme and look, day/night schedule, bar blur, animated wallpaper on/off and
     strength, launcher folder, game mode options, each theme's wallpaper picks
   - the launcher's most-used apps
   - your wallpaper folders (~/Pictures/Wallpapers), unless --no-wallpapers
@@ -31,7 +31,7 @@ DATA = HOME / ".local" / "share" / "workshop"
 WALLS = HOME / "Pictures" / "Wallpapers"
 THEMES = REPO / "presets" / "themes"
 # your choices (everything else in ~/.config/workshop is rebuilt by Workshop)
-SETTINGS = ["theme", "autotheme.json", "bar-blur", "live.json", "live-wallpaper", "launcher.json",
+SETTINGS = ["theme", "style", "autotheme.json", "bar-blur", "live.json", "live-wallpaper", "launcher.json",
             "gamemode.json", "theme-wallpapers.json"]
 DATA_FILES = ["launcher-usage.json"]
 FORMAT = 1

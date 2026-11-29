@@ -85,7 +85,9 @@ tells you when, and also when a Plasma update changed the screens Workshop resty
 | `kissa` | earthy olive and cream, Iosevka, `[ bracketed ]` text islands with `CPU:12%` readouts, numbered desktops (its wallpapers are painted by Workshop) |
 | `xp` | a fun throwback: bottom taskbar, start button and start menu, blue title bars, beige windows |
 
-Switch from the theme button on the bar, the quick panel, or `workshop-theme <name>`. A switch
+Switch from the theme button on the bar, the quick panel, or `workshop-theme <name>`. Any theme can also take the Classic
+(pills) or Kissa (`[ brackets ]`, text readouts) look: Look in the theme switcher, or
+`workshop-theme style classic|kissa|theme`. A switch
 is one smooth dissolve of about two seconds: a softly blurred picture of the new theme's wallpaper
 fades in over every screen, everything changes underneath (colour scheme, Plasma style, window
 decoration, icons, cursor, fonts, bar, widgets, wallpaper and its effect, Kando, Konsole and

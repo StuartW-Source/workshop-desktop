@@ -86,7 +86,7 @@ PlasmoidItem {
 
     // ---- Workshop settings (workshop-settings) ------------------------------------------------
     readonly property string settingsCmd: bin + "workshop-settings\""
-    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true, liveMusic: true,
+    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true, liveMusic: true, style: "theme",
                               launcherFolder: "recent", popupAnimations: true, autoTheme: false, loginCheck: true,
                               gameModeAuto: true, gameModeGauges: false })
     function setSetting(key, value) {
@@ -948,6 +948,48 @@ PlasmoidItem {
             Heading { text: i18n("Workshop settings"); back: true }
 
             Heading { text: i18n("Bar") }
+            Rectangle {   // the look on any theme: pills or [ brackets ] (re-applies the theme)
+                Layout.fillWidth: true
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 3.2
+                radius: 14
+                color: root.tileBg
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.largeSpacing * 1.5
+                    anchors.rightMargin: Kirigami.Units.largeSpacing
+                    spacing: Kirigami.Units.smallSpacing
+                    PlasmaComponents.Label { text: i18n("Look"); Layout.fillWidth: true }
+                    Repeater {
+                        model: [{ key: "theme", label: i18n("Theme's own") },
+                                { key: "classic", label: i18n("Classic") },
+                                { key: "kissa", label: i18n("Kissa") }]
+                        delegate: Rectangle {
+                            id: lchip
+                            required property var modelData
+                            readonly property bool sel: root.settings.style === modelData.key
+                            readonly property color hi: Kirigami.Theme.highlightColor
+                            implicitWidth: lLabel.implicitWidth + Kirigami.Units.largeSpacing * 2
+                            implicitHeight: Kirigami.Units.gridUnit * 1.8
+                            radius: workshopPalette.terminal ? 3 : height / 2
+                            color: sel ? Qt.rgba(hi.r, hi.g, hi.b, 0.32) : (lMouse.containsMouse ? root.tileHover : "transparent")
+                            border.color: sel ? "transparent" : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.12)
+                            PlasmaComponents.Label {
+                                id: lLabel
+                                anchors.centerIn: parent
+                                text: lchip.modelData.label
+                                font: Kirigami.Theme.smallFont
+                            }
+                            MouseArea {
+                                id: lMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: if (!lchip.sel) root.setSetting("style", lchip.modelData.key)
+                            }
+                        }
+                    }
+                }
+            }
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Kirigami.Units.gridUnit * 3.2

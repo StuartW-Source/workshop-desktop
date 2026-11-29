@@ -630,3 +630,11 @@ it, and wallpapers were written only to desktops on a screen. Now:
   plasmashell has settled.
 - Fix: a theme whose remembered wallpaper was for one screen only left the other screen on the
   previous theme's picture. The other screens now get the theme's default first.
+- **Look: Classic or Kissa on any theme** (theme switcher → Look, quick panel → Settings → Bar,
+  `workshop-theme style theme|classic|kissa`, `workshop-settings style ...`): "Theme's own"
+  keeps each theme's look; Classic gives every theme pills, dots, gauge bars, rounded windows
+  and IBM Plex Sans; Kissa gives every theme `[ bracketed ]` islands, numbered desktops,
+  `CPU:12%` text readouts (tags in the theme's own colours), square windows and Iosevka. Only
+  shape and fonts change, never colours; XP keeps its own look. Changing the look re-applies
+  the theme behind the veil and tells the styled widgets directly (the colours don't change, so
+  they wouldn't notice otherwise). Saved in ~/.config/workshop/style (and in backups).

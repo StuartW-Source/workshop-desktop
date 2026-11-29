@@ -3,6 +3,7 @@
 
     workshop-theme <name> [--instant] [--no-wallpaper]   any theme in presets/themes (see list)
     workshop-theme blur [0-15]        bar blur (no number: print it)
+    workshop-theme style [theme|classic|kissa]   the look on any theme (no name: print it)
     workshop-theme current | list [--json]
     workshop-theme build            # only (re)generate theme files, apply nothing
     workshop-theme snapshot         # apply each theme in turn and save it as konsave profile
@@ -68,7 +69,78 @@ def load(name):
     f = THEMES / f"{name}.json"
     if not f.exists():
         sys.exit(f"unknown theme {name!r}; have: {', '.join(p.stem for p in sorted(THEMES.glob('*.json')))}")
-    return with_fonts(tinted(json.loads(f.read_text())))
+    return with_fonts(styled(tinted(json.loads(f.read_text()))))
+
+
+# ---- looks: the same colours in the classic Workshop style or Kissa's -------------------------
+# "theme" (each theme's own look), "classic" (pills, dots, gauge bars, rounded windows, IBM Plex
+# Sans) or "kissa" ([ bracketed ] islands, numbered desktops, CPU:12% text readouts, square
+# windows, Iosevka). XP keeps its own look whatever is chosen.
+STYLE_FILE = WORKSHOP / "style"
+STYLES = ("theme", "classic", "kissa")
+CLASSIC_KLASSY = {"WindowCornerRadius": "18", "ButtonShape": "ShapeSmallCircle", "KwinBorderSize": "None",
+                  "TitleAlignment": "AlignCenterFullWidth", "DrawTitleBarSeparator": "false",
+                  "TitleBarTopMargin": "4.5", "TitleBarBottomMargin": "4.5", "RoundAllCornersWhenNoBorders": "true"}
+KISSA_KLASSY = {**CLASSIC_KLASSY, "WindowCornerRadius": "3", "ButtonShape": "ShapeSmallSquare",
+                "TitleAlignment": "AlignLeft", "TitleBarTopMargin": "3.5", "TitleBarBottomMargin": "3.5"}
+
+
+# the widgets whose look follows the style (readouts, desktop numbers, notification cards)
+STYLED_WIDGETS = ["org.workshop.desktopdots", "org.workshop.tachometer", "org.workshop.gpu",
+                  "org.workshop.fuel", "org.workshop.pitboard", "org.workshop.themeswitcher"]
+
+
+def current_style():
+    try:
+        v = STYLE_FILE.read_text().strip()
+    except OSError:
+        return "theme"
+    return v if v in STYLES else "theme"
+
+
+def own_style(t):
+    return "kissa" if t.get("widgets", {}).get("style") == "terminal" else "classic"
+
+
+def styled(t, style=None):
+    """The theme in the chosen look: only fonts, corners, the islands' shape and the widget
+    style change; every colour stays the theme's."""
+    style = style or current_style()
+    if style == "theme" or t.get("layout") == "xp" or style == own_style(t):
+        return t
+    t = copy.deepcopy(t)
+    c, w, i = t["colors"], t["widgets"], t["islands"]
+    if style == "kissa":
+        t.update(font="Iosevka", fontFallback="JetBrains Mono", fontSize=10,
+                 mono="Iosevka", monoFallback="JetBrains Mono", monoSize=11,
+                 plasmaRadius=3, klassy=dict(KISSA_KLASSY))
+        i.update(radius=0, sides={"left": 2, "right": 2}, border=c["fg"], borderAlpha=0.7,
+                 shadowAlpha=0, shadowSize=0, vMargin=6, bgAlpha=min(i.get("bgAlpha", 0.94), 0.9))
+        w.update(style="terminal",
+                 labels=[w.get("accent", c["accent"]), c["accent2"], w.get("second", c["accent2"]),
+                         w.get("warn", c["neutral"]), w.get("ok", c["positive"])])
+    else:
+        for k in ("fontFallback", "monoFallback", "plasmaRadius", "titleFont"):
+            t.pop(k, None)
+        t.update(font="IBM Plex Sans", fontSize=10, mono="JetBrains Mono", monoSize=10,
+                 klassy=dict(CLASSIC_KLASSY))
+        i.pop("sides", None)
+        i.update(radius=16, border=c["accent"], borderAlpha=0.14, shadow="#000000", shadowAlpha=0.35,
+                 shadowSize=6, vMargin=4, bgAlpha=0.94)
+        w.pop("labels", None)
+        w["style"] = "minimal"
+    return t
+
+
+def set_style(style):
+    """Choose the look and re-apply the current theme in it (behind the veil)."""
+    if style not in STYLES:
+        sys.exit(f"style: one of {', '.join(STYLES)}")
+    WORKSHOP.mkdir(parents=True, exist_ok=True)
+    STYLE_FILE.write_text(style + "\n")
+    cur = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else ""
+    if cur and (THEMES / f"{cur}.json").exists():
+        apply(cur, restyle=True)
 
 
 def font_installed(family):
@@ -607,7 +679,7 @@ def apply_kando(t):
 wl = load_module("wl", "workshop-wallpaper.py")
 
 
-def apply(name, veil=True, wallpaper=True):
+def apply(name, veil=True, wallpaper=True, restyle=False):
     t = load(name)
 
     def prepare():  # nothing here changes the screen, so it runs while the veil fades in
@@ -699,6 +771,8 @@ def apply(name, veil=True, wallpaper=True):
             ghostty_set_theme(b["ghostty"])
             for f in futures:
                 f.result()
+        if restyle:   # same colours, new look: the widgets don't see a colour change, so tell them
+            wp.notify_widgets(STYLED_WIDGETS)
         (WORKSHOP / "theme").write_text(name + "\n")
         # (no widget stamp: widgets re-read palette.json and the theme when the colour scheme
         # changes, which this switch just did)
@@ -956,6 +1030,12 @@ def main():
             set_bar_blur(args[1])
         else:
             print(bar_blur())
+    elif cmd == "style":
+        if len(args) > 1:
+            wp.detach_from_plasmashell()   # re-applying may restart plasmashell
+            set_style(args[1])
+        else:
+            print(current_style())
     elif cmd == "auto":
         if args[1:2] == ["on"]:
             wp.detach_from_plasmashell()   # turning it on applies the scheduled theme now

@@ -174,3 +174,10 @@ installed); 3 px window corners and square title-bar buttons.
 | notification cards | square (3 px) instead of 14 px |
 | wallpapers | `workshop-kissa-wallpaper.py` paints two (dusk, night): layered hills in the palette under a low sun or moon, with film grain; no photographs |
 | animated wallpaper | warm gold fireflies at 70 % |
+
+### Looks on any theme
+`~/.config/workshop/style`: `theme` (default), `classic` or `kissa`. `styled()` in
+workshop-theme.py overlays the look on the loaded theme: fonts, Klassy corners and buttons,
+`plasmaRadius`, the islands' shape (radius, `sides`, edge colour, shadow, margins) and
+`widgets.style`/`labels`. Kissa's readout tags come from the theme's accent, second accent,
+second needle, warning and ok colours. XP is never restyled.

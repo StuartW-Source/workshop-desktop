@@ -701,6 +701,47 @@ class Kissa(unittest.TestCase):
         self.assertEqual(self.t["defaultWallpaper"], "kissa-dusk.png")
 
 
+class Looks(unittest.TestCase):
+    """Classic or Kissa look on any theme: shape and fonts change, colours never do."""
+    def setUp(self):
+        self.wt = load("workshop-theme.py")
+        self.forest = json.loads((THEMES / "forest.json").read_text())
+        self.kissa = json.loads((THEMES / "kissa.json").read_text())
+
+    def test_theme_style_and_own_look_leave_it_alone(self):
+        self.assertIs(self.wt.styled(self.forest, "theme"), self.forest)
+        self.assertIs(self.wt.styled(self.forest, "classic"), self.forest)
+        self.assertIs(self.wt.styled(self.kissa, "kissa"), self.kissa)
+
+    def test_kissa_look_on_forest_keeps_its_colours(self):
+        t = self.wt.styled(self.forest, "kissa")
+        self.assertEqual(t["colors"], self.forest["colors"])
+        self.assertEqual(t["widgets"]["style"], "terminal")
+        self.assertEqual(t["islands"]["sides"], {"left": 2, "right": 2})
+        self.assertEqual(t["font"], "Iosevka")
+        self.assertEqual(t["widgets"]["labels"][0], self.forest["widgets"]["accent"])
+        self.assertNotIn("sides", self.forest["islands"])   # the original is untouched
+
+    def test_classic_look_on_kissa(self):
+        t = self.wt.styled(self.kissa, "classic")
+        self.assertEqual(t["colors"], self.kissa["colors"])
+        self.assertEqual(t["widgets"]["style"], "minimal")
+        self.assertNotIn("sides", t["islands"])
+        self.assertEqual(t["islands"]["radius"], 16)
+        self.assertEqual(t["font"], "IBM Plex Sans")
+        self.assertNotIn("labels", t["widgets"])
+
+    def test_xp_keeps_its_own_look(self):
+        xp = json.loads((THEMES / "xp.json").read_text())
+        self.assertIs(self.wt.styled(xp, "kissa"), xp)
+
+    def test_unknown_style_file_means_theme(self):
+        self.wt.STYLE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        self.wt.STYLE_FILE.write_text("bogus\n")
+        self.assertEqual(self.wt.current_style(), "theme")
+        self.wt.STYLE_FILE.unlink()
+
+
 class NotificationCards(unittest.TestCase):
     """The notification restyle follows Plasma's popups from the quick panel."""
     qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/NotificationStyler.qml").read_text()

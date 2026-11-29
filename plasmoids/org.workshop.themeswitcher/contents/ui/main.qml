@@ -19,7 +19,7 @@ PlasmoidItem {
     WorkshopPalette {   // in the tray: watch the theme files instead of waiting for a stamp
         id: workshopPalette
         watch: true
-        onThemeFilesChanged: { root.run(root.readCmd); root.run(root.autoCmd); }
+        onThemeFilesChanged: { root.run(root.readCmd); root.run(root.autoCmd); root.run(root.styleCmd); }
     }
 
     // every theme in presets/themes (workshop-theme list --json), so a new theme shows up by
@@ -61,6 +61,8 @@ PlasmoidItem {
                 try { const l = JSON.parse(data["stdout"]); if (l.length) root.themes = l; } catch (e) {}
             } else if (src === root.readCmd) {
                 root.current = (data["stdout"] || "").trim();
+            } else if (src === root.styleCmd) {
+                root.style = (data["stdout"] || "").trim() || "theme";
             } else if (src === root.autoCmd) {
                 try { root.auto = JSON.parse(data["stdout"]); } catch (e) {}
             } else if (src.indexOf(" auto ") >= 0) {
@@ -74,8 +76,24 @@ PlasmoidItem {
     }
     // A theme switch reaches this through workshopPalette.themeFilesChanged (see the top); the
     // day/night schedule is read at start and whenever the popup opens (no polling).
-    Component.onCompleted: { root.run(root.listCmd); root.run(root.readCmd); root.run(root.autoCmd); }
-    onExpandedChanged: () => { if (root.expanded) { root.run(root.listCmd); root.run(root.readCmd); root.run(root.autoCmd); } }
+    Component.onCompleted: { root.run(root.listCmd); root.run(root.readCmd); root.run(root.autoCmd); root.run(root.styleCmd); }
+    onExpandedChanged: () => { if (root.expanded) { root.run(root.listCmd); root.run(root.readCmd); root.run(root.autoCmd); root.run(root.styleCmd); } }
+
+    // ---- look: each theme's own, or every theme in the classic or the Kissa style ----
+    readonly property string styleCmd: tool + " style"
+    property string style: "theme"
+    readonly property var styles: [
+        { key: "theme", label: i18n("Theme's own") },
+        { key: "classic", label: i18n("Classic") },
+        { key: "kissa", label: i18n("Kissa") },
+    ]
+    function setStyle(key) {
+        if (busy || key === style)
+            return;
+        busy = true;
+        style = key;
+        run(tool + " style " + key);
+    }
 
     // ---- day / night schedule (workshop-theme auto) ----
     readonly property string autoCmd: tool + " auto"
@@ -151,6 +169,46 @@ PlasmoidItem {
     component ThemeList: ColumnLayout {
         Layout.preferredWidth: Kirigami.Units.gridUnit * 20
         spacing: Kirigami.Units.smallSpacing
+        // look: pills or [ brackets ], on whichever theme
+        RowLayout {
+            Layout.fillWidth: true
+            Layout.margins: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: 0
+            spacing: Kirigami.Units.smallSpacing
+            PlasmaComponents.Label {
+                text: i18n("Look")
+                opacity: 0.7
+                Layout.rightMargin: Kirigami.Units.smallSpacing
+            }
+            Repeater {
+                model: root.styles
+                delegate: Rectangle {
+                    id: chip
+                    required property var modelData
+                    readonly property bool on: root.style === modelData.key
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 1.8
+                    radius: workshopPalette.terminal ? 3 : height / 2
+                    color: on ? Qt.rgba(Kirigami.Theme.highlightColor.r, Kirigami.Theme.highlightColor.g, Kirigami.Theme.highlightColor.b, 0.22)
+                              : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, chipMouse.containsMouse ? 0.12 : 0.06)
+                    border.color: on ? Kirigami.Theme.highlightColor : "transparent"
+                    border.width: 1
+                    opacity: root.busy && !on ? 0.5 : 1
+                    PlasmaComponents.Label {
+                        anchors.centerIn: parent
+                        text: chip.modelData.label
+                        font: Kirigami.Theme.smallFont
+                    }
+                    MouseArea {
+                        id: chipMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.setStyle(chip.modelData.key)
+                    }
+                }
+            }
+        }
         GridLayout {
             Layout.fillWidth: true
             Layout.margins: Kirigami.Units.smallSpacing

@@ -6,6 +6,7 @@
 
 Keys:
     barBlur            0-15        blur between the bar's pills (0 = off)
+    style              theme|classic|kissa   the look on any theme (re-applies the theme)
     live               on|off      animated wallpapers (Workshop Live) or still images
     liveStrength       0-150       wallpaper effect strength, % of the theme's own
     pauseOnMaximized   on|off      stop wallpaper effects while a maximised window covers them
@@ -73,6 +74,7 @@ def get():
     auto = read_json(WORKSHOP / "autotheme.json", {"enabled": False})
     return {
         "barBlur": int(blur or 0),
+        "style": (WORKSHOP / "style").read_text().strip() if (WORKSHOP / "style").exists() else "theme",
         "live": wl.live_enabled(),
         "liveStrength": live["strength"],
         "pauseOnMaximized": live["pauseOnMaximized"],
@@ -101,6 +103,8 @@ def set_popups(on):
 def set_value(key, value):
     if key == "barBlur":
         module("wt", "workshop-theme.py").set_bar_blur(int(value))
+    elif key == "style":
+        run(str(HOME / ".local/bin/workshop-theme"), "style", value)
     elif key == "live":
         run(sys.executable, str(SCRIPTS / "workshop-wallpaper.py"), "live", "on" if flag(value) else "off")
     elif key == "liveStrength":
