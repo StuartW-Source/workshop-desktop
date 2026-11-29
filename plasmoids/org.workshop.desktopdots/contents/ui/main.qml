@@ -1,6 +1,7 @@
 // Virtual desktops as dots. Click a dot to switch, scroll anywhere on it to step.
 // The current desktop is a short pill in the theme's accent; the others are faint dots in the
-// bar's text colour (colours from the Workshop palette, so they follow the theme).
+// bar's text colour (colours from the Workshop palette, so they follow the theme). In the
+// palette's terminal style (Kissa) they are numbers instead: the current one in the accent.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -107,12 +108,22 @@ PlasmoidItem {
                     required property var modelData
                     required property int index
                     readonly property bool active: modelData === vdi.currentDesktop
+                    readonly property bool numbers: workshopPalette.terminal
 
-                    width: active ? root.pill : root.dot
-                    height: root.dot
+                    width: numbers ? num.implicitWidth : active ? root.pill : root.dot
+                    height: numbers ? num.implicitHeight : root.dot
                     radius: height / 2
                     anchors.verticalCenter: parent.verticalCenter
-                    color: active ? workshopPalette.accent : workshopPalette.panelInk
+                    color: numbers ? "transparent" : active ? workshopPalette.accent : workshopPalette.panelInk
+                    Text {
+                        id: num
+                        visible: d.numbers
+                        anchors.centerIn: parent
+                        text: d.index + 1
+                        font.family: Kirigami.Theme.fixedWidthFont.family
+                        font.bold: d.active
+                        color: d.active ? workshopPalette.accent : workshopPalette.panelInk
+                    }
                     Behavior on color { ColorAnimation { duration: Kirigami.Units.shortDuration } }
                     opacity: active ? 1 : (hovered ? 0.75 : 0.35)
 

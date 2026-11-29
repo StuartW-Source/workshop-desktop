@@ -2,7 +2,9 @@
 // value in the theme's monospace font, an optional temperature, and a thin accent bar underneath
 // that fills with the value. The bar and the temperature turn to the theme's warning colour, then
 // its danger colour, when busy or hot. Fixed width, so the island never changes size.
-// Click to open the full gauge as a popup.
+// Click to open the full gauge as a popup. In the palette's terminal style (Kissa) it reads as
+// text: "CPU:12% 45°", the tag in its own colour, no bar; the number turns to the warning and
+// danger colours instead.
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
@@ -44,21 +46,23 @@ Item {
         id: row
         x: cr.padLeft
         anchors.verticalCenter: parent.verticalCenter
-        anchors.verticalCenterOffset: -1
+        anchors.verticalCenterOffset: cr.pal.terminal ? 0 : -1
         spacing: Math.round(Kirigami.Units.smallSpacing * 0.9)
 
         Text {
-            text: cr.label
-            color: Qt.rgba(cr.ink.r, cr.ink.g, cr.ink.b, 0.5)
+            text: cr.pal.terminal ? cr.label + ":" : cr.label
+            color: cr.pal.terminal ? cr.pal.tagColor(cr.label) : Qt.rgba(cr.ink.r, cr.ink.g, cr.ink.b, 0.5)
             font.family: cr.mono
-            font.pixelSize: Math.round(Kirigami.Theme.defaultFont.pixelSize * 0.78) || 10
-            font.weight: Font.DemiBold
-            font.letterSpacing: 0.6
+            font.pixelSize: cr.pal.terminal ? Kirigami.Theme.defaultFont.pixelSize
+                                             : Math.round(Kirigami.Theme.defaultFont.pixelSize * 0.78) || 10
+            font.weight: cr.pal.terminal ? Font.Normal : Font.DemiBold
+            font.letterSpacing: cr.pal.terminal ? 0 : 0.6
             Layout.alignment: Qt.AlignVCenter
+            Layout.rightMargin: cr.pal.terminal ? -Math.round(Kirigami.Units.smallSpacing * 0.9) : 0
         }
         Text {
             text: cr.pct(cr.value)
-            color: cr.ink
+            color: cr.pal.terminal && cr.value >= cr.warnFrom ? cr.barColor : cr.ink
             font.family: cr.mono
             font.features: { "tnum": 1 }
             horizontalAlignment: Text.AlignRight
@@ -83,6 +87,7 @@ Item {
     // the thin usage bar under the readout
     Rectangle {
         id: track
+        visible: !cr.pal.terminal
         anchors.left: row.left
         anchors.right: row.right
         anchors.top: row.bottom

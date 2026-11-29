@@ -614,3 +614,19 @@ it, and wallpapers were written only to desktops on a screen. Now:
   peak meter on the speakers (no extra process), scaled to the song's recent loudest peak so it
   follows the music rather than the volume; it only runs while the effect does (not behind
   fullscreen or maximised windows), and the clock runs at 30 fps while it pulses.
+
+## Kissa: a bracket-and-text theme (2026-11-29)
+- **Kissa**, a theme that moves away from the pill look: earthy olive-brown and cream with sage,
+  terracotta, slate, mauve and gold; Iosevka (JetBrains Mono until `ttc-iosevka` is installed);
+  square-ish windows; the bar as `[ bracketed ]` islands; `CPU:12%`-style readouts in colour;
+  numbered desktops; square notification cards; two generated wallpapers (dusk and night
+  hills). See docs/themes.md.
+- Theme engine: `fontFallback`/`monoFallback` (used when the theme's font isn't installed);
+  `islands.sides` (edges only on an island's outer ends, wider); `widgets.style: "terminal"`
+  and `widgets.labels` for the text readouts and numbered desktops.
+- A switch that changes the typeface (to or from Kissa) restarts plasmashell under the veil
+  first, before anything else talks to it: plasmashell keeps the font it started with, so the
+  bar kept Kissa's monospace font after switching away. The veil stays up until the new
+  plasmashell has settled.
+- Fix: a theme whose remembered wallpaper was for one screen only left the other screen on the
+  previous theme's picture. The other screens now get the theme's default first.

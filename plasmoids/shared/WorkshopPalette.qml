@@ -40,6 +40,19 @@ Item {
     readonly property color led: pick("led", "#ff6a00")
     // XP theme: tray icons in full colour from the icon theme instead of line glyphs
     readonly property bool colourIcons: pick("trayIcons", "") === "colour"
+    // "terminal" widget style (Kissa): bar readouts as text ("CPU:12%"), desktops as numbers
+    readonly property bool terminal: pick("style", "") === "terminal"
+    // the colour of a readout's tag in the terminal style: each kind of reading its own
+    function tagColor(label) {
+        const tags = overrides.labels || [];
+        if (!tags.length)
+            return accent;
+        const fixed = { CPU: 0, RAM: 1, GPU: 2, VRAM: 3, TEMP: 4 }[label];
+        let h = 0;
+        for (let i = 0; i < label.length; ++i)
+            h = (h * 31 + label.charCodeAt(i)) % 9973;
+        return tags[(fixed ?? h) % tags.length];
+    }
     // game mode (workshop-gamemode): the bar's gauges hide and stop their sensors
     readonly property bool gameMode: pick("gameMode", false) === true
     readonly property color panelInk: Kirigami.Theme.textColor

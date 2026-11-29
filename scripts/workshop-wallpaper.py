@@ -308,20 +308,22 @@ def set_wallpaper(image, screen="all", keep=True, theme=None, **_ignored):
 
 def theme_pictures(theme):
     """[(screen, path)] a theme shows: the pictures last picked on it (one for all screens, plus
-    any per-screen picks), else its default picture (or the folder's first) on all screens."""
+    any per-screen picks), else its default picture (or the folder's first) on all screens.
+    Picks made for one screen only come after the default for all screens, so the other screens
+    never keep the previous theme's picture."""
     saved = remembered(theme)
-    if saved:
+    if any(screen == "all" for screen, _ in saved):
         return saved
     try:
         t = json.loads((REPO / "presets" / "themes" / f"{theme}.json").read_text())
     except (OSError, ValueError):
-        return []
+        return saved
     folder = Path.home() / "Pictures" / "Wallpapers" / t.get("wallpapers", theme)
     imgs = sorted(f for f in folder.glob("*") if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}) \
         if folder.is_dir() else []
     first = folder / t["defaultWallpaper"] if t.get("defaultWallpaper") else None
     pick = first if first and first.is_file() else (imgs[0] if imgs else None)
-    return [("all", str(pick))] if pick else []
+    return ([("all", str(pick))] if pick else []) + saved
 
 
 def apply_theme(theme):

@@ -20,6 +20,7 @@ import symtable
 import sys
 import tempfile
 import unittest
+import unittest.mock
 import xml.etree.ElementTree as ET
 from datetime import datetime
 from pathlib import Path
@@ -616,6 +617,19 @@ class Wallpapers(unittest.TestCase):
         self.assertEqual(saved["desktops"], {"1": str(self.b)})
         self.assertNotIn(("desktops", saved["desktops"]), self.wl.remembered("forest"))
 
+    def test_a_pick_for_one_screen_still_sets_the_others(self):
+        # remembered only for screen 0: the other screens get the theme's default, not whatever
+        # the previous theme left there
+        folder = TMP_HOME / "Pictures" / "Wallpapers" / "forest"
+        folder.mkdir(parents=True, exist_ok=True)
+        default = folder / "a-default.png"
+        default.write_bytes(b"x")
+        self.wl.MEMORY.unlink(missing_ok=True)
+        self.wl.remember("forest", "0", self.b)
+        pics = self.wl.theme_pictures("forest")
+        self.assertEqual(pics[0][0], "all")
+        self.assertIn(("0", str(self.b)), pics)
+
     def test_missing_files_are_forgotten(self):
         self.wl.remember("mist", "all", TMP_HOME / "nope.png")
         self.assertEqual(self.wl.remembered("mist"), [])
@@ -645,6 +659,46 @@ class Wallpapers(unittest.TestCase):
         self.assertIn('name="MusicReact"', xml)
         # the compiled shader is rebuilt with the source (scripts/workshop-livewall.sh)
         self.assertGreaterEqual((ui / "shaders/wall.frag.qsb").stat().st_mtime, (ui / "shaders/wall.frag").stat().st_mtime)
+
+
+class Kissa(unittest.TestCase):
+    """The bracket-and-text theme: font fallback, bracket edges on island ends, text readouts."""
+    def setUp(self):
+        self.wt = load("workshop-theme.py")
+        self.t = json.loads((THEMES / "kissa.json").read_text())
+
+    def test_font_falls_back_when_not_installed(self):
+        t = dict(self.t, font="No Such Font Workshop", mono="No Such Font Workshop")
+        with unittest.mock.patch.object(self.wt, "font_installed", return_value=False):
+            out = self.wt.with_fonts(t)
+        self.assertEqual(out["font"], self.t["fontFallback"])
+        self.assertEqual(out["mono"], self.t["monoFallback"])
+        with unittest.mock.patch.object(self.wt, "font_installed", return_value=True):
+            self.assertEqual(self.wt.with_fonts(dict(self.t))["font"], "Iosevka")
+
+    def test_brackets_only_on_island_ends(self):
+        i = self.t["islands"]
+        widths = lambda kind: self.wt.island_border(i, kind)["custom"]["widths"]
+        self.assertEqual(widths("start"), {"left": 2, "right": 0, "top": 0, "bottom": 0})
+        self.assertEqual(widths("end"), {"left": 0, "right": 2, "top": 0, "bottom": 0})
+        self.assertEqual(widths("solo"), {"left": 2, "right": 2, "top": 0, "bottom": 0})
+        self.assertFalse(self.wt.island_border(i)["enabled"])   # widgets in between: no edge
+        # pill themes keep a 1 px edge all round
+        forest = json.loads((THEMES / "forest.json").read_text())["islands"]
+        self.assertFalse(self.wt.island_border(forest, "start")["customSides"])
+
+    def test_terminal_style_reaches_the_widgets(self):
+        self.assertEqual(self.t["widgets"]["style"], "terminal")
+        pal = (SHARED / "WorkshopPalette.qml").read_text()
+        self.assertIn('pick("style", "") === "terminal"', pal)
+        self.assertIn("cr.pal.terminal", (SHARED / "CompactReadout.qml").read_text())
+
+    def test_wallpapers_are_painted(self):
+        out = TMP_HOME / "kissa-walls"
+        subprocess.run([sys.executable, str(SCRIPTS / "workshop-kissa-wallpaper.py"), str(out), "320x180"],
+                       check=True, capture_output=True)
+        self.assertTrue((out / "kissa-dusk.png").exists() and (out / "kissa-night.png").exists())
+        self.assertEqual(self.t["defaultWallpaper"], "kissa-dusk.png")
 
 
 class NotificationCards(unittest.TestCase):

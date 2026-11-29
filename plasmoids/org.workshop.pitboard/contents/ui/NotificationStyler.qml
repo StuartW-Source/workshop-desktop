@@ -20,6 +20,7 @@ Item {
     id: styler
 
     readonly property var instantiator: Notifications.Globals.popupInstantiator
+    property bool square: false   // the terminal widget style (Kissa): square cards
 
     function walk(item, fn) {
         if (!item)
@@ -107,7 +108,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: 14
+                radius: styler.square ? 3 : 14
                 color: Qt.rgba(c.cardSolid.r, c.cardSolid.g, c.cardSolid.b, 0.97)
                 border.color: Qt.rgba(c.ink.r, c.ink.g, c.ink.b, 0.10)
                 border.width: 1

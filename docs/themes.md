@@ -158,3 +158,19 @@ colours (Pillow median-cut), and the theme takes its base, accent and highlights
   accent; purple folders (Tela purple); magenta-lilac sparkles (fireflies effect).
 - New theme key `defaultWallpaper`: the image a theme starts on before you pick one (Amethyst
   starts on the magenta artwork, which sorts after the sunset).
+
+## Kissa (2026-11-29)
+The first theme that leaves the pill look behind while keeping everything Workshop does: an
+old coffee house in a terminal. Olive-brown `#1f1c17` and cream `#e8dcc0`, with sage `#a3b07c`
+(accent), terracotta `#c97a4a`, slate `#8ea0b8`, mauve `#b08aa3` and gold `#d4a64a`; Iosevka
+for everything (`fontFallback`/`monoFallback`: JetBrains Mono until `ttc-iosevka` is
+installed); 3 px window corners and square title-bar buttons.
+
+| Piece | How |
+|---|---|
+| `[ bracketed ]` islands | `islands.sides: {"left": 2, "right": 2}`: Colorizer's custom-side borders on the island's outer ends only (its first widget gets the left edge, its last the right; the ones between none), square, no shadow |
+| `CPU:12% 45°` readouts | `widgets.style: "terminal"`: CompactReadout drops the bar, the tag gets a colon and its own colour from `widgets.labels` (CPU sage, RAM terracotta, GPU slate) |
+| numbered desktops | the desktop dots show `1 2 3 4`, the current one bold in the accent |
+| notification cards | square (3 px) instead of 14 px |
+| wallpapers | `workshop-kissa-wallpaper.py` paints two (dusk, night): layered hills in the palette under a low sun or moon, with film grain; no photographs |
+| animated wallpaper | warm gold fireflies at 70 % |

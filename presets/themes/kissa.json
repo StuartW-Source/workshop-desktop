@@ -1,0 +1,100 @@
+{
+  "name": "kissa",
+  "title": "Kissa",
+  "description": "An old coffee house: olive-brown and cream, sage, terracotta and gold, Iosevka throughout, square windows, the bar as [ bracketed ] text islands with CPU:12% readouts and numbered desktops.",
+  "windowTint": 0.0,
+  "colors": {
+    "window": "#1f1c17",
+    "view": "#191712",
+    "alt": "#25221c",
+    "button": "#2b2721",
+    "header": "#1f1c17",
+    "fg": "#e8dcc0",
+    "fgInactive": "#9a8f77",
+    "accent": "#a3b07c",
+    "accent2": "#c97a4a",
+    "selectionFg": "#191712",
+    "negative": "#cf6a50",
+    "neutral": "#d4a64a",
+    "positive": "#a3b07c"
+  },
+  "plasmaStyle": "workshop",
+  "plasmaRadius": 3,
+  "icons": "Tela-circle-green-dark",
+  "cursor": "Workshop-Cursor-Kissa",
+  "cursorColours": {
+    "body": "#efe4c9",
+    "outline": "#2b2721"
+  },
+  "font": "Iosevka",
+  "fontFallback": "JetBrains Mono",
+  "fontSize": 10,
+  "mono": "Iosevka",
+  "monoFallback": "JetBrains Mono",
+  "monoSize": 11,
+  "klassy": {
+    "WindowCornerRadius": "3",
+    "ButtonShape": "ShapeSmallSquare",
+    "KwinBorderSize": "None",
+    "TitleAlignment": "AlignLeft",
+    "DrawTitleBarSeparator": "false",
+    "TitleBarTopMargin": "3.5",
+    "TitleBarBottomMargin": "3.5",
+    "RoundAllCornersWhenNoBorders": "true"
+  },
+  "blurStrength": 6,
+  "islands": {
+    "bg": "#1a1814",
+    "bgAlpha": 0.9,
+    "border": "#e8dcc0",
+    "borderAlpha": 0.7,
+    "radius": 0,
+    "sides": {"left": 2, "right": 2},
+    "shadow": "#000000",
+    "shadowAlpha": 0,
+    "shadowSize": 0,
+    "panelAlpha": 0,
+    "panelBlur": false,
+    "vMargin": 6
+  },
+  "widgets": {
+    "style": "terminal",
+    "ink": "#e8dcc0",
+    "dim": "#9a8f77",
+    "bezel": "#3a352c",
+    "face": "#1c1a15",
+    "accent": "#a3b07c",
+    "needle": "#e8dcc0",
+    "led": "#d4a64a",
+    "glow": "#a3b07c",
+    "second": "#8ea0b8",
+    "warn": "#d4a64a",
+    "danger": "#cf6a50",
+    "ok": "#a3b07c",
+    "labels": ["#a3b07c", "#c97a4a", "#8ea0b8", "#b08aa3", "#d4a64a"]
+  },
+  "kando": {
+    "background-color": "#1f1c17",
+    "ring-color": "#3a352c",
+    "tick-color": "rgba(232,220,192,0.35)",
+    "accent-color": "#a3b07c",
+    "icon-color": "#e8dcc0",
+    "text-color": "#e8dcc0"
+  },
+  "wallpapers": "kissa",
+  "wallpaperBuild": "workshop-kissa-wallpaper.py",
+  "defaultWallpaper": "kissa-dusk.png",
+  "desktop": "glance",
+  "live": {
+    "effect": "fireflies",
+    "tint": "#e6c77a",
+    "intensity": 70
+  },
+  "swatch": {
+    "color": "#2b2721",
+    "ring": "#a3b07c",
+    "base": "#1f1c17",
+    "accent": "#c97a4a"
+  },
+  "order": 70
+}

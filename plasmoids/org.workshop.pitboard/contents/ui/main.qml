@@ -215,6 +215,7 @@ PlasmoidItem {
     Loader {
         id: notificationStyler
         active: false
+        onLoaded: item.square = Qt.binding(() => workshopPalette.terminal)
     }
     Timer {
         property int tries: 0

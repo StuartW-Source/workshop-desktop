@@ -2,7 +2,7 @@
 
 A complete custom desktop for **KDE Plasma 6** on **CachyOS (Wayland)**: a floating pill bar,
 custom widgets, a keyboard-first launcher, a quick panel, snap layouts, animated wallpapers and
-ten switchable themes, all applied live. Plasma's own Alt+Tab switcher, volume popups, lock
+eleven switchable themes, all applied live. Plasma's own Alt+Tab switcher, volume popups, lock
 and log-out screens and splash screens are restyled to match. Plasma 6 / Qt 6 only.
 
 | Graphite | Mist | Midnight |
@@ -30,7 +30,7 @@ below in order, applies a theme and finishes with a health check. It's safe to r
 Log out and back in once afterwards (the volume popups, lock screen and splash need a fresh
 session).
 Then put your wallpapers in `~/Pictures/Wallpapers/<theme>/` (one folder per theme; the XP
-theme paints its own). Optional, once, needs your password: make the login screen follow the
+and Kissa themes paint their own). Optional, once, needs your password: make the login screen follow the
 theme with `sudo scripts/workshop-login-sync.sh --auto` (and, if you skipped it during the
 install, the boot splash with `scripts/workshop-plymouth.py`).
 
@@ -82,6 +82,7 @@ tells you when, and also when a Plasma update changed the screens Workshop resty
 | `amethyst` | indigo with amethyst purple and magenta, sparkles (from its wallpapers) |
 | `solar` | a blaze of orange on near-black, violet glow, embers (made by the theme maker) |
 | `aurora` | a cyan glow on deep night, warm orange second colour, stars (made by the theme maker) |
+| `kissa` | earthy olive and cream, Iosevka, `[ bracketed ]` text islands with `CPU:12%` readouts, numbered desktops (its wallpapers are painted by Workshop) |
 | `xp` | a fun throwback: bottom taskbar, start button and start menu, blue title bars, beige windows |
 
 Switch from the theme button on the bar, the quick panel, or `workshop-theme <name>`. A switch

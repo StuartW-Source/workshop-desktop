@@ -68,7 +68,23 @@ def load(name):
     f = THEMES / f"{name}.json"
     if not f.exists():
         sys.exit(f"unknown theme {name!r}; have: {', '.join(p.stem for p in sorted(THEMES.glob('*.json')))}")
-    return tinted(json.loads(f.read_text()))
+    return with_fonts(tinted(json.loads(f.read_text())))
+
+
+def font_installed(family):
+    r = sh("fc-list", ":", "family")
+    return any(family.lower() == name.strip().lower()
+               for line in r.stdout.splitlines() for name in line.split(","))
+
+
+def with_fonts(t):
+    """"fontFallback" / "monoFallback": used when the theme's font isn't installed (Kissa's
+    Iosevka is a package of its own: ttc-iosevka)."""
+    for key in ("font", "mono"):
+        alt = t.get(key + "Fallback")
+        if alt and not font_installed(t[key]):
+            t[key] = alt
+    return t
 
 
 TINTED = ("window", "view", "alt", "button", "header")
@@ -198,13 +214,26 @@ def colorizer_widget(t):
         "radius": cz.corners(i["radius"]),
         "margin": cz.sides(top=i.get("vMargin", 4), bottom=i.get("vMargin", 4)),
         "spacing": 3,
-        "border": cz.border(1, cz.color(custom=i["border"], alpha=i["borderAlpha"])),
+        "border": island_border(i),
         "shadow": {
             "background": {"enabled": i["shadowAlpha"] > 0, "color": cz.color(custom=i["shadow"], alpha=i["shadowAlpha"]),
                            "size": i["shadowSize"], "xOffset": 0, "yOffset": 1},
             "foreground": {"enabled": False, "color": cz.color(custom="#000000"), "size": 4, "xOffset": 0, "yOffset": 0},
         },
     }
+
+
+def island_border(i, kind=None):
+    """A 1 px edge all round, or "sides": only the island's outer ends get an edge (Kissa's
+    [ ] brackets: "left" on its first widget, "right" on its last; kind = start, end, solo, or
+    None for the widgets in between, which get none)."""
+    b = cz.border(1, cz.color(custom=i["border"], alpha=i["borderAlpha"]))
+    if i.get("sides"):
+        ends = {"start": ("left",), "end": ("right",), "solo": ("left", "right")}.get(kind, ())
+        w = {k: int(i["sides"].get(k, 0)) if k in ends else 0 for k in ("left", "right", "top", "bottom")}
+        b.update(enabled=any(w.values()), width=max(w.values()), customSides=True,
+                 custom={"widths": w, "margin": cz.sides(), "radius": cz.corners(i["radius"])})
+    return b
 
 
 def gradient(stops, alpha=1.0):
@@ -293,6 +322,7 @@ def build_colorizer(t):
                                 "solo": (cz.ISLAND_PAD, cz.ISLAND_PAD)}.items():
         normal = copy.deepcopy(base)
         normal["margin"] = cz.sides(top=i.get("vMargin", 4), bottom=i.get("vMargin", 4), left=left, right=right)
+        normal["border"] = island_border(i, kind)
         overrides[f"Workshop island {kind}"] = {"disabledFallback": True, "normal": normal}
     return COLORIZER_PRESETS / name, overrides
 
@@ -423,7 +453,7 @@ def apply_fonts(t):
     cur = [sh("kreadconfig6", "--file", "kdeglobals", "--group", g, "--key", k).stdout.strip()
            for g, k in (("General", "font"), ("General", "fixed"), ("WM", "activeFont"))]
     if cur == [ui, mono, title]:
-        return
+        return False
     for key, val in (("font", ui), ("menuFont", ui), ("toolBarFont", ui), ("fixed", mono),
                      ("smallestReadableFont", qfont(t["font"], max(8, t["fontSize"] - 2)))):
         kw("kdeglobals", "General", key, val)
@@ -438,6 +468,7 @@ def apply_fonts(t):
         ini = HOME / ".config" / ver / "settings.ini"
         if ini.exists():
             sh("kwriteconfig6", "--file", str(ini), "--group", "Settings", "--key", "gtk-font-name", gtk_font)
+    return True
 
 
 def clear_app_schemes():
@@ -463,6 +494,29 @@ DECO_FILE = WORKSHOP / "decoration-state"   # what the window decoration was las
 def kread(file, group, key):
     return sh("kreadconfig6", "--file", file, "--group", group, "--key", key).stdout.strip()
 LAYOUT_MARKER = {"workshop": "org.workshop.desktopdots", "xp": "org.workshop.xpstart"}
+
+
+def typeface_changes(t):
+    """True when the theme's UI or monospace typeface differs from the current one (Kissa's
+    Iosevka, XP's Tahoma; the other themes share theirs)."""
+    cur = [sh("kreadconfig6", "--file", "kdeglobals", "--group", "General", "--key", k).stdout.split(",")[0].strip()
+           for k in ("font", "fixed")]
+    return cur != [t["font"], t["mono"]]
+
+
+def restart_shell():
+    """Restart plasmashell and wait for the new one to be up and to have settled."""
+    old = sh("pgrep", "-x", "plasmashell").stdout.strip()
+    sh("systemctl", "--user", "stop", "plasma-plasmashell")
+    sh("systemctl", "--user", "reset-failed", "plasma-plasmashell")   # restarts close together
+    sh("systemctl", "--user", "start", "plasma-plasmashell")
+    for _ in range(80):
+        pid = sh("pgrep", "-x", "plasmashell").stdout.strip()
+        if pid and pid != old and sh("qdbus6", "org.kde.plasmashell", "/PlasmaShell").returncode == 0:
+            break
+        time.sleep(0.25)
+    time.sleep(1.5)        # panels and widgets load
+    wait_settled(10.0)
 
 
 def wait_for_shell(timeout=40):
@@ -575,8 +629,15 @@ def apply(name, veil=True, wallpaper=True):
         veiled = veil_in(t, wallpaper) if veil else False
         b = prepared.result()
     current_layout_was = (WORKSHOP / "bar-layout").read_text().strip() if (WORKSHOP / "bar-layout").exists() else "workshop"
+    restarted = False
     try:
         ensure_workshop_bar(t)
+        if typeface_changes(t) and current_layout_was == t.get("layout", "workshop"):
+            # plasmashell keeps the typeface it started with: write the fonts and restart it
+            # (under the veil) before anything else talks to it, so nothing it is told is lost
+            apply_fonts(t)
+            restart_shell()
+            restarted = True
         # Config writes that share a file stay in one sequence; independent ones run side by
         # side. kwinrc keys are written first, before Klassy and KWin reload.
         deco = t.get("decoration", {"library": "org.kde.klassy", "theme": "Klassy"})
@@ -644,7 +705,7 @@ def apply(name, veil=True, wallpaper=True):
         print(f"theme: {t['title']}")
     finally:
         if veiled:
-            veil_out(layout_changed=current_layout_was != t.get("layout", "workshop"))
+            veil_out(layout_changed=current_layout_was != t.get("layout", "workshop") or restarted)
 
 
 def set_bar_blur(level):
