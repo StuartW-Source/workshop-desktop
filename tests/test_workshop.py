@@ -701,6 +701,22 @@ class Kissa(unittest.TestCase):
         self.assertEqual(self.t["defaultWallpaper"], "kissa-dusk.png")
 
 
+class BarBackups(unittest.TestCase):
+    def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
+        wb = load("workshop-bar.py")
+        root = TMP_HOME / "repo"
+        (root / "backups").mkdir(parents=True, exist_ok=True)
+        for i in range(14):
+            (root / "backups" / f"20260101-0000{i:02d}").mkdir()
+        (root / "backups" / "keep.bundle").write_text("x")
+        with unittest.mock.patch.object(wb, "REPO", root):
+            wb.prune_backups()
+        left = sorted(x.name for x in (root / "backups").iterdir())
+        self.assertIn("keep.bundle", left)
+        self.assertEqual(len(left), 11)
+        self.assertEqual(left[0], "20260101-000004")
+
+
 class Looks(unittest.TestCase):
     """Classic or Kissa look on any theme: shape and fonts change, colours never do."""
     def setUp(self):

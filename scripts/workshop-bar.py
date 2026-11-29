@@ -408,12 +408,24 @@ def build_script(layout="workshop"):
     return "\n".join(js)
 
 
+KEEP_BACKUPS = 10   # the newest bar backups kept; older ones are removed
+
+
 def backup():
     d = REPO / "backups" / time.strftime("%Y%m%d-%H%M%S")
     d.mkdir(parents=True)
     for f in ("plasma-org.kde.plasma.desktop-appletsrc", "plasmashellrc"):
         shutil.copy2(HOME / ".config" / f, d / f)
+    prune_backups()
     return d
+
+
+def prune_backups(keep=KEEP_BACKUPS):
+    """Keep the newest `keep` bar backups (the YYYYMMDD-HHMMSS folders); anything else in
+    backups/ (bundles, other saved files) is left alone."""
+    dirs = sorted(x for x in (REPO / "backups").glob("*") if x.is_dir() and re.fullmatch(r"\d{8}-\d{6}", x.name))
+    for old in dirs[:-keep] if keep else dirs:
+        shutil.rmtree(old, ignore_errors=True)
 
 
 # The tray remembers one popup size (popupWidth/Height on the tray applet, written when

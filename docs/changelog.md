@@ -648,3 +648,4 @@ it, and wallpapers were written only to desktops on a screen. Now:
   the pick (two decodes of a large image): the default now skips screens that have their own.
 - Changing the look while on XP no longer re-applies XP (it keeps its own look).
 - The font check (`fc-list`) runs once per switch instead of once per theme loaded.
+- `backups/`: only the newest 10 bar backups are kept (each rebuild added one and nothing trimmed them); other files there are left alone.
