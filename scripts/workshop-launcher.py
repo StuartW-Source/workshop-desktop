@@ -17,6 +17,8 @@ keyboard while open. Apps come from the XDG .desktop files; launches go through
 usage is remembered so the apps you open most come first.
 """
 import configparser
+import ctypes
+import gc
 import json
 import os
 import re
@@ -563,6 +565,13 @@ def theme():
     }
 
 
+def _malloc_trim():
+    try:
+        ctypes.CDLL("libc.so.6").malloc_trim(0)
+    except (OSError, AttributeError):
+        pass
+
+
 # ---- app ------------------------------------------------------------------------------------
 def run_daemon():
     global _ORIG_SHELL_INTEGRATION
@@ -786,6 +795,11 @@ def run_daemon():
         @pyqtSlot(str)
         def snapFocus(self, wid):
             run_kwin_js(SNAP_PLACE_JS % {"move": json.dumps({"id": wid, "focus": True})}, "snap")
+
+        @pyqtSlot()
+        def trimMemory(self):
+            """After a big temporary allocation (the veil's windows): hand freed memory back."""
+            QTimer.singleShot(300, lambda: (gc.collect(), _malloc_trim()))
 
         @pyqtSlot()
         def reloadUsage(self):

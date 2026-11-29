@@ -13,7 +13,6 @@ screen, less a margin for bars and docks, keeps square bottom corners. Re-run af
 screens or after the effect's package updates (workshop-kwin.sh runs it).
 """
 import json
-import re
 import subprocess
 import sys
 from pathlib import Path

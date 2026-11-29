@@ -31,8 +31,7 @@ Item {
         ready = 0;
         level = 0;
         state = "in";
-        for (let i = 0; i < screens.count; ++i)
-            screens.objectAt(i).visible = true;
+        screens.active = true;   // the windows exist only during a switch (they hold ~65 MiB of buffers)
         waitImage.restart();
     }
     function finish() {
@@ -71,9 +70,9 @@ Item {
         easing.type: Easing.InOutCubic
         onFinished: {
             root.state = "hidden";
-            for (let i = 0; i < screens.count; ++i)
-                screens.objectAt(i).visible = false;
-            root.image = "";   // let the picture go
+            screens.active = false;   // destroy the windows and their buffers
+            root.image = "";
+            root.backend.trimMemory();   // and hand the memory back
         }
     }
 
@@ -90,11 +89,12 @@ Item {
 
     Instantiator {
         id: screens
+        active: false
         model: root.backend.screens   // QScreen objects, for layer-shell
         delegate: Window {
             id: w
             required property var modelData
-            visible: false
+            visible: true
             color: "transparent"
             title: "workshop-veil"
             flags: Qt.FramelessWindowHint | Qt.WindowTransparentForInput | Qt.WindowDoesNotAcceptFocus

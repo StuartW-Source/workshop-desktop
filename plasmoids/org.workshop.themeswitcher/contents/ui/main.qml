@@ -67,15 +67,10 @@ PlasmoidItem {
             }
         }
     }
-    // bumped by workshop-theme through Plasma scripting after every switch
-    // a theme switch reaches this through workshopPalette.themeFilesChanged (see the top)
-    Timer { // fallback: pick up switches if a stamp was missed
-        interval: 60000
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: { root.run(root.readCmd); root.run(root.autoCmd); }
-    }
+    // A theme switch reaches this through workshopPalette.themeFilesChanged (see the top); the
+    // day/night schedule is read at start and whenever the popup opens (no polling).
+    Component.onCompleted: { root.run(root.readCmd); root.run(root.autoCmd); }
+    onExpandedChanged: () => { if (root.expanded) { root.run(root.readCmd); root.run(root.autoCmd); } }
 
     // ---- day / night schedule (workshop-theme auto) ----
     readonly property string autoCmd: tool + " auto"

@@ -2,8 +2,8 @@
 //
 // Colours come from ~/.config/workshop/palette.json, written by workshop-theme from the theme's
 // "widgets" section. Keys: face, bezel, ink, dim, needle, accent, warn, danger, ok, second,
-// glow, led. Re-read at once when workshop-theme bumps the widget's workshopStamp config key,
-// and every 10 minutes as a backup.
+// glow, led. Read at start, then again whenever the colour scheme changes (a theme switch), the
+// workshopStamp config key is bumped (game mode), or, with watch: true, the theme file changes.
 // panelInk follows the Plasma colour scheme so bar readouts match the rest of the bar.
 import QtQuick
 import org.kde.kirigami as Kirigami
@@ -100,7 +100,12 @@ Item {
         watcher.connectSource(watchCmd + " #" + Date.now() + Math.floor(Math.random() * 1e6));
     }
     onWatchChanged: if (watch) startWatch()
-    Component.onCompleted: if (watch) startWatch()   // (the handler above misses the initial value)
+    Component.onCompleted: {
+        pal.reload();   // read once at start; after that changes arrive by themselves (colour
+                        // scheme change, the stamp for game mode, the file watcher for watch: true)
+        if (watch)
+            startWatch();   // (onWatchChanged misses the initial value)
+    }
 
     // A theme switch changes the colour scheme, which Plasma tells every widget about for free:
     // re-read palette.json then (shortly after, as the switch writes it at the same time), and
@@ -120,11 +125,4 @@ Item {
     readonly property string stamp: Plasmoid.configuration.workshopStamp || ""
     onStampChanged: reload()
 
-    Timer {
-        interval: 600000   // backup only: theme changes arrive at once through workshopStamp
-        running: true
-        repeat: true
-        triggeredOnStart: true
-        onTriggered: pal.reload()
-    }
 }

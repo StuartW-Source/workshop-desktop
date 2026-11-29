@@ -61,12 +61,6 @@ PlasmoidItem {
         updateRateLimit: 2000
     }
 
-    Sensors.Sensor {
-        enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
-        id: vramTotal
-        sensorId: "gpu/gpu0/totalVram"
-        updateRateLimit: 60000
-    }
 
     Sensors.Sensor {
         enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
