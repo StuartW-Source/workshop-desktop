@@ -96,5 +96,12 @@
     "effect": "haze",
     "tint": "#dfe3ea",
     "intensity": 100
-  }
+  },
+  "swatch": {
+    "color": "#eceef1",
+    "ring": "#5b5f66",
+    "base": "#eceef1",
+    "accent": "#2b2e34"
+  },
+  "order": 20
 }

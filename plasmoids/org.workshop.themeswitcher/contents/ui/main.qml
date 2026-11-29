@@ -22,7 +22,10 @@ PlasmoidItem {
         onThemeFilesChanged: { root.run(root.readCmd); root.run(root.autoCmd); }
     }
 
-    readonly property var themes: [
+    // every theme in presets/themes (workshop-theme list --json), so a new theme shows up by
+    // itself; this built-in list only fills the moment before the first read
+    readonly property string listCmd: "\"$HOME/.local/bin/workshop-theme\" list --json"
+    property var themes: [
         { name: "graphite", title: "Graphite", color: "#2b2d31", ring: "#e6e7ea", base: "#141518", accent: "#d4d7dd" },
         { name: "mist", title: "Mist", color: "#eceef1", ring: "#5b5f66", base: "#eceef1", accent: "#2b2e34" },
         { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7", base: "#0f1522", accent: "#7aa2f7" },
@@ -54,7 +57,9 @@ PlasmoidItem {
         onNewData: (source, data) => {
             disconnectSource(source);
             const src = source.replace(/ #\d+$/, "");
-            if (src === root.readCmd) {
+            if (src === root.listCmd) {
+                try { const l = JSON.parse(data["stdout"]); if (l.length) root.themes = l; } catch (e) {}
+            } else if (src === root.readCmd) {
                 root.current = (data["stdout"] || "").trim();
             } else if (src === root.autoCmd) {
                 try { root.auto = JSON.parse(data["stdout"]); } catch (e) {}
@@ -69,8 +74,8 @@ PlasmoidItem {
     }
     // A theme switch reaches this through workshopPalette.themeFilesChanged (see the top); the
     // day/night schedule is read at start and whenever the popup opens (no polling).
-    Component.onCompleted: { root.run(root.readCmd); root.run(root.autoCmd); }
-    onExpandedChanged: () => { if (root.expanded) { root.run(root.readCmd); root.run(root.autoCmd); } }
+    Component.onCompleted: { root.run(root.listCmd); root.run(root.readCmd); root.run(root.autoCmd); }
+    onExpandedChanged: () => { if (root.expanded) { root.run(root.listCmd); root.run(root.readCmd); root.run(root.autoCmd); } }
 
     // ---- day / night schedule (workshop-theme auto) ----
     readonly property string autoCmd: tool + " auto"

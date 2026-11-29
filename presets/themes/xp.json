@@ -175,5 +175,12 @@
   },
   "roundedCorners": false,
   "switcher": "org.workshop.switcher.xp",
-  "splash": "org.workshop.splash.xp"
+  "splash": "org.workshop.splash.xp",
+  "swatch": {
+    "color": "#2459d6",
+    "ring": "#5cbd47",
+    "base": "#2459d6",
+    "accent": "#5cbd47"
+  },
+  "order": 90
 }

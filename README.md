@@ -2,7 +2,7 @@
 
 A complete custom desktop for **KDE Plasma 6** on **CachyOS (Wayland)**: a floating pill bar,
 custom widgets, a keyboard-first launcher, a quick panel, snap layouts, animated wallpapers and
-eight switchable themes, all applied live. Plasma's own Alt+Tab switcher, volume popups, lock
+ten switchable themes, all applied live. Plasma's own Alt+Tab switcher, volume popups, lock
 and log-out screens and splash screens are restyled to match. Plasma 6 / Qt 6 only.
 
 | Graphite | Mist | Midnight |
@@ -80,6 +80,8 @@ tells you when, and also when a Plasma update changed the screens Workshop resty
 | `forest` | deep green with a jade accent, fireflies |
 | `lightning` | storm navy with an amber-gold accent, embers (colours taken from its wallpaper) |
 | `amethyst` | indigo with amethyst purple and magenta, sparkles (from its wallpapers) |
+| `solar` | a blaze of orange on near-black, violet glow, embers (made by the theme maker) |
+| `aurora` | a cyan glow on deep night, warm orange second colour, stars (made by the theme maker) |
 | `xp` | a fun throwback: bottom taskbar, start button and start menu, blue title bars, beige windows |
 
 Switch from the theme button on the bar, the quick panel, or `workshop-theme <name>`. A switch
@@ -88,6 +90,10 @@ fades in over every screen, everything changes underneath (colour scheme, Plasma
 decoration, icons, cursor, fonts, bar, widgets, wallpaper and its effect, Kando, Konsole and
 Ghostty), and it fades away once Plasma has settled (`--instant` switches without it). Each theme is one file in `presets/themes/` (details in `docs/themes.md`).
 
+- **Make your own**: `workshop-theme-maker <name> --from <folder or pictures>` picks the colours
+  from your wallpapers (the dark field for windows and bar, the two strongest vivid colours for
+  the accents), checks text stays readable, matches icons and the animated effect, and writes
+  the theme; it appears in the theme switcher and quick panel by itself.
 - **Day and night**: switch themes by time (`workshop-theme auto on --day mist --night graphite
   --at 07:00 19:00`, or the theme switcher's card).
 - **Window corners**: floating windows rounded on all four corners, maximised (and full-height
@@ -130,6 +136,8 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
 - **Pit Board** (the quick panel: the toggle-switches button, with your wireless mouse's
   battery level as a small bar beside it):
   - toggles: Do not disturb, night light, mic, output, **game mode**;
+  - **device batteries**: mouse, headset, controller, phone (KDE Connect), each with its level;
+    the panel's button shows the lowest;
   - notifications, most used apps, shortcuts, power (with a confirmation card);
   - **Sound**: output, input with a live meter, "hear my mic", and a slider for every app;
   - **Workshop settings**: bar blur, animated wallpaper and its strength, pause behind
@@ -171,6 +179,9 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
 | `workshop-gamemode` | game mode on/off/auto, keep gauges |
 | `workshop-controls` | DND, night light, mic, outputs, inputs, mic monitor |
 | `workshop-failed-units` | failed system and user services: status, last log lines, how to fix; R refresh, C clear |
+| `workshop-theme-maker` | make a theme from wallpapers |
+| `workshop-backup` | save your setup to one file, show it, restore it (also `install.sh --restore FILE`) |
+| `workshop-batteries` | device batteries: mouse, headset, controller, phone (JSON) |
 | `workshop-storage` | what's using disk space (and its clean-up), what's waiting to update (JSON) |
 | `workshop-check` | health check (`--repair` fixes what it can first; at login it repairs by itself) |
 
@@ -188,7 +199,7 @@ Setup scripts you may want again (in `scripts/`):
 ```bash
 tests/run.sh
 ```
-About 78 standard-library tests in under two seconds, never touching the running desktop:
+About 83 standard-library tests in under two seconds, never touching the running desktop:
 every script compiles and uses no undefined names, shell and QML syntax, theme files, the
 calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the
 restyled screens (installed and undone in a sandbox), the lock card's interface, the boot

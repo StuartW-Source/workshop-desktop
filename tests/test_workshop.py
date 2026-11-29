@@ -130,10 +130,23 @@ HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 class Themes(unittest.TestCase):
-    NAMES = ["graphite", "mist", "midnight", "crimson", "forest", "lightning", "amethyst", "xp"]
+    NAMES = sorted(p.stem for p in THEMES.glob("*.json"))
+    BUILT_IN = ["graphite", "mist", "midnight", "crimson", "forest", "lightning", "amethyst", "xp"]
 
     def test_the_themes_exist(self):
-        self.assertEqual(sorted(p.stem for p in THEMES.glob("*.json")), sorted(self.NAMES))
+        for n in self.BUILT_IN:
+            self.assertIn(n, self.NAMES)
+
+    def test_theme_list(self):
+        """workshop-theme list --json: every theme file, in order, with a swatch to draw."""
+        r = subprocess.run([sys.executable, str(SCRIPTS / "workshop-theme.py"), "list", "--json"],
+                           capture_output=True, text=True, timeout=20)
+        themes = json.loads(r.stdout)
+        self.assertEqual(sorted(t["name"] for t in themes), self.NAMES)
+        self.assertEqual(themes[-1]["name"], "xp")   # XP last
+        for t in themes:
+            for k in ("title", "color", "ring", "base", "accent"):
+                self.assertRegex(t[k], HEX if k != "title" else ".+")
 
     def test_theme_fields(self):
         for n in self.NAMES:
@@ -161,9 +174,13 @@ class Themes(unittest.TestCase):
                     self.assertTrue((SCRIPTS / t["wallpaperBuild"]).exists())
 
     def test_theme_pickers_list_every_theme(self):
+        """The pickers read the list (so a new theme shows up by itself); their built-in list
+        (shown for a moment at start) has every built-in theme."""
         for f in ("org.workshop.themeswitcher", "org.workshop.pitboard"):
             qml = (REPO / "plasmoids" / f / "contents/ui/main.qml").read_text()
-            for n in self.NAMES:
+            self.assertIn('list --json"', qml)
+            self.assertIn("root.themes = l", qml)
+            for n in self.BUILT_IN:
                 with self.subTest(widget=f, theme=n):
                     self.assertIn(f'name: "{n}"', qml)
 
@@ -709,6 +726,98 @@ class SelfRepair(unittest.TestCase):
         for needle in ("workshop-patch-plugins.sh", "workshop-plasmoids.sh", "install-cli.sh",
                        "corners_stale()", "restarted the launcher", "Workshop repaired itself"):
             self.assertIn(needle, src)
+
+
+class ThemeMaker(unittest.TestCase):
+    def test_picks_readable_colours(self):
+        """A dark picture with a big orange area and a smaller blue one: orange accent, blue
+        second, a dark field, text and accent readable on it."""
+        from PIL import Image, ImageDraw
+        tm = load("workshop-theme-maker.py")
+        with tempfile.TemporaryDirectory() as d:
+            pic = Path(d) / "w.png"
+            im = Image.new("RGB", (400, 200), (8, 6, 14))
+            dr = ImageDraw.Draw(im)
+            dr.rectangle((0, 0, 160, 120), fill=(235, 120, 40))
+            dr.rectangle((300, 100, 360, 160), fill=(40, 120, 235))
+            im.save(pic)
+            t, checks = tm.make("testmade", "Testmade", [pic])
+        acc = t["colors"]["accent"]
+        r, g, b = (int(acc[i:i + 2], 16) for i in (1, 3, 5))
+        self.assertGreater(r, b)                      # warm accent
+        self.assertGreaterEqual(checks["accent on window"], 4.5)
+        self.assertGreaterEqual(checks["text on window"], 7)
+        self.assertEqual(t["icons"], "Tela-circle-orange-dark")
+        for k in ("colors", "widgets", "islands", "kando", "swatch", "cursorColours", "live"):
+            self.assertIn(k, t)
+
+    def test_made_themes_listed(self):
+        for n in ("solar", "aurora"):
+            if (THEMES / f"{n}.json").exists():
+                self.assertIn(n, Themes.NAMES)
+
+
+class Batteries(unittest.TestCase):
+    def test_upower_and_lowest_first(self):
+        bt = load("workshop-batteries.py")
+        dump = """Device: /org/freedesktop/UPower/devices/headset_dev_1
+  native-path:          /org/bluez/hci0/dev_1
+  model:                Arctis Nova 7
+  power supply:         no
+  headset
+    state:               discharging
+    percentage:          64%
+
+Device: /org/freedesktop/UPower/devices/gaming_input_dev_2
+  native-path:          /org/bluez/hci0/dev_2
+  model:                DualSense
+  power supply:         no
+  gaming-input
+    state:               charging
+    percentage:          12%
+
+Device: /org/freedesktop/UPower/devices/battery_BAT0
+  native-path:          BAT0
+  power supply:         yes
+  battery
+    percentage:          80%
+"""
+        saved = bt.run, bt.shutil.which
+        try:
+            bt.run = lambda *cmd, timeout=4: dump if cmd[:2] == ("upower", "--dump") else ""
+            bt.shutil.which = lambda name: "/usr/bin/" + name if name == "upower" else None
+            devs = bt.devices()
+        finally:
+            bt.run, bt.shutil.which = saved
+        self.assertEqual([(d["name"], d["kind"], d["percent"], d["charging"]) for d in devs],
+                         [("DualSense", "controller", 12, True), ("Arctis Nova 7", "headset", 64, False)])
+        qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
+        self.assertIn('workshop-batteries\\" 2>/dev/null"', qml)
+        self.assertIn("model: root.devices", qml)
+
+
+class Backup(unittest.TestCase):
+    def test_round_trip_with_a_new_home(self):
+        with tempfile.TemporaryDirectory() as d:
+            old, new, out = Path(d) / "old", Path(d) / "new", Path(d) / "b.tar.gz"
+            (old / ".config/workshop").mkdir(parents=True)
+            (old / ".config/workshop/theme").write_text("forest\n")
+            (old / ".config/workshop/theme-wallpapers.json").write_text(
+                json.dumps({"forest": {"all": str(old / "Pictures/Wallpapers/forest/a.jpg")}}))
+            (old / "Pictures/Wallpapers/forest").mkdir(parents=True)
+            (old / "Pictures/Wallpapers/forest/a.jpg").write_bytes(b"jpg")
+            script = str(SCRIPTS / "workshop-backup.py")
+            env = dict(os.environ, HOME=str(old))
+            subprocess.run([sys.executable, script, "save", str(out)], env=env, check=True, capture_output=True)
+            new.mkdir()
+            env["HOME"] = str(new)
+            subprocess.run([sys.executable, script, "restore", str(out), "--no-apply"], env=env, check=True,
+                           capture_output=True)
+            self.assertEqual((new / ".config/workshop/theme").read_text(), "forest\n")
+            self.assertEqual((new / "Pictures/Wallpapers/forest/a.jpg").read_bytes(), b"jpg")
+            mem = json.loads((new / ".config/workshop/theme-wallpapers.json").read_text())
+            self.assertEqual(mem["forest"]["all"], str(new / "Pictures/Wallpapers/forest/a.jpg"))   # path moved
+        self.assertIn("--restore) restore=$2", (REPO / "install.sh").read_text())
 
 
 class Cursors(unittest.TestCase):

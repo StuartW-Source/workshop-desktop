@@ -81,5 +81,12 @@
     "effect": "sweep",
     "tint": "#ffffff",
     "intensity": 100
-  }
+  },
+  "swatch": {
+    "color": "#2b2d31",
+    "ring": "#e6e7ea",
+    "base": "#141518",
+    "accent": "#d4d7dd"
+  },
+  "order": 10
 }

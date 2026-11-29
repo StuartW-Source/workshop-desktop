@@ -9,7 +9,7 @@
     workshop-wallpaper status           # JSON: current wallpaper and geometry per screen
     workshop-wallpaper theme            # show the current theme's wallpapers again (every screen)
 
-Folders: one per theme under ~/Pictures/Wallpapers (graphite, mist, midnight, crimson, forest, lightning, amethyst, xp).
+Folders: one per theme under ~/Pictures/Wallpapers (named after the theme files in presets/themes).
 
 `set` changes only the given Plasma screen (default: all screens) through Plasma's
 scripting API, so per-screen wallpapers survive, and remembers it as the current theme's
@@ -24,7 +24,7 @@ from pathlib import Path
 
 HOME = Path.home()
 ROOT = HOME / "Pictures" / "Wallpapers"
-THEMES = ["graphite", "mist", "midnight", "crimson", "forest", "lightning", "amethyst", "xp"]
+THEMES = sorted(p.stem for p in (Path(__file__).resolve().parent.parent / "presets" / "themes").glob("*.json"))
 IMAGE_EXT = {".jpg", ".jpeg", ".png", ".webp", ".bmp", ".avif", ".jxl"}
 SCRIPTS = Path(__file__).resolve().parent
 

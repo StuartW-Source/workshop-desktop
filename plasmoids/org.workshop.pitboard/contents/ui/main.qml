@@ -26,24 +26,26 @@ PlasmoidItem {
 
     WorkshopPalette { id: workshopPalette }
 
-    // ---- mouse battery -----------------------------------------------------------------------
-    property string mouseName: ""
-    property int mouseBattery: -1      // -1 = unknown / no wireless mouse
+    // ---- device batteries (workshop-batteries: mouse, headset, controller, phone...) -----------
+    // The bar button shows the lowest one; the panel lists them all.
+    property var devices: []
+    property string mouseName: ""      // the lowest device's name, level and charging state
+    property int mouseBattery: -1      // -1 = no device with a battery
     property bool mouseCharging: false
     readonly property color batteryColor: mouseBattery < 0 ? workshopPalette.dim
         : mouseBattery < 15 ? workshopPalette.danger
         : mouseBattery < 30 ? workshopPalette.warn : workshopPalette.ok
 
     toolTipMainText: i18n("Quick panel")
-    toolTipSubText: mouseBattery >= 0
-        ? i18n("%1: %2 %%3", mouseName, mouseBattery, mouseCharging ? " ⚡" : "")
+    toolTipSubText: devices.length
+        ? devices.map(d => d.name + ": " + d.percent + " %" + (d.charging ? " ⚡" : "")).join("\n")
         : i18n("Apps, settings, theme and wallpaper")
     Plasmoid.status: mouseBattery >= 0 && mouseBattery < 15 ? PlasmaCore.Types.NeedsAttentionStatus
                                                              : PlasmaCore.Types.ActiveStatus
 
     // ---- helper commands -------------------------------------------------------------------
     readonly property string bin: "\"$HOME/.local/bin/"
-    readonly property string batteryCmd: bin + "mouseforge\" battery 2>/dev/null"
+    readonly property string batteryCmd: bin + "workshop-batteries\" 2>/dev/null"
     readonly property string topCmd: bin + "workshop-launcher\" top 8"
     readonly property string themeCmd: "cat \"$HOME/.config/workshop/theme\" 2>/dev/null"
     readonly property string blurCmd: "cat \"$HOME/.config/workshop/bar-blur\" 2>/dev/null"
@@ -131,7 +133,10 @@ PlasmoidItem {
     }
     property bool busy: false
 
-    readonly property var themes: [
+    // every theme in presets/themes (workshop-theme list --json), so a new theme shows up by
+    // itself; this built-in list only fills the moment before the first read
+    readonly property string listCmd: "\"$HOME/.local/bin/workshop-theme\" list --json"
+    property var themes: [
         { name: "graphite", title: "Graphite", color: "#2b2d31", ring: "#e6e7ea", base: "#141518", accent: "#d4d7dd" },
         { name: "mist", title: "Mist", color: "#eceef1", ring: "#5b5f66", base: "#eceef1", accent: "#2b2e34" },
         { name: "midnight", title: "Midnight", color: "#1f2d4a", ring: "#7aa2f7", base: "#0f1522", accent: "#7aa2f7" },
@@ -161,16 +166,15 @@ PlasmoidItem {
             disconnectSource(source);
             const out = (data["stdout"] || "").trim();
             const src = source.replace(/ #\d+$/, "");
-            if (src === root.batteryCmd) {
-                // "Glorious Model D 2 PRO: 62%" or "...: 62% (charging)"
-                const m = out.match(/^(.*):\s*(\d+)%( \(charging\))?/m);
-                if (m) {
-                    root.mouseName = m[1].replace(/ - .*$/, "");
-                    root.mouseBattery = parseInt(m[2]);
-                    root.mouseCharging = !!m[3];
-                } else {
-                    root.mouseBattery = -1;
-                }
+            if (src === root.listCmd) {
+                try { const l = JSON.parse(out); if (l.length) root.themes = l; } catch (e) {}
+            } else if (src === root.batteryCmd) {
+                // {"devices": [{name, kind, percent, charging}]}, lowest first
+                try { root.devices = JSON.parse(out).devices || []; } catch (e) { root.devices = []; }
+                const low = root.devices[0];
+                root.mouseName = low ? low.name : "";
+                root.mouseBattery = low ? low.percent : -1;
+                root.mouseCharging = low ? low.charging : false;
             } else if (src === root.topCmd) {
                 try { root.topApps = JSON.parse(out); } catch (e) { root.topApps = []; }
             } else if (src === root.themeCmd) {
@@ -204,7 +208,7 @@ PlasmoidItem {
         target: workshopPalette
         function onThemeFilesChanged() { root.run(root.themeCmd); }
     }
-    Component.onCompleted: run(themeCmd)
+    Component.onCompleted: { run(listCmd); run(themeCmd); }
 
     Timer { // mouse battery: every 5 minutes
         interval: 300000
@@ -219,6 +223,7 @@ PlasmoidItem {
         root.page = "main";
         root.pageStack = [];
         root.run(root.topCmd);
+        root.run(root.listCmd);
         root.run(root.themeCmd);
         root.run(root.blurCmd);
         root.run(root.settingsCmd);
@@ -697,6 +702,72 @@ PlasmoidItem {
                     onClicked: {
                         root.gm = Object.assign({}, root.gm, { on: !root.gm.on });
                         root.run(root.bin + "workshop-gamemode\" " + (root.gm.on ? "on" : "off"));
+                    }
+                }
+            }
+
+            // device batteries (hidden when none report one)
+            GridLayout {
+                visible: root.devices.length > 0
+                Layout.fillWidth: true
+                columns: 2
+                columnSpacing: Kirigami.Units.smallSpacing
+                rowSpacing: Kirigami.Units.smallSpacing
+                Repeater {
+                    model: root.devices
+                    delegate: Rectangle {
+                        id: dev
+                        required property var modelData
+                        readonly property color level: modelData.percent < 15 ? workshopPalette.danger
+                                                     : modelData.percent < 30 ? workshopPalette.warn : workshopPalette.ok
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 2.4
+                        radius: 12
+                        color: root.tileBg
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 8
+                            Kirigami.Icon {
+                                Layout.preferredWidth: 18
+                                Layout.preferredHeight: 18
+                                source: ({ mouse: "input-mouse-symbolic", keyboard: "input-keyboard-symbolic",
+                                           headset: "audio-headset-symbolic", controller: "input-gaming-symbolic",
+                                           phone: "phone-symbolic", tablet: "tablet-symbolic", pen: "input-tablet-symbolic" })
+                                        [dev.modelData.kind] || "battery-symbolic"
+                                color: root.ink
+                                isMask: true
+                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+                                PlasmaComponents.Label {
+                                    Layout.fillWidth: true
+                                    text: dev.modelData.name
+                                    elide: Text.ElideRight
+                                    font.pixelSize: 12
+                                }
+                                Rectangle {   // level bar
+                                    Layout.fillWidth: true
+                                    height: 3
+                                    radius: 1.5
+                                    color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.12)
+                                    Rectangle {
+                                        width: parent.width * Math.max(0.02, dev.modelData.percent / 100)
+                                        height: parent.height
+                                        radius: parent.radius
+                                        color: dev.level
+                                    }
+                                }
+                            }
+                            PlasmaComponents.Label {
+                                text: dev.modelData.percent + "%" + (dev.modelData.charging ? " ⚡" : "")
+                                font.family: Kirigami.Theme.fixedWidthFont.family
+                                font.pixelSize: 12
+                                color: dev.modelData.percent < 30 ? dev.level : root.ink
+                            }
+                        }
                     }
                 }
             }

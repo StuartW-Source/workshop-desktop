@@ -573,3 +573,28 @@ it, and wallpapers were written only to desktops on a screen. Now:
   notification says what it repaired. Packages and KWin effects still need you (password,
   rebuild); the restyled screens still fall back to Plasma's own until re-installed.
 
+## Theme maker and two new themes, device batteries, backup and restore (2026-11-29)
+- **Theme maker** (`workshop-theme-maker <name> --from <folder or pictures>`): reads small copies
+  of the pictures, groups vivid pixels into hue families (a slice of 15° plus its neighbours,
+  weighted by saturation and brightness), takes the strongest family as the accent and the
+  strongest at least 60° away as the second colour, tints the dark field with the hue of the
+  picture's dark areas, lightens accents until they reach 4.5:1 contrast on the window colour,
+  matches the Tela icon colour and the animated effect (warm: embers, blue: stars, else
+  fireflies), and writes a theme in the shape of the built-in ones; the pictures are copied to
+  `~/Pictures/Wallpapers/<name>`. Checked against Amethyst's wallpapers: it lands near the
+  hand-made magenta.
+- **Solar** and **Aurora**, made with it from two wallpapers in `~/Pictures/Wallpaper`.
+- **Themes are found, not listed**: `workshop-theme list --json` returns every theme file (with
+  a `swatch` and an `order`); the theme switcher, the quick panel, the wallpaper tool and the
+  tests read it, so a new theme appears everywhere by itself.
+- **Device batteries** (`workshop-batteries`, new): MouseForge (the mouse), UPower (Bluetooth or
+  USB headsets, controllers, keyboards, mice, pens) and KDE Connect (phones and tablets, only if
+  it is already running); the quick panel lists them with level bars, its button shows the
+  lowest, and the tooltip lists them all.
+- **Backup and restore** (`workshop-backup save|show|restore`, new): your choices (theme,
+  day/night schedule, bar blur, animated wallpaper settings, launcher folder, game mode options,
+  each theme's wallpaper picks), the launcher's most-used apps, your wallpaper folders and your
+  themes, in one .tar.gz. Restoring keeps a copy of what it replaces, rewrites paths for a
+  different home folder, adds wallpapers and themes you don't have, and applies the theme (and
+  the day/night timer). `install.sh --restore FILE` does it as part of an install.
+

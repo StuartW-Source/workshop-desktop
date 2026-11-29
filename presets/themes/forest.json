@@ -82,5 +82,12 @@
     "effect": "fireflies",
     "tint": "#7ee0a8",
     "intensity": 100
-  }
+  },
+  "swatch": {
+    "color": "#1b3326",
+    "ring": "#5fbf8a",
+    "base": "#101814",
+    "accent": "#5fbf8a"
+  },
+  "order": 50
 }

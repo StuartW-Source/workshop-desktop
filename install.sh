@@ -6,6 +6,7 @@
 #   ./install.sh --no-packages   skip the package check
 #   ./install.sh --boot-splash   also install the Plymouth boot splash without asking (sudo)
 #   ./install.sh --no-boot-splash  don't offer it
+#   ./install.sh --restore FILE  bring back a Workshop backup (workshop-backup save) as part of it
 #
 # What it sets up: the bar (desktop dots, clock and media, warning lamps with a clickable card,
 # CPU/GPU/RAM readouts with their cards, theme/wallpaper/quick panel buttons and the tray), the
@@ -24,16 +25,23 @@ S=scripts
 theme=""
 packages=1
 boot_splash=ask
+restore=""
 while [[ $# -gt 0 ]]; do
   case $1 in
     --theme) theme=$2; shift 2 ;;
     --no-packages) packages=0; shift ;;
     --boot-splash) boot_splash=yes; shift ;;
     --no-boot-splash) boot_splash=no; shift ;;
-    -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
+    --restore) restore=$2; shift 2 ;;
+    -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
+if [[ -n $restore ]]; then
+  [[ -f $restore ]] || { echo "no such backup: $restore" >&2; exit 1; }
+  # the backup's theme, unless --theme says otherwise
+  [[ -n $theme ]] || theme=$(tar xzOf "$restore" manifest.json | python3 -c 'import json,sys; print(json.load(sys.stdin).get("theme",""))')
+fi
 [[ -n $theme ]] || theme=$(cat "$HOME/.config/workshop/theme" 2>/dev/null || echo graphite)
 [[ -f presets/themes/$theme.json ]] || { echo "unknown theme: $theme" >&2; exit 1; }
 
@@ -98,7 +106,13 @@ step "Restyled screens";        python3 $S/workshop-shell.py   # OSD, lock and l
 step "Wallpaper folders";       python3 $S/workshop-wallpaper.py folders >/dev/null && echo "~/Pictures/Wallpapers/<theme>"
 step "Cursors";                 python3 $S/workshop-cursors.py
 step "Login self-check";        python3 $S/workshop-check.py --install-autostart
+if [[ -n $restore ]]; then
+  step "Restore backup";        python3 $S/workshop-backup.py restore "$restore" --no-apply
+fi
 step "Theme: $theme";           python3 $S/workshop-theme.py "$theme"
+if [[ -n $restore ]] && python3 -c 'import json,sys,pathlib; sys.exit(0 if json.loads((pathlib.Path.home()/".config/workshop/autotheme.json").read_text()).get("enabled") else 1)' 2>/dev/null; then
+  python3 $S/workshop-theme.py auto on   # the backup had day/night switching on
+fi
 
 # ---- boot splash (optional: needs sudo, rebuilds the boot image) ---------------------------
 if command -v plymouth-set-default-theme >/dev/null && [[ $boot_splash != no ]]; then

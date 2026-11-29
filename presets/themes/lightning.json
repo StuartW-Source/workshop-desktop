@@ -81,5 +81,12 @@
     "effect": "embers",
     "tint": "#ffb347",
     "intensity": 90
-  }
+  },
+  "swatch": {
+    "color": "#13243b",
+    "ring": "#f0a830",
+    "base": "#0a1626",
+    "accent": "#f0a830"
+  },
+  "order": 60
 }

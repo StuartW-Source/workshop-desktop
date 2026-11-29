@@ -1,0 +1,94 @@
+{
+  "name": "solar",
+  "title": "Solar",
+  "description": "Made from its wallpaper: a blaze of orange on near-black, with a violet glow as the second colour. Embers drift.",
+  "windowTint": 0.06,
+  "colors": {
+    "window": "#0d0a16",
+    "view": "#0a0711",
+    "alt": "#110d1c",
+    "button": "#171224",
+    "header": "#0d0a16",
+    "fg": "#ece9f7",
+    "fgInactive": "#948da8",
+    "accent": "#d67032",
+    "accent2": "#9128cc",
+    "selectionFg": "#0a0711",
+    "negative": "#ef5a7a",
+    "neutral": "#e0b25b",
+    "positive": "#6cc58a"
+  },
+  "plasmaStyle": "workshop",
+  "icons": "Tela-circle-orange-dark",
+  "cursor": "Workshop-Cursor-Solar",
+  "cursorColours": {
+    "body": "#f1edfa",
+    "outline": "#4c2913"
+  },
+  "font": "IBM Plex Sans",
+  "fontSize": 10,
+  "mono": "JetBrains Mono",
+  "monoSize": 10,
+  "klassy": {
+    "WindowCornerRadius": "18",
+    "ButtonShape": "ShapeSmallCircle",
+    "KwinBorderSize": "None",
+    "TitleAlignment": "AlignCenterFullWidth",
+    "DrawTitleBarSeparator": "false",
+    "TitleBarTopMargin": "4.5",
+    "TitleBarBottomMargin": "4.5",
+    "RoundAllCornersWhenNoBorders": "true"
+  },
+  "blurStrength": 10,
+  "islands": {
+    "bg": "#09070f",
+    "bgAlpha": 0.94,
+    "border": "#d67032",
+    "borderAlpha": 0.14,
+    "radius": 16,
+    "shadow": "#000000",
+    "shadowAlpha": 0.35,
+    "shadowSize": 6,
+    "panelAlpha": 0,
+    "panelBlur": false,
+    "vMargin": 4
+  },
+  "widgets": {
+    "style": "minimal",
+    "ink": "#ece9f7",
+    "dim": "#948da8",
+    "bezel": "#311c1b",
+    "face": "#0b0913",
+    "accent": "#d67032",
+    "needle": "#ece9f7",
+    "led": "#d67032",
+    "glow": "#d67032",
+    "second": "#9128cc",
+    "warn": "#e0b25b",
+    "danger": "#ef5a7a",
+    "ok": "#6cc58a"
+  },
+  "kando": {
+    "background-color": "#0d0a16",
+    "ring-color": "#311c1b",
+    "tick-color": "rgba(236,233,247,0.35)",
+    "accent-color": "#d67032",
+    "icon-color": "#ece9f7",
+    "text-color": "#ece9f7"
+  },
+  "wallpapers": "solar",
+  "desktop": "glance",
+  "live": {
+    "effect": "embers",
+    "tint": "#e4a27a",
+    "intensity": 90
+  },
+  "defaultWallpaper": "Goku_1.jpeg",
+  "swatch": {
+    "color": "#251619",
+    "ring": "#d67032",
+    "base": "#0d0a16",
+    "accent": "#d67032"
+  },
+  "order": 80
+}

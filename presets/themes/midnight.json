@@ -82,5 +82,12 @@
     "effect": "stars",
     "tint": "#cfe0ff",
     "intensity": 100
-  }
+  },
+  "swatch": {
+    "color": "#1f2d4a",
+    "ring": "#7aa2f7",
+    "base": "#0f1522",
+    "accent": "#7aa2f7"
+  },
+  "order": 30
 }

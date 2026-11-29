@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Switch the whole desktop between the Workshop themes.
 
-    workshop-theme graphite|mist|midnight|crimson|forest|lightning|amethyst|xp [--instant] [--no-wallpaper]
+    workshop-theme <name> [--instant] [--no-wallpaper]   any theme in presets/themes (see list)
     workshop-theme blur [0-15]        bar blur (no number: print it)
-    workshop-theme current | list
+    workshop-theme current | list [--json]
     workshop-theme build            # only (re)generate theme files, apply nothing
     workshop-theme snapshot         # apply each theme in turn and save it as konsave profile
                                     # workshop-<name>, then return to the current theme
@@ -851,6 +851,24 @@ def auto_cmd(args, a):
 
 
 # ---- main -------------------------------------------------------------------------------------
+def theme_list():
+    """Every theme in presets/themes, in their order: name, title, description and the swatch
+    the pickers draw (from the theme's "swatch", else from its colours)."""
+    out = []
+    for f in THEMES.glob("*.json"):
+        try:
+            t = json.loads(f.read_text())
+        except (OSError, ValueError):
+            continue
+        c = t.get("colors", {})
+        base, accent = c.get("window", "#202020"), c.get("accent", "#888888")
+        sw = {"color": wp.hex_(wp.mix(wp.hex_to_rgb(base), wp.hex_to_rgb(accent), 0.12)),
+              "ring": accent, "base": base, "accent": accent, **t.get("swatch", {})}
+        out.append({"name": t["name"], "title": t.get("title", t["name"].title()),
+                    "description": t.get("description", ""), "order": t.get("order", 80), **sw})
+    return sorted(out, key=lambda t: (t["order"], t["name"]))
+
+
 def main():
     a = sys.argv[1:]
     flags = {x for x in a if x.startswith("--")}
@@ -859,9 +877,12 @@ def main():
         sys.exit(__doc__)
     cmd = args[0]
     if cmd == "list":
-        for f in sorted(THEMES.glob("*.json")):
-            t = json.loads(f.read_text())
-            print(f"{t['name']:10} {t['title']:12} {t['description']}")
+        themes = theme_list()
+        if "--json" in flags:   # for the theme switcher and the quick panel
+            print(json.dumps(themes))
+        else:
+            for t in themes:
+                print(f"{t['name']:10} {t['title']:12} {t['description']}")
     elif cmd == "current":
         f = WORKSHOP / "theme"
         print(f.read_text().strip() if f.exists() else "none")

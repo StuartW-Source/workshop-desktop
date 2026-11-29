@@ -1,0 +1,94 @@
+{
+  "name": "aurora",
+  "title": "Aurora",
+  "description": "Made from its wallpaper: a cyan glow on deep night, with warm orange as the second colour. Stars twinkle.",
+  "windowTint": 0.06,
+  "colors": {
+    "window": "#0b0a16",
+    "view": "#080711",
+    "alt": "#0e0d1c",
+    "button": "#131224",
+    "header": "#0b0a16",
+    "fg": "#e9e9f7",
+    "fgInactive": "#8f8da8",
+    "accent": "#25a6d0",
+    "accent2": "#d67239",
+    "selectionFg": "#080711",
+    "negative": "#ef5a7a",
+    "neutral": "#e0b25b",
+    "positive": "#6cc58a"
+  },
+  "plasmaStyle": "workshop",
+  "icons": "Tela-circle-blue-dark",
+  "cursor": "Workshop-Cursor-Aurora",
+  "cursorColours": {
+    "body": "#eeedfa",
+    "outline": "#133e4c"
+  },
+  "font": "IBM Plex Sans",
+  "fontSize": 10,
+  "mono": "JetBrains Mono",
+  "monoSize": 10,
+  "klassy": {
+    "WindowCornerRadius": "18",
+    "ButtonShape": "ShapeSmallCircle",
+    "KwinBorderSize": "None",
+    "TitleAlignment": "AlignCenterFullWidth",
+    "DrawTitleBarSeparator": "false",
+    "TitleBarTopMargin": "4.5",
+    "TitleBarBottomMargin": "4.5",
+    "RoundAllCornersWhenNoBorders": "true"
+  },
+  "blurStrength": 10,
+  "islands": {
+    "bg": "#07070f",
+    "bgAlpha": 0.94,
+    "border": "#25a6d0",
+    "borderAlpha": 0.14,
+    "radius": 16,
+    "shadow": "#000000",
+    "shadowAlpha": 0.35,
+    "shadowSize": 6,
+    "panelAlpha": 0,
+    "panelBlur": false,
+    "vMargin": 4
+  },
+  "widgets": {
+    "style": "minimal",
+    "ink": "#e9e9f7",
+    "dim": "#8f8da8",
+    "bezel": "#0f2637",
+    "face": "#090913",
+    "accent": "#25a6d0",
+    "needle": "#e9e9f7",
+    "led": "#25a6d0",
+    "glow": "#25a6d0",
+    "second": "#d67239",
+    "warn": "#e0b25b",
+    "danger": "#ef5a7a",
+    "ok": "#6cc58a"
+  },
+  "kando": {
+    "background-color": "#0b0a16",
+    "ring-color": "#0f2637",
+    "tick-color": "rgba(233,233,247,0.35)",
+    "accent-color": "#25a6d0",
+    "icon-color": "#e9e9f7",
+    "text-color": "#e9e9f7"
+  },
+  "wallpapers": "aurora",
+  "desktop": "glance",
+  "live": {
+    "effect": "stars",
+    "tint": "#72c5e0",
+    "intensity": 90
+  },
+  "defaultWallpaper": "Vegeta_1.jpeg",
+  "swatch": {
+    "color": "#0e1c2c",
+    "ring": "#25a6d0",
+    "base": "#0b0a16",
+    "accent": "#25a6d0"
+  },
+  "order": 80
+}

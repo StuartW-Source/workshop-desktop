@@ -83,5 +83,12 @@
     "tint": "#e08cff",
     "intensity": 90
   },
-  "defaultWallpaper": "Amethyst-Wallpaper.jpg"
+  "defaultWallpaper": "Amethyst-Wallpaper.jpg",
+  "swatch": {
+    "color": "#2a1440",
+    "ring": "#c45ce6",
+    "base": "#150a21",
+    "accent": "#c45ce6"
+  },
+  "order": 70
 }
