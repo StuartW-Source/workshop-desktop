@@ -590,6 +590,9 @@ def run_daemon():
         snapOpen = pyqtSignal("QVariantMap")    # Meta+Z (workshop-snap.js)
         snapDrag = pyqtSignal("QVariantMap")    # a window dragged to the top of the screen
         snapDrop = pyqtSignal("QVariantMap")
+        veilIn = pyqtSignal(str, str)           # theme switch: picture, colour (workshop-veil.qml)
+        veilOut = pyqtSignal()
+        veilStateChanged = pyqtSignal()
 
         def __init__(self):
             super().__init__()
@@ -600,6 +603,27 @@ def run_daemon():
         @pyqtProperty("QVariantMap", notify=themeChanged)
         def colours(self):
             return self._theme
+
+        # the veil's state, written by workshop-veil.qml: hidden | in | shown | out
+        _veil = "hidden"
+
+        def _get_veil(self):
+            return self._veil
+
+        def _set_veil(self, v):
+            if v != self._veil:
+                self._veil = v
+                self.veilStateChanged.emit()
+
+        veilState = pyqtProperty(str, fget=_get_veil, fset=_set_veil, notify=veilStateChanged)
+
+        # the screens as QScreen objects, which layer-shell needs to place a surface on a given
+        # screen (QML's own Qt.application.screens are a different, wrapped type)
+        screensChanged = pyqtSignal()
+
+        @pyqtProperty("QVariantList", notify=screensChanged)
+        def screens(self):
+            return list(QGuiApplication.screens())
 
         @pyqtProperty(str, constant=True)
         def iconDir(self):   # Workshop line icons (scripts/workshop-icons.py)
@@ -818,6 +842,18 @@ def run_daemon():
         def runInTerminal(self, cmd):      # from widgets (e.g. the warning lamps' card): a terminal
             backend.runCommand(cmd, "term")   # window of its own, outside plasmashell
 
+        @pyqtSlot(str, str)
+        def veilIn(self, image, colour):   # workshop-theme: cover the screens for a switch
+            backend.veilIn.emit(image, colour)
+
+        @pyqtSlot()
+        def veilOut(self):
+            backend.veilOut.emit()
+
+        @pyqtSlot(result=str)
+        def veilState(self):
+            return backend.veilState
+
         @pyqtSlot(str)
         def snapOpen(self, info):          # from workshop-snap.js: Meta+Z
             backend.snapOpen.emit(backend.snap_info(info))
@@ -854,13 +890,16 @@ def run_daemon():
     debounce.timeout.connect(backend.reindex)
     watcher.directoryChanged.connect(lambda _: debounce.start())
 
+    app.screenAdded.connect(lambda _s: backend.screensChanged.emit())
+    app.screenRemoved.connect(lambda _s: backend.screensChanged.emit())
     engine = QQmlApplicationEngine()
     engine.setInitialProperties({"backend": backend})
     engine.load(QUrl.fromLocalFile(str(QML)))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power.qml")))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-clipboard.qml")))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-snap.qml")))
-    if len(engine.rootObjects()) < 4:
+    engine.load(QUrl.fromLocalFile(str(HERE / "workshop-veil.qml")))
+    if len(engine.rootObjects()) < 5:
         sys.exit("workshop-launcher: failed to load the QML")
     ensure_xp()
     load_kwin_script("workshop-gamewatch")

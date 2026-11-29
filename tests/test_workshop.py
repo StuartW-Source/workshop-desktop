@@ -427,8 +427,22 @@ class Corners(unittest.TestCase):
     def test_switch_skips_unneeded_reloads(self):
         src = (SCRIPTS / "workshop-theme.py").read_text()
         self.assertIn("if deco_key != deco_was:", src)
-        self.assertIn('fade="--fade" in flags', src)
+        self.assertIn('veil="--instant" not in flags', src)
         self.assertNotIn("        wp.notify_widgets()", src)   # widgets follow the colour scheme
+
+    def test_veil(self):
+        """A switch happens behind the launcher's veil, on every screen, and the veil only lifts
+        once plasmashell has settled."""
+        theme = (SCRIPTS / "workshop-theme.py").read_text()
+        for needle in ('launcher_call("veilIn"', 'launcher_call("veilOut")', "def wait_settled("):
+            self.assertIn(needle, theme)
+        veil = (SCRIPTS / "workshop-veil.qml").read_text()
+        self.assertIn("LayerShell.Window.screen: modelData", veil)   # one surface per screen
+        self.assertIn("model: root.backend.screens", veil)
+        launcher = (SCRIPTS / "workshop-launcher.py").read_text()
+        for slot in ("def veilIn(self, image, colour)", "def veilOut(self)", "def veilState(self)"):
+            self.assertIn(slot, launcher)
+        self.assertFalse((SCRIPTS / "workshop-fade.qml").exists())
 
 
 class Detach(unittest.TestCase):

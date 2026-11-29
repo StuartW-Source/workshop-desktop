@@ -82,10 +82,11 @@ tells you when, and also when a Plasma update changed the screens Workshop resty
 | `amethyst` | indigo with amethyst purple and magenta, sparkles (from its wallpapers) |
 | `xp` | a fun throwback: bottom taskbar, start button and start menu, blue title bars, beige windows |
 
-Switch from the lamp in the tray, the quick panel, or `workshop-theme <name>`. A switch is
-direct and takes under a second (`--fade` adds a cross-fade cover), changing everything live: colour scheme, Plasma style, window
+Switch from the theme button on the bar, the quick panel, or `workshop-theme <name>`. A switch
+is one smooth dissolve of about two seconds: a softly blurred picture of the new theme's wallpaper
+fades in over every screen, everything changes underneath (colour scheme, Plasma style, window
 decoration, icons, cursor, fonts, bar, widgets, wallpaper and its effect, Kando, Konsole and
-Ghostty. Each theme is one file in `presets/themes/` (details in `docs/themes.md`).
+Ghostty), and it fades away once Plasma has settled (`--instant` switches without it). Each theme is one file in `presets/themes/` (details in `docs/themes.md`).
 
 - **Day and night**: switch themes by time (`workshop-theme auto on --day mist --night graphite
   --at 07:00 19:00`, or the theme switcher's card).

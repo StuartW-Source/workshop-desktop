@@ -82,9 +82,9 @@ Window {
             return;
         visible = false;
         mode = newMode;
-        const scr = Qt.application.screens.find(s => s.name === newInfo.screen);
+        const scr = backend.screens.find(s => s.name === newInfo.screen);   // QScreen, for layer-shell
         if (scr)
-            win.screen = scr;
+            win.LayerShell.Window.screen = scr;
         visible = true;
         strip.opacity = 0;
         strip.scale = 0.96;

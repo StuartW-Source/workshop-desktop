@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Switch the whole desktop between the Workshop themes.
 
-    workshop-theme graphite|mist|midnight|crimson|forest|lightning|amethyst|xp [--fade] [--no-wallpaper]
+    workshop-theme graphite|mist|midnight|crimson|forest|lightning|amethyst|xp [--instant] [--no-wallpaper]
     workshop-theme blur [0-15]        bar blur (no number: print it)
     workshop-theme current | list
     workshop-theme build            # only (re)generate theme files, apply nothing
@@ -19,6 +19,7 @@ Everything applies live: no logout. Already-open apps pick up fonts/icons when r
 import copy
 import importlib.util
 import json
+import os
 from concurrent.futures import ThreadPoolExecutor
 import re
 import shutil
@@ -569,10 +570,10 @@ def apply_wallpaper(t):
     wl.set_wallpaper(str(first if first and first.is_file() else imgs[0]), "all", keep=False, theme=t["name"])
 
 
-def apply(name, fade=False, wallpaper=True):
+def apply(name, veil=True, wallpaper=True):
     t = load(name)
 
-    def prepare():  # nothing here changes the screen, so it runs while the fade overlay starts
+    def prepare():  # nothing here changes the screen, so it runs while the veil fades in
         b = build(t)
         if t["cursor"].startswith("Workshop-Cursor-") and not (HOME / ".icons" / t["cursor"]).is_dir():
             sh(sys.executable, str(SCRIPTS / "workshop-cursors.py"), name)   # recoloured Bibata
@@ -588,8 +589,9 @@ def apply(name, fade=False, wallpaper=True):
 
     with ThreadPoolExecutor(1) as prep:
         prepared = prep.submit(prepare)
-        fader = start_fade() if fade else None
+        veiled = veil_in(t, wallpaper) if veil else False
         b = prepared.result()
+    current_layout_was = (WORKSHOP / "bar-layout").read_text().strip() if (WORKSHOP / "bar-layout").exists() else "workshop"
     try:
         ensure_workshop_bar(t)
         # Config writes that share a file stay in one sequence; independent ones run side by
@@ -659,8 +661,8 @@ def apply(name, fade=False, wallpaper=True):
         # changes, which this switch just did)
         print(f"theme: {t['title']}")
     finally:
-        if fader:
-            end_fade(fader)
+        if veiled:
+            veil_out(layout_changed=current_layout_was != t.get("layout", "workshop"))
 
 
 def set_bar_blur(level):
@@ -679,51 +681,82 @@ def set_bar_blur(level):
     print(f"bar blur: {level}")
 
 
-# ---- cross-fade ------------------------------------------------------------------------------
-# Screenshot all screens, cover them with it, apply the theme underneath, then fade the
-# screenshot out. A sentinel file tells the overlay when to fade.
-FADE_QML = SCRIPTS / "workshop-fade.qml"
+# ---- the veil -------------------------------------------------------------------------------
+# A theme switch restyles everything at once (colours, Plasma style, icons, cursor, wallpaper,
+# widgets), and plasmashell is busy for a moment doing it. The launcher (always running) covers
+# every screen with a softly blurred picture of the new theme's wallpaper (scripts/
+# workshop-veil.qml), the switch happens underneath, and once plasmashell has settled the veil
+# fades away: one smooth dissolve, never a frozen or half-restyled desktop. Without the
+# launcher the switch is simply direct.
+LAUNCHER = ["qdbus6", "org.workshop.Launcher", "/Launcher"]
 
 
-def start_fade():
-    if not FADE_QML.exists() or not shutil.which("qml6"):
-        return None
-    run = Path(f"/run/user/{subprocess.run(['id', '-u'], capture_output=True, text=True).stdout.strip()}") / "workshop-fade"
-    run.mkdir(parents=True, exist_ok=True)
-    shot, done = run / "shot.png", run / "done"
-    ready = run / "done.ready"
-    done.unlink(missing_ok=True)
-    ready.unlink(missing_ok=True)
-    shot.unlink(missing_ok=True)
-    sh("spectacle", "-b", "-n", "-f", "-o", str(shot))
-    for _ in range(40):
-        if shot.exists() and shot.stat().st_size > 0:
-            break
-        time.sleep(0.1)
-    if not shot.exists():
-        return None
-    env = dict(__import__("os").environ, QML_XHR_ALLOW_FILE_READ="1", QML_XHR_ALLOW_FILE_WRITE="1",  # this process only
-               QT_WAYLAND_SHELL_INTEGRATION="layer-shell")  # overlay layer: above the panels
-    proc = subprocess.Popen(["qml6", str(FADE_QML), "--", str(shot), str(done)], env=env,
-                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    # start as soon as the overlay is on screen (it writes `ready` after its first frame)
-    for _ in range(40):
-        if ready.exists():
-            break
-        time.sleep(0.025)
-    return proc, done
-
-
-def end_fade(fader):
-    if not fader:
-        return
-    proc, done = fader
-    time.sleep(0.6)  # let the new wallpaper load and plasmashell/KWin repaint before fading
-    done.write_text("1")
+def launcher_call(method, *args):
     try:
-        proc.wait(timeout=5)
-    except subprocess.TimeoutExpired:
-        proc.kill()
+        r = subprocess.run(LAUNCHER + [f"org.workshop.Launcher.{method}", *args],
+                           capture_output=True, text=True, timeout=2)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def theme_wallpaper(t):
+    """The picture the theme is about to show on the first screen (for the veil)."""
+    saved = wl.remembered(t["name"])
+    if saved:
+        return str(saved[0][1])
+    folder = HOME / "Pictures" / "Wallpapers" / t["wallpapers"]
+    imgs = sorted(f for f in folder.glob("*") if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}) \
+        if folder.is_dir() else []
+    first = folder / t["defaultWallpaper"] if t.get("defaultWallpaper") else None
+    pick = first if first and first.is_file() else (imgs[0] if imgs else None)
+    return str(pick) if pick else ""
+
+
+def veil_in(t, wallpaper=True):
+    """Fade the veil in; True once it covers the screens (False: no launcher, switch directly)."""
+    img = theme_wallpaper(t) if wallpaper else ""
+    if launcher_call("veilIn", img, t["colors"]["window"]) is None:
+        return False
+    deadline = time.monotonic() + 1.0   # picture decode (up to 0.3 s) + the 0.28 s fade
+    while time.monotonic() < deadline:
+        if launcher_call("veilState") == "shown":
+            break
+        time.sleep(0.03)
+    return True
+
+
+def plasmashell_ticks():
+    try:
+        pid = subprocess.run(["pgrep", "-xo", "plasmashell"], capture_output=True, text=True).stdout.split()[0]
+        f = Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()
+        return pid, int(f[11]) + int(f[12])
+    except (IndexError, OSError, ValueError):
+        return None, None
+
+
+def wait_settled(longest):
+    """Wait until plasmashell has finished restyling: under a fifth of a core for two samples in
+    a row (100 ms each), at least 0.3 s and at most `longest` seconds."""
+    hz = os.sysconf("SC_CLK_TCK")
+    start = time.monotonic()
+    calm = 0
+    pid, last = plasmashell_ticks()
+    while time.monotonic() - start < longest:
+        time.sleep(0.1)
+        now_pid, now = plasmashell_ticks()
+        busy = now is None or now_pid != pid or (now - last) / hz / 0.1 > 0.2
+        pid, last = now_pid, now
+        calm = 0 if busy else calm + 1
+        if calm >= 2 and time.monotonic() - start >= 0.3:
+            return
+
+
+def veil_out(layout_changed=False):
+    # a layout change (to or from XP) restarts plasmashell: give it longer
+    wait_settled(6.0 if layout_changed else 2.5)
+    time.sleep(0.12)   # one more frame or two for KWin
+    launcher_call("veilOut")
 
 
 # ---- automatic theme by time of day ---------------------------------------------------------
@@ -873,16 +906,16 @@ def main():
     elif cmd == "snapshot":
         cur = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else "graphite"
         for f in sorted(THEMES.glob("*.json")):
-            apply(f.stem, fade=False)
+            apply(f.stem, veil=False)
             time.sleep(2)
             sh("konsave", "-s", f"workshop-{f.stem}", "-f", quiet=False)
         if cur != "stock":
-            apply(cur, fade=False)
+            apply(cur, veil=False)
     else:
         # a theme switch may rebuild the bar and restart plasmashell: never run that inside it
         wp.detach_from_plasmashell()
-        # direct switch by default; --fade puts the old cross-fade cover back
-        apply(cmd, fade="--fade" in flags, wallpaper="--no-wallpaper" not in flags)
+        # behind the veil by default; --instant switches directly
+        apply(cmd, veil="--instant" not in flags, wallpaper="--no-wallpaper" not in flags)
 
 
 if __name__ == "__main__":
