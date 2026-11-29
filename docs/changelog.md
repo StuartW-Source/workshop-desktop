@@ -638,3 +638,13 @@ it, and wallpapers were written only to desktops on a screen. Now:
   shape and fonts change, never colours; XP keeps its own look. Changing the look re-applies
   the theme behind the veil and tells the styled widgets directly (the colours don't change, so
   they wouldn't notice otherwise). Saved in ~/.config/workshop/style (and in backups).
+
+## Audit (2026-11-29)
+- Unused code: none in the scripts (every top-level function and constant is used); the splash's
+  unused `ink` property removed. No unreferenced files.
+- Idle: plasmashell averages about 0.7 % of a core with music playing (visualizer and pulsing
+  wallpaper); nothing polls; the debug logging used while building the notification cards is gone.
+- A theme with a wallpaper picked for one screen loaded the theme's default there first and then
+  the pick (two decodes of a large image): the default now skips screens that have their own.
+- Changing the look while on XP no longer re-applies XP (it keeps its own look).
+- The font check (`fc-list`) runs once per switch instead of once per theme loaded.

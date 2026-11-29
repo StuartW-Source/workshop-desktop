@@ -274,11 +274,14 @@ def set_lockscreen(path):
     tmp.replace(link)
 
 
-def set_wallpaper(image, screen="all", keep=True, theme=None, **_ignored):
+def set_wallpaper(image, screen="all", keep=True, theme=None, skip=(), **_ignored):
     path = Path(image.removeprefix("file://")).expanduser().resolve()
     if not path.is_file():
         sys.exit(f"no such image: {path}")
-    cond = "true" if screen == "all" else f"d.screen === {int(screen)}"
+    # skip: screens (with "all") that get a picture of their own right after, so they don't
+    # load this one first
+    cond = (f"{json.dumps([int(s) for s in skip])}.indexOf(d.screen) < 0" if screen == "all"
+            else f"d.screen === {int(screen)}")
     if live_enabled():
         cfg = live_config(path, theme or current_theme())
         writes = "".join(f" d.writeConfig({json.dumps(k)}, {json.dumps(v)});" for k, v in cfg.items())
@@ -300,7 +303,7 @@ def set_wallpaper(image, screen="all", keep=True, theme=None, **_ignored):
              " if (d.screen < 0) off++; else n++; }); print(n + ' ' + off);")
     shown, off = (out.split() + ["0", "0"])[:2]
     print(f"set {path.name} on {shown} screen(s)" + (f" (and {off} screen(s) that are off)" if off != "0" else ""))
-    if str(screen) in ("all", "0"):
+    if (screen == "all" and "0" not in map(str, skip)) or str(screen) == "0":
         set_lockscreen(path)
     if keep:
         remember(current_theme(), screen, path)
@@ -332,8 +335,9 @@ def apply_theme(theme):
     if not pics:
         print(f"wallpaper: no pictures for {theme}, keeping the current wallpaper")
         return
+    own = [s for s, _ in pics if s != "all"]
     for screen, path in pics:
-        set_wallpaper(path, screen, keep=False, theme=theme)
+        set_wallpaper(path, screen, keep=False, theme=theme, skip=own if screen == "all" else ())
     apply_theme_desktops(theme)
 
 

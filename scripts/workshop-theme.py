@@ -18,6 +18,7 @@ Kando dial colours, Konsole profile, and the wallpaper (first image of its folde
 Everything applies live: no logout. Already-open apps pick up fonts/icons when restarted.
 """
 import copy
+import functools
 import importlib.util
 import json
 import os
@@ -139,10 +140,11 @@ def set_style(style):
     WORKSHOP.mkdir(parents=True, exist_ok=True)
     STYLE_FILE.write_text(style + "\n")
     cur = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else ""
-    if cur and (THEMES / f"{cur}.json").exists():
+    if cur and (THEMES / f"{cur}.json").exists() and load(cur).get("layout") != "xp":   # XP keeps its look
         apply(cur, restyle=True)
 
 
+@functools.lru_cache(maxsize=None)
 def font_installed(family):
     r = sh("fc-list", ":", "family")
     return any(family.lower() == name.strip().lower()

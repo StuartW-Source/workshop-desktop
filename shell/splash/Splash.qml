@@ -13,7 +13,6 @@ Rectangle {
 
     Kirigami.Theme.colorSet: Kirigami.Theme.View
     Kirigami.Theme.inherit: false
-    readonly property color ink: Kirigami.Theme.textColor
     readonly property color accent: Kirigami.Theme.highlightColor
     color: Kirigami.Theme.backgroundColor
 
