@@ -183,7 +183,7 @@ Setup scripts you may want again (in `scripts/`):
 ```bash
 tests/run.sh
 ```
-About 69 standard-library tests in under two seconds, never touching the running desktop:
+About 70 standard-library tests in under two seconds, never touching the running desktop:
 every script compiles and uses no undefined names, shell and QML syntax, theme files, the
 calculator, launcher search, wallpapers, cursors, icons, game mode, XP layout, settings, the
 restyled screens (installed and undone in a sandbox), the lock card's interface, the boot
@@ -191,15 +191,16 @@ splash, snap layouts, and that the installer covers every step and package.
 
 ## Performance
 
-Measured 28 Nov 2026 (Ryzen 7 9800X3D, RX 9070, two 1440p screens), a YouTube video playing,
-animated wallpaper visible on one screen, 30 s samples:
+Measured 29 Nov 2026 (Ryzen 7 9800X3D, RX 9070, two 1440p screens), animated wallpaper
+showing, 30 s samples:
 
 | | |
 |---|---|
-| plasmashell CPU | about 2.6 % of one core |
-| KWin CPU | about 6 % of one core (compositing the video and the animated wallpaper) |
-| plasmashell memory | about 560 MiB |
-| Workshop launcher (resident) | about 140 MiB, no measurable CPU |
+| plasmashell CPU | about 2.5 % of one core |
+| KWin CPU | about 5 % of one core (compositing the animated wallpaper) |
+| plasmashell memory | about 550 MiB |
+| Workshop launcher (resident) | about 145 MiB idle (about 180 MiB after a theme switch), no measurable CPU |
+| Theme switch | about 2 s (to or from XP about 9 s: the bar is rebuilt), all behind the veil |
 
 How it stays light: sensors update every 1–2 s and stop entirely in game mode; widgets get
 theme changes pushed to them instead of polling (tray widgets sleep on an inotify watcher);
@@ -208,7 +209,9 @@ visualizer runs at 30 fps and sleeps without audio; slow checks (updates, failed
 every 30 and 5 minutes; the launcher stays resident so it opens instantly, and loads the XP
 windows only when XP is used. The readout cards' extra sensors (clocks, VRAM, power, fan, cache,
 swap) only run while a card is open; snap layouts only watch the pointer while a window is being
-dragged; the restyled Alt+Tab, popups, lock and log-out screens cost nothing until they show.
+dragged; the restyled Alt+Tab, popups, lock and log-out screens cost nothing until they show;
+the theme-switch veil's windows exist only during a switch. No widget polls for theme changes
+(they follow the colour scheme or a sleeping file watcher).
 
 ## Layout
 

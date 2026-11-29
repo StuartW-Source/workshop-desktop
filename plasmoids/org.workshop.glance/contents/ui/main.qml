@@ -25,11 +25,15 @@ PlasmoidItem {
     S { id: temp; sensorId: "cpu/all/maximumTemperature" }
 
     property date now: new Date()
-    Timer { // clock: once a minute, on the minute
-        interval: 1000 * (60 - new Date().getSeconds())
+    Timer { // clock: just after each minute starts. Re-aimed every time (Qt's timers can fire a
+            // little early; a fixed 60 s left the clock a minute behind until the next tick)
+        interval: 1000 * (60 - new Date().getSeconds()) + 250
         running: true
         repeat: true
-        onTriggered: { root.now = new Date(); interval = 60000; }
+        onTriggered: {
+            root.now = new Date();
+            interval = 1000 * (60 - root.now.getSeconds()) + 250;
+        }
     }
 
     // one thin ring meter

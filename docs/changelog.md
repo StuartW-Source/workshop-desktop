@@ -501,3 +501,29 @@ no crash; a test guards both causes.
   Colorizer skips them), with the island's start padding; the plain-hiding status is gone
   entirely. Failed units are re-checked every minute (was 5), so both bars agree quickly.
 
+## Finish pass: smooth theme switch, audit, bugs (2026-11-29)
+- **Theme switch**: behind a veil drawn by the launcher (`scripts/workshop-veil.qml`): a softly
+  blurred picture of the new theme's wallpaper fades in on every screen (280 ms), the whole
+  switch happens underneath, and the veil fades out (520 ms) once plasmashell's CPU has calmed
+  (two 100 ms samples under a fifth of a core). The veil runs in the launcher's own process, so
+  it keeps animating while plasmashell is busy; nothing restyles in steps on screen. About 2 s
+  per switch (to/from XP ~9 s, covering the bar rebuild and Plasma restart). `--instant` skips
+  it; without the launcher the switch is direct. The old screenshot cover (`workshop-fade.qml`,
+  which froze the desktop) is gone. The veil lifts itself after 15 s whatever happens.
+- **Layer-shell surfaces on the right screen**: the veil and the snap-layouts overlay were placed
+  by QML's screen wrapper, which layer-shell ignores, so they could land on one screen. The
+  launcher now hands QML the real `QScreen` objects (`backend.screens`).
+- **Less polling**: the theme switcher no longer starts a Python process every minute on each
+  bar (it reads at start and when its popup opens); widgets no longer re-read the palette every
+  10 minutes (they read at start, then follow the colour scheme).
+- **Memory**: the veil's windows (about 65 MiB of buffers) exist only during a switch and the
+  launcher trims freed memory afterwards (idle ~145 MiB, ~180 MiB after a switch, was 210).
+- **Bugs**: the desktop clock card could stay a minute behind (a fixed 60 s timer that Qt may
+  fire early; it now re-aims at each next minute); the snap strip closes itself if KWin's drag
+  reports stop arriving; removed an unused import and an unused VRAM sensor.
+- **Checked**: every theme in turn (bar recolours each time), to XP and back, the wallpaper and
+  theme popups after each switch (the wallpaper switcher not opening was from when it lived in
+  the tray), picking wallpapers, launcher, clipboard, snap layouts, quick panel, game mode on/off,
+  health check, logs. The red SYS lamp is real: `openrazer-daemon` fails because the user isn't
+  in the `openrazer` group.
+

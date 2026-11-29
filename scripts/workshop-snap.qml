@@ -117,6 +117,7 @@ Window {
             win.showOn(newInfo, "keys");
         }
         function onSnapDrag(newInfo) {
+            dragAlive.restart();
             const p = newInfo.cursor;
             if (win.visible && win.mode === "drag") {
                 win.info = newInfo;
@@ -145,6 +146,14 @@ Window {
                 win.snap(dropInfo.id, h.layout, h.space, keep);
             }
         }
+    }
+
+    // while dragging, KWin reports the pointer many times a second; if the reports (or the drop)
+    // stop arriving, don't leave the strip on screen
+    Timer {
+        id: dragAlive
+        interval: 10000   // (a pointer held still sends nothing, so allow a long pause)
+        onTriggered: if (win.visible && win.mode === "drag") win.close()
     }
 
     // ---- snapping ----

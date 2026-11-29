@@ -33,11 +33,13 @@ Item {
         state = "in";
         screens.active = true;   // the windows exist only during a switch (they hold ~65 MiB of buffers)
         waitImage.restart();
+        safety.restart();
     }
     function finish() {
         if (state === "hidden")
             return;
         fadeIn.stop();
+        safety.stop();
         state = "out";
         fadeOut.restart();
     }
@@ -46,6 +48,12 @@ Item {
     function imageDone() {
         if (++ready >= screens.count && state === "in" && !fadeIn.running)
             fadeIn.restart();
+    }
+    // never cover the screens for good: if workshop-theme died before lifting the veil, lift it
+    Timer {
+        id: safety
+        interval: 15000
+        onTriggered: root.finish()
     }
     Timer {
         id: waitImage
