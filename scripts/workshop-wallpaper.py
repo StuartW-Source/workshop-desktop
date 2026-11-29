@@ -7,6 +7,7 @@
     workshop-wallpaper live on|off      # animated (Workshop Live) or plain still wallpapers
     workshop-wallpaper folders          # create the theme folders; JSON: folders and image counts
     workshop-wallpaper status           # JSON: current wallpaper and geometry per screen
+    workshop-wallpaper theme            # show the current theme's wallpapers again (every screen)
 
 Folders: one per theme under ~/Pictures/Wallpapers (graphite, mist, midnight, crimson, forest, lightning, amethyst, xp).
 
@@ -159,7 +160,7 @@ def save_live_settings(**change):
     LIVE_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
     LIVE_SETTINGS.write_text(json.dumps(cfg, indent=1) + "\n")
     inten = round(theme_intensity(current_theme()) * cfg["strength"] / 100)
-    js("desktopsForActivity(currentActivity()).forEach(function (d) {"
+    js("desktops().forEach(function (d) {"   # every desktop, also one whose screen is off right now
        f" if (d.wallpaperPlugin !== '{LIVE_PLUGIN}') return;"
        f" d.currentConfigGroup = ['Wallpaper', '{LIVE_PLUGIN}', 'General'];"
        f" d.writeConfig('Intensity', {inten});"
@@ -285,14 +286,51 @@ def set_wallpaper(image, screen="all", keep=True, theme=None, **_ignored):
         body = (" d.wallpaperPlugin = 'org.kde.image';"
                 " d.currentConfigGroup = ['Wallpaper', 'org.kde.image', 'General'];"
                 f" d.writeConfig('Image', {json.dumps(path.as_uri())});")
-    out = js("var n = 0; desktopsForActivity(currentActivity()).forEach(function (d) {"
-             f" if (!({cond})) return;" + body +
-             " n++; }); print(n);")
-    print(f"set {path.name} on {out.strip()} screen(s)")
+    # Every desktop Plasma has, not only those on a screen right now: a screen that is off or
+    # asleep (a game on the other monitor, standby) has no on-screen desktop, and kept the old
+    # theme's wallpaper when it came back. Off-screen desktops also drop per-desktop pictures,
+    # which belonged to the old theme.
+    off_screen = (f" if (d.screen < 0 && d.wallpaperPlugin === '{LIVE_PLUGIN}') {{"
+                  f" d.currentConfigGroup = ['Wallpaper', '{LIVE_PLUGIN}', 'General']; d.writeConfig('DesktopImages', ''); }}"
+                  if screen == "all" else "")
+    out = js("var n = 0, off = 0; desktops().forEach(function (d) {"
+             f" if (!({cond})) return;" + body + off_screen +
+             " if (d.screen < 0) off++; else n++; }); print(n + ' ' + off);")
+    shown, off = (out.split() + ["0", "0"])[:2]
+    print(f"set {path.name} on {shown} screen(s)" + (f" (and {off} screen(s) that are off)" if off != "0" else ""))
     if str(screen) in ("all", "0"):
         set_lockscreen(path)
     if keep:
         remember(current_theme(), screen, path)
+
+
+def theme_pictures(theme):
+    """[(screen, path)] a theme shows: the pictures last picked on it (one for all screens, plus
+    any per-screen picks), else its default picture (or the folder's first) on all screens."""
+    saved = remembered(theme)
+    if saved:
+        return saved
+    try:
+        t = json.loads((REPO / "presets" / "themes" / f"{theme}.json").read_text())
+    except (OSError, ValueError):
+        return []
+    folder = Path.home() / "Pictures" / "Wallpapers" / t.get("wallpapers", theme)
+    imgs = sorted(f for f in folder.glob("*") if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}) \
+        if folder.is_dir() else []
+    first = folder / t["defaultWallpaper"] if t.get("defaultWallpaper") else None
+    pick = first if first and first.is_file() else (imgs[0] if imgs else None)
+    return [("all", str(pick))] if pick else []
+
+
+def apply_theme(theme):
+    """Show a theme's wallpapers on every screen (also used when a screen comes back)."""
+    pics = theme_pictures(theme)
+    if not pics:
+        print(f"wallpaper: no pictures for {theme}, keeping the current wallpaper")
+        return
+    for screen, path in pics:
+        set_wallpaper(path, screen, keep=False, theme=theme)
+    apply_theme_desktops(theme)
 
 
 def main():
@@ -303,6 +341,8 @@ def main():
         print(json.dumps(folders()))
     elif a[0] == "status":
         print(json.dumps(status(), indent=2))
+    elif a[0] == "theme":
+        apply_theme(current_theme())
     elif a[0] == "live" and len(a) >= 2 and a[1] in ("on", "off"):
         # switch every screen between Workshop Live and the plain image plugin, same images
         LIVE_SWITCH.parent.mkdir(parents=True, exist_ok=True)

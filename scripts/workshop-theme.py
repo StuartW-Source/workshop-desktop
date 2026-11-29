@@ -553,23 +553,6 @@ def apply_kando(t):
 wl = load_module("wl", "workshop-wallpaper.py")
 
 
-def apply_wallpaper(t):
-    """The wallpaper last picked on this theme (per screen), else the folder's first image."""
-    saved = wl.remembered(t["name"])
-    if saved:
-        for screen, path in saved:
-            wl.set_wallpaper(path, screen, keep=False, theme=t["name"])
-        return
-    folder = HOME / "Pictures" / "Wallpapers" / t["wallpapers"]
-    imgs = sorted(f for f in folder.glob("*") if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}) \
-        if folder.is_dir() else []
-    if not imgs:
-        print(f"wallpaper: {folder} is empty, keeping the current wallpaper")
-        return
-    first = folder / t["defaultWallpaper"] if t.get("defaultWallpaper") else None
-    wl.set_wallpaper(str(first if first and first.is_file() else imgs[0]), "all", keep=False, theme=t["name"])
-
-
 def apply(name, veil=True, wallpaper=True):
     t = load(name)
 
@@ -643,8 +626,7 @@ def apply(name, veil=True, wallpaper=True):
             apply_widgets_palette(t)
             apply_desktop(t)
             if wallpaper:
-                apply_wallpaper(t)
-                wl.apply_theme_desktops(t["name"])
+                wl.apply_theme(t["name"])   # also the desktops of screens that are off
 
         jobs = [kdeglobals, kwin, plasmashell,
                 lambda: sh("plasma-apply-desktoptheme", b["plasmaStyle"]),
@@ -702,15 +684,8 @@ def launcher_call(method, *args):
 
 def theme_wallpaper(t):
     """The picture the theme is about to show on the first screen (for the veil)."""
-    saved = wl.remembered(t["name"])
-    if saved:
-        return str(saved[0][1])
-    folder = HOME / "Pictures" / "Wallpapers" / t["wallpapers"]
-    imgs = sorted(f for f in folder.glob("*") if f.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}) \
-        if folder.is_dir() else []
-    first = folder / t["defaultWallpaper"] if t.get("defaultWallpaper") else None
-    pick = first if first and first.is_file() else (imgs[0] if imgs else None)
-    return str(pick) if pick else ""
+    pics = wl.theme_pictures(t["name"])
+    return str(pics[0][1]) if pics else ""
 
 
 def veil_in(t, wallpaper=True):

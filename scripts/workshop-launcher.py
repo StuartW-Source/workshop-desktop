@@ -905,6 +905,14 @@ def run_daemon():
     watcher.directoryChanged.connect(lambda _: debounce.start())
 
     app.screenAdded.connect(lambda _s: backend.screensChanged.emit())
+    # A screen coming back (powered on, woken from a standby that disconnects it, re-plugged)
+    # gets the current theme's wallpapers again: if the theme changed while it was away, its
+    # desktop would otherwise still show the old theme's picture.
+    rewall = QTimer(singleShot=True, interval=4000)
+    rewall.timeout.connect(lambda: subprocess.Popen(
+        [sys.executable, str(HERE / "workshop-wallpaper.py"), "theme"], start_new_session=True,
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL))
+    app.screenAdded.connect(lambda _s: rewall.start())
     app.screenRemoved.connect(lambda _s: backend.screensChanged.emit())
     engine = QQmlApplicationEngine()
     engine.setInitialProperties({"backend": backend})

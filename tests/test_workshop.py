@@ -626,6 +626,34 @@ def xcursor(images):
     return bytes(out + toc + body)
 
 
+class ScreensOff(unittest.TestCase):
+    def test_wallpaper_reaches_screens_that_are_off(self):
+        """A theme switch while a monitor was off (gaming on the other one) left that screen on
+        the old theme's wallpaper: writes go to every desktop, and a returning screen gets the
+        theme's wallpapers again."""
+        wp = (SCRIPTS / "workshop-wallpaper.py").read_text()
+        setter = wp[wp.index("def set_wallpaper("):wp.index("def theme_pictures(")]
+        self.assertIn("desktops().forEach", setter)
+        self.assertNotIn("desktopsForActivity", setter)
+        launcher = (SCRIPTS / "workshop-launcher.py").read_text()
+        self.assertIn("app.screenAdded.connect(lambda _s: rewall.start())", launcher)
+        self.assertIn('"workshop-wallpaper.py"), "theme"', launcher)
+
+    def test_theme_pictures(self):
+        wl = load("workshop-wallpaper.py")
+        with tempfile.TemporaryDirectory() as d:
+            saved = wl.MEMORY
+            try:
+                wl.MEMORY = Path(d) / "mem.json"
+                pic = Path(d) / "a.jpg"
+                pic.write_bytes(b"x")
+                wl.MEMORY.write_text(json.dumps({"forest": {"all": str(pic), "1": str(pic)}}))
+                self.assertEqual(wl.theme_pictures("forest"), [("all", str(pic)), ("1", str(pic))])
+                self.assertEqual(wl.theme_pictures("no-such-theme"), [])
+            finally:
+                wl.MEMORY = saved
+
+
 class Cursors(unittest.TestCase):
     def test_recolour_maps_white_to_body_and_black_to_outline(self):
         wc = load("workshop-cursors.py")

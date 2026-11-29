@@ -538,3 +538,16 @@ no crash; a test guards both causes.
 - `workshop-failed-units`: R refreshes, C clears the list (system units ask for your password),
   Q quits; Workshop's own units show the exact fix.
 
+
+
+## Fix: a theme switch while gaming left one screen on the old wallpaper (2026-11-29)
+Switching from Amethyst to Crimson during a game set the wallpaper on only one screen
+("set ... on 1 screen(s)"): the other monitor was off or asleep, so Plasma listed no desktop for
+it, and wallpapers were written only to desktops on a screen. Now:
+- wallpaper writes go to every desktop Plasma has (`desktops()`), on a screen or not; off-screen
+  desktops also drop per-desktop pictures, which belonged to the old theme;
+- when a screen comes back (powered on, woken, re-plugged) the launcher re-applies the current
+  theme's wallpapers four seconds later (`workshop-wallpaper theme`, new);
+- the "which pictures does this theme show" logic lives in one place
+  (`workshop-wallpaper.theme_pictures` / `apply_theme`), used by theme switches, the veil and
+  returning screens.
