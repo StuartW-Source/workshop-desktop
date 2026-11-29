@@ -494,4 +494,10 @@ no crash; a test guards both causes.
   side, only while lit, and take no island padding (`kind()` in `workshop-bar.py` returns none
   for a self-hiding widget at an island's edge next to a fixed one); the CPU readout carries the
   pill's edge.
+- Follow-up: the pill's rounded left end still went missing after a lamp went out (seen by
+  opening the card while a warning cleared). Panel Colorizer rounds the end on the pill's first
+  widget and loses track when a widget hides or is (almost) empty. The warning lamps now never
+  hide: they are always the pill's first widget, a few px wide when nothing is lit (under that,
+  Colorizer skips them), with the island's start padding; the plain-hiding status is gone
+  entirely. Failed units are re-checked every minute (was 5), so both bars agree quickly.
 

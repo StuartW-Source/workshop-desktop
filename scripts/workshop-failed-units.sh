@@ -27,5 +27,5 @@ cat <<TIP
 ${d}Restart one:      sudo systemctl restart <unit>      (user: systemctl --user restart <unit>)
 Full log:         journalctl -u <unit> -b                  (user: journalctl --user -u <unit> -b)
 Clear the list:   sudo systemctl reset-failed            (user: systemctl --user reset-failed)
-The SYS lamp re-checks every 5 minutes.${r}
+The SYS lamp re-checks every minute.${r}
 TIP

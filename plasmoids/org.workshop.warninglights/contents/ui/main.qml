@@ -2,8 +2,9 @@
 //   TEMP  red    CPU >= 90 °C or GPU junction >= 100 °C      (sensors, 2 s)
 //   DISK  amber  less than 10 % free disk space                (sensor, 30 s)
 //   UPD   amber  pending updates (`checkupdates`)               (every 30 min)
-//   SYS   red    failed systemd units, system or user          (every 5 min)
-// In the bar only lit lamps are shown, and the widget hides itself when all is clear. Clicking a
+//   SYS   red    failed systemd units, system or user          (every minute)
+// In the bar only lit lamps are shown (with none lit the widget is an empty start of its pill,
+// never hidden: see below). Clicking a
 // lamp opens a card listing all four; UPD opens the CachyOS updater (cachy-update) and SYS an
 // overview of the failed units (workshop-failed-units), each in a terminal opened by the
 // launcher. On the desktop all lamps show.
@@ -54,11 +55,9 @@ PlasmoidItem {
     ]
     readonly property int litCount: lamps.filter(l => l.on).length
 
-    // bar: hidden while nothing is lit (Plasma panels skip HiddenStatus widgets)
-    // (`pinned`, not `expanded`: hiding the widget in the same moment its card closes made Plasma
-    // lay out a widget it was removing, and crash)
-    Plasmoid.status: inPanel && litCount === 0 && !pinned ? PlasmaCore.Types.HiddenStatus
-                                                             : PlasmaCore.Types.ActiveStatus
+    // The widget never leaves the bar: with nothing lit it is a few px wide, the empty start of
+    // its pill. Hiding it made Panel Colorizer lose track of which widget starts the pill (its
+    // end went square, or a gap was left), and hiding it as its card closed crashed Plasma.
 
     // ---- helper commands -------------------------------------------------------------------
     // prints the exit code, then the count. checkupdates exits 0 = updates, 2 = none, 1 = error
@@ -99,22 +98,7 @@ PlasmoidItem {
         Qt.callLater(() => { root.expanded = false; });   // after the click has been handled
     }
     // opening the card re-reads the failed units, so a fixed unit doesn't linger (cheap)
-    // kept on the bar while its card is open and for a moment after it closes
-    property bool pinned: false
-    onExpandedChanged: () => {
-        if (root.expanded) {
-            unpin.stop();
-            pinned = true;
-            root.run(root.failedCmd);
-        } else {
-            unpin.restart();
-        }
-    }
-    Timer {
-        id: unpin
-        interval: 800
-        onTriggered: root.pinned = false
-    }
+    onExpandedChanged: () => { if (root.expanded) root.run(root.failedCmd); }
     Timer {
         id: recheck
         interval: 120000   // after the update or a fix, look again
@@ -160,8 +144,8 @@ PlasmoidItem {
             root.run(root.updatesCmd);
         }
     }
-    Timer {   // failed services: every 5 minutes is plenty for a warning lamp
-        interval: 5 * 60 * 1000
+    Timer {   // failed services: once a minute (two quick systemctl calls), so every bar agrees soon
+        interval: 60 * 1000
         running: true
         repeat: true
         triggeredOnStart: true
@@ -202,16 +186,17 @@ PlasmoidItem {
     }
 
     compactRepresentation: Item {
-        // the lamps pad their own outer (left) side, so when they all go out nothing is left
-        // behind in the pill (the island edge padding belongs to the CPU readout next to them)
-        readonly property int pad: root.litCount > 0 ? Math.round(Kirigami.Units.smallSpacing * 2.5) : 0
-        Layout.minimumWidth: root.litCount > 0 ? lampRow.implicitWidth + pad : 0
+        // The first widget of its pill, always (Panel Colorizer rounds the pill's end on it and
+        // gives it the edge padding): with nothing lit it is empty; lit lamps sit in it with a
+        // little space on their right before the CPU readout.
+        readonly property int pad: Math.round(Kirigami.Units.smallSpacing * 1.5)
+        Layout.minimumWidth: root.litCount > 0 ? lampRow.implicitWidth + pad + 3 : 4   // never under a few px: Colorizer skips (and stops rounding) a near-empty widget
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
         Layout.fillHeight: true
         Row {
             id: lampRow
-            x: parent.pad
+            x: 3   // off the pill's rounded edge (the lamps' glow is wider than the lamp)
             anchors.verticalCenter: parent.verticalCenter
             spacing: Math.round(Kirigami.Units.smallSpacing * 0.75)
             // a fixed set of four (only the lit ones show): rebuilding the list every time a sensor

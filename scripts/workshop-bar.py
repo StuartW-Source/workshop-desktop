@@ -118,7 +118,9 @@ WIDGET_OVERRIDES = {
 
 # Widgets that hide themselves (no media / silence). An island containing one gives every
 # widget full padding on both sides, so whichever is left showing still sits inside it.
-SELF_HIDING = {"org.workshop.media", "luisbocanegra.audio.visualizer", "org.workshop.warninglights"}
+# (the warning lamps never hide: with nothing lit they are an empty start of the pill, so Panel
+# Colorizer always has the same first widget to round)
+SELF_HIDING = {"org.workshop.media", "luisbocanegra.audio.visualizer"}
 
 
 def read_old_panels(path=None):

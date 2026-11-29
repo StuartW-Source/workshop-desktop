@@ -362,11 +362,11 @@ class WarningCard(unittest.TestCase):
 
     def test_card_is_crash_safe(self):
         """Plasma crashed when the warning card closed: the widget hid itself in the same moment
-        (status bound to `expanded`), and the tiles were rebuilt with every sensor reading."""
+        (status bound to `expanded`), and the tiles were rebuilt with every sensor reading. Hiding
+        it at all also confused Panel Colorizer (the pill's end went square)."""
         qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
-        status = next(l for l in qml.splitlines() if "Plasmoid.status:" in l)
-        self.assertNotIn("expanded", status)
-        self.assertIn("!pinned", status)
+        # never hidden: no status binding at all (it shrinks to 0 px instead)
+        self.assertNotIn("Plasmoid.status:", qml)
         self.assertNotIn("model: root.lamps", qml)      # fixed repeaters, updated in place
         self.assertNotIn("model: root.litLamps", qml)
         self.assertIn("Qt.callLater(() => { root.expanded = false; })", qml)
@@ -378,13 +378,14 @@ class WarningCard(unittest.TestCase):
         self.assertIn("workshop-wait-change\\\" /var/log/pacman.log", qml)
         self.assertIn("root.run(root.updatesCmd);", qml[qml.index("id: afterPacman"):])
 
-    def test_hidden_lamps_leave_no_gap(self):
-        """The lamps pad themselves (only while lit); the island's edge padding is the CPU
-        readout's, so no island preset goes on the lamps."""
-        bar = (SCRIPTS / "workshop-bar.py").read_text()
-        self.assertIn("return None", bar[bar.index("def kind(i, w):"):])
+    def test_lamps_are_the_pills_permanent_start(self):
+        """Panel Colorizer rounds the pill's end on its first widget and loses track when a widget
+        hides or shrinks to (almost) nothing, so the warning lamps never hide: with nothing lit
+        they stay a few px wide as the pill's start."""
+        bar = load("workshop-bar.py")
+        self.assertNotIn("org.workshop.warninglights", bar.SELF_HIDING)
         qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
-        self.assertIn("root.litCount > 0 ? lampRow.implicitWidth + pad : 0", qml)
+        self.assertIn("root.litCount > 0 ? lampRow.implicitWidth + pad + 3 : 4", qml)
 
     def test_failed_units_overview_runs(self):
         r = subprocess.run(["bash", str(SCRIPTS / "workshop-failed-units.sh")], capture_output=True, text=True, timeout=20)
