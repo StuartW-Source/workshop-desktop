@@ -5,11 +5,51 @@ custom widgets, a keyboard-first launcher, a quick panel, snap layouts, animated
 eleven switchable themes, all applied live. Plasma's own Alt+Tab switcher, volume popups, lock
 and log-out screens and splash screens are restyled to match. Plasma 6 / Qt 6 only.
 
-| Graphite | Mist | Midnight |
-|---|---|---|
-| ![Graphite](docs/screenshots/graphite.jpg) | ![Mist](docs/screenshots/mist.jpg) | ![Midnight](docs/screenshots/midnight.jpg) |
+Every theme across two 2560×1440 screens, with its own wallpapers:
 
-More: [Crimson](docs/screenshots/crimson.jpg), [Forest](docs/screenshots/forest.jpg).
+**Graphite**
+
+![Graphite](docs/screenshots/graphite.jpg)
+
+**Mist**
+
+![Mist](docs/screenshots/mist.jpg)
+
+**Midnight**
+
+![Midnight](docs/screenshots/midnight.jpg)
+
+**Crimson**
+
+![Crimson](docs/screenshots/crimson.jpg)
+
+**Forest**
+
+![Forest](docs/screenshots/forest.jpg)
+
+**Lightning**
+
+![Lightning](docs/screenshots/lightning.jpg)
+
+**Amethyst**
+
+![Amethyst](docs/screenshots/amethyst.jpg)
+
+**Solar** — Goku on the left screen, Vegeta on the right (the same pair as Aurora)
+
+![Solar](docs/screenshots/solar.jpg)
+
+**Aurora** — the same Goku and Vegeta pair as Solar, in Aurora's colours
+
+![Aurora](docs/screenshots/aurora.jpg)
+
+**Kissa** — the bracket-and-text look, with its painted dusk hills
+
+![Kissa](docs/screenshots/kissa.jpg)
+
+**XP** — with Workshop's own painted hills
+
+![XP](docs/screenshots/xp.jpg)
 
 ## Install
 
