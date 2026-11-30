@@ -696,3 +696,6 @@ it, and wallpapers were written only to desktops on a screen. Now:
   parts so they stay lined up at the seam.
 - Fix: the wallpaper switcher and quick panel looked for the theme's folder in lower case, so
   the Forever theme (folder `Forever`) showed no pictures.
+- Fix: the wallpaper switcher only cleared its spinner after a "set", so after a Span it kept
+  spinning and ignored clicks. Any finished change clears it now, and a 30 s guard frees the
+  picker if a change never reports back.

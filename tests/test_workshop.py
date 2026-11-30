@@ -632,6 +632,11 @@ class Wallpapers(unittest.TestCase):
         self.assertGreater(right.getpixel((2400, 700))[2], 200)  # blue
         self.assertEqual(dict(self.wl.span_parts(wide, [(0, 2560, 0, 2560, 1440), (1, 0, 0, 2560, 1440)])), parts)
 
+    def test_picker_spinner_ends_after_a_span(self):
+        qml = (REPO / "plasmoids/org.workshop.wallpapers/contents/ui/main.qml").read_text()
+        self.assertNotIn('source.indexOf(" set ") >= 0', qml)   # a span's result must clear it too
+        self.assertIn("busyGuard", qml)
+
     def test_span_is_remembered_alone_and_ended_by_a_screen_pick(self):
         self.wl.remember("forest", "0", self.a)
         self.wl.remember("forest", "span", self.b)

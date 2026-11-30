@@ -77,8 +77,9 @@ PlasmoidItem {
                 }
             } else if (source === root.themeCmd) {
                 root.theme = out;
-            } else if (source.indexOf(" set ") >= 0) {
+            } else {   // a set or a span finished (whatever it printed)
                 root.busy = false;
+                busyGuard.stop();
                 root.refresh();
             }
         }
@@ -93,10 +94,17 @@ PlasmoidItem {
         run(themeCmd);
         run(tool + " status");
     }
+    // never stuck: if a change doesn't report back, the picker works again after a while
+    Timer {
+        id: busyGuard
+        interval: 30000
+        onTriggered: { root.busy = false; root.refresh(); }
+    }
     function apply(path) {
         if (busy)
             return;
         busy = true;
+        busyGuard.restart();
         if (span && screenCount > 1)
             run(tool + " span " + shq(path));
         else
