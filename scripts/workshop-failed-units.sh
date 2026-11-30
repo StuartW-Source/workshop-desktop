@@ -7,13 +7,28 @@ b=$'\e[1m'; d=$'\e[2m'; r=$'\e[0m'; red=$'\e[31m'; grn=$'\e[32m'; acc=$'\e[36m'
 REPO=$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)
 
 # how to fix the failures Workshop itself can cause
-hint() {
-  case $1 in
+# (systemd escapes "-" in autostart names: app-workshop\x2dcheck@autostart.service)
+hint() {   # $1: unit, $2: "" or "--user"
+  local u=$1 scope=$2 name
+  name=${u//\\x2d/-}
+  case $name in
     workshop-login-sync.*)
       printf '    %sfix: sudo %s/scripts/workshop-login-sync.sh --auto%s  (re-installs the watcher)\n' "$acc" "$REPO" "$r" ;;
-    workshop-*)
+    app-workshop-check@*)
+      printf '    %sfix: workshop-check%s  (shows what it found; it repairs what it can at login)\n' "$acc" "$r" ;;
+    app-workshop-launcher@*)
+      printf '    %sfix: systemd-run --user --collect --quiet workshop-launcher%s\n' "$acc" "$r" ;;
+    workshop-*|app-workshop-*)
       printf '    %sfix: re-run %s/install.sh --no-packages%s\n' "$acc" "$REPO" "$r" ;;
   esac
+  # and always the exact restart command and how to clear it once it's fixed
+  if [[ $scope == --user ]]; then
+    printf '    %srestart: systemctl --user restart \047%s\047%s\n' "$acc" "$u" "$r"
+    printf '    %sfixed already? clear it: systemctl --user reset-failed \047%s\047%s  (or press C)\n' "$d" "$u" "$r"
+  else
+    printf '    %srestart: sudo systemctl restart \047%s\047%s\n' "$acc" "$u" "$r"
+    printf '    %sfixed already? clear it: sudo systemctl reset-failed \047%s\047%s  (or press C)\n' "$d" "$u" "$r"
+  fi
 }
 
 show() {   # $1: "" (system) or "--user"
@@ -30,7 +45,7 @@ show() {   # $1: "" (system) or "--user"
     systemctl $scope status --no-pager --lines=0 "$u" 2>/dev/null | sed -n '2,3p' | sed 's/^ */    /'
     printf '    %slast log lines:%s\n' "$d" "$r"
     journalctl $scope -u "$u" -b -n 5 --no-pager -o cat 2>/dev/null | sed 's/^/      /'
-    hint "$u"
+    hint "$u" "$scope"
   done
   echo
 }

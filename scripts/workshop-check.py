@@ -264,6 +264,13 @@ def notify(problems, updated):
     run("notify-send", "--app-name=Workshop", "--icon=preferences-desktop-theme", title, body)
 
 
+def wait_for_theme_switch(longest=90):
+    """Wait while workshop-theme is applying a theme (it restyles everything for a few seconds)."""
+    end = time.time() + longest
+    while time.time() < end and run("pgrep", "-f", r"workshop-theme(\.py)? [a-z]").returncode == 0:
+        time.sleep(2)
+
+
 def install_autostart():
     AUTOSTART.parent.mkdir(parents=True, exist_ok=True)
     AUTOSTART.write_text(
@@ -282,11 +289,20 @@ def main():
         return
     if "--delay" in a:
         time.sleep(float(a[a.index("--delay") + 1]))   # let the session settle after login
+    if "--notify" in a:
+        wait_for_theme_switch()
     repaired = repair() if "--notify" in a or "--repair" in a else []
     if repaired:
         time.sleep(3)   # let a restarted launcher / plasmashell come up before checking
     results = checks(heal="--notify" in a)
     problems = [r for r in results if not r[0]]
+    if problems and "--notify" in a:
+        # a theme switch (the day/night schedule at login, say) or Plasma restarting can leave
+        # something half-applied for a moment: only report what is still wrong a little later
+        time.sleep(20)
+        wait_for_theme_switch()
+        results = checks(heal=True)
+        problems = [r for r in results if not r[0]]
     if "--json" in a:
         print(json.dumps([{"ok": ok, "area": ar, "message": m, "fix": f} for ok, ar, m, f in results], indent=1))
     elif "--notify" in a:
@@ -311,7 +327,9 @@ def main():
         for ok, area, msg, fix in results:
             print(f"  {'✓' if ok else '✗'} {area:9} {msg}" + ("" if ok or not fix else f"\n              → {fix}"))
         print(f"\n{'All good.' if not problems else f'{len(problems)} to fix.'}")
-    sys.exit(1 if problems else 0)
+    # at login the notification is the report: exiting 1 there would leave the autostart unit
+    # "failed" (and the SYS lamp lit) even after the problem is fixed
+    sys.exit(1 if problems and "--notify" not in a else 0)
 
 
 if __name__ == "__main__":

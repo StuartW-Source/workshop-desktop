@@ -661,3 +661,12 @@ it, and wallpapers were written only to desktops on a screen. Now:
 - **Quick panel battery at login**: when the first read finds no device (the mouse's receiver
   and the other battery services can still be starting), it asks again every 15 s, up to 8
   times, instead of waiting 5 minutes; so the bar beside the icon shows on every screen.
+
+## Fix: the login check lit the SYS lamp (2026-11-30)
+- The login self-check ran while the day/night schedule was switching theme, saw popup
+  animations switched off for a moment, and exited with an error: its autostart unit stayed
+  "failed" (SYS lamp lit) though nothing was wrong a minute later. At login it now waits for a
+  running theme switch, re-checks after 20 s before reporting anything, and reports by
+  notification only (it no longer fails its unit).
+- Failed units: every unit now shows its exact restart command and how to clear it once fixed;
+  Workshop's autostart units (names escaped as `app-workshop\x2d...`) get their own fix lines.

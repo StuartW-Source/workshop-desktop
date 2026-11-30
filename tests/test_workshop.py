@@ -717,6 +717,20 @@ class Kissa(unittest.TestCase):
         self.assertEqual(self.t["defaultWallpaper"], "kissa-dusk.png")
 
 
+class FailedUnits(unittest.TestCase):
+    def test_every_failed_unit_gets_restart_and_clear_commands(self):
+        sh = (SCRIPTS / "workshop-failed-units.sh").read_text()
+        self.assertIn('hint "$u" "$scope"', sh)
+        self.assertIn("systemctl --user restart", sh)
+        self.assertIn("reset-failed", sh)
+        self.assertIn("app-workshop-check@*", sh)   # autostart names arrive escaped (\x2d)
+
+    def test_login_check_never_leaves_a_failed_unit(self):
+        src = (SCRIPTS / "workshop-check.py").read_text()
+        self.assertIn('sys.exit(1 if problems and "--notify" not in a else 0)', src)
+        self.assertIn("wait_for_theme_switch()", src)
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")
