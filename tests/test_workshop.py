@@ -732,6 +732,15 @@ class FailedUnits(unittest.TestCase):
         self.assertIn("wait_for_theme_switch()", src)
 
 
+class Executables(unittest.TestCase):
+    def test_every_script_with_a_shebang_is_executable(self):
+        # a tool linked into ~/.local/bin that isn't executable fails with "permission denied"
+        for tool in load("workshop-check.py").TOOLS:   # the tools install-cli.sh links
+            f = next((SCRIPTS / (tool + ext) for ext in (".py", ".sh") if (SCRIPTS / (tool + ext)).exists()), None)
+            if f:
+                self.assertTrue(os.access(f, os.X_OK), f"{f.name} is not executable")
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")
@@ -907,6 +916,15 @@ class SelfRepair(unittest.TestCase):
 
 
 class ThemeMaker(unittest.TestCase):
+    def test_uses_the_pictures_own_wallpaper_folder(self):
+        tm = load("workshop-theme-maker.py")
+        own = tm.WALLS / "Forever"
+        own.mkdir(parents=True, exist_ok=True)
+        pic = own / "a.jpg"
+        pic.write_bytes(b"x")
+        self.assertEqual(tm.wallpaper_folder("forever", [pic]).name, "Forever")   # no second copy
+        self.assertEqual(tm.wallpaper_folder("forever", [TMP_HOME / "b.jpg"]), tm.WALLS / "forever")
+
     def test_picks_readable_colours(self):
         """A dark picture with a big orange area and a smaller blue one: orange accent, blue
         second, a dark field, text and accent readable on it."""

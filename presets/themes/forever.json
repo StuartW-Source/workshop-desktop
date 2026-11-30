@@ -1,0 +1,94 @@
+{
+  "name": "forever",
+  "title": "Forever",
+  "description": "Made from its wallpapers: #cca051 on a dark #160c0a field, #5a84cc as the second colour.",
+  "windowTint": 0.06,
+  "colors": {
+    "window": "#160c0a",
+    "view": "#110907",
+    "alt": "#1c0f0d",
+    "button": "#241512",
+    "header": "#160c0a",
+    "fg": "#f7ebe9",
+    "fgInactive": "#a8928d",
+    "accent": "#cca051",
+    "accent2": "#5a84cc",
+    "selectionFg": "#110907",
+    "negative": "#ef5a7a",
+    "neutral": "#e0b25b",
+    "positive": "#6cc58a"
+  },
+  "plasmaStyle": "workshop",
+  "icons": "Tela-circle-yellow-dark",
+  "cursor": "Workshop-Cursor-Forever",
+  "cursorColours": {
+    "body": "#faefed",
+    "outline": "#4c3813"
+  },
+  "font": "IBM Plex Sans",
+  "fontSize": 10,
+  "mono": "JetBrains Mono",
+  "monoSize": 10,
+  "klassy": {
+    "WindowCornerRadius": "18",
+    "ButtonShape": "ShapeSmallCircle",
+    "KwinBorderSize": "None",
+    "TitleAlignment": "AlignCenterFullWidth",
+    "DrawTitleBarSeparator": "false",
+    "TitleBarTopMargin": "4.5",
+    "TitleBarBottomMargin": "4.5",
+    "RoundAllCornersWhenNoBorders": "true"
+  },
+  "blurStrength": 10,
+  "islands": {
+    "bg": "#0f0807",
+    "bgAlpha": 0.94,
+    "border": "#cca051",
+    "borderAlpha": 0.14,
+    "radius": 16,
+    "shadow": "#000000",
+    "shadowAlpha": 0.35,
+    "shadowSize": 6,
+    "panelAlpha": 0,
+    "panelBlur": false,
+    "vMargin": 4
+  },
+  "widgets": {
+    "style": "minimal",
+    "ink": "#f7ebe9",
+    "dim": "#a8928d",
+    "bezel": "#362617",
+    "face": "#130a09",
+    "accent": "#cca051",
+    "needle": "#f7ebe9",
+    "led": "#cca051",
+    "glow": "#cca051",
+    "second": "#5a84cc",
+    "warn": "#e0b25b",
+    "danger": "#ef5a7a",
+    "ok": "#6cc58a"
+  },
+  "kando": {
+    "background-color": "#160c0a",
+    "ring-color": "#362617",
+    "tick-color": "rgba(247,235,233,0.35)",
+    "accent-color": "#cca051",
+    "icon-color": "#f7ebe9",
+    "text-color": "#f7ebe9"
+  },
+  "wallpapers": "Forever",
+  "desktop": "glance",
+  "live": {
+    "effect": "embers",
+    "tint": "#dec18e",
+    "intensity": 90
+  },
+  "defaultWallpaper": "Forever-Wallpaper.jpg",
+  "swatch": {
+    "color": "#2c1d12",
+    "ring": "#cca051",
+    "base": "#160c0a",
+    "accent": "#cca051"
+  },
+  "order": 80
+}

@@ -675,3 +675,13 @@ it, and wallpapers were written only to desktops on a screen. Now:
 - With nothing lit, the lamps widget was 4 px wide: after closing its card it was nearly
   impossible to click again. It now shows one dim, unlit lamp (brighter on hover and while the
   card is open), so updates, storage and services are always one click away.
+
+## Theme maker fixes, Forever theme (2026-11-30)
+- `workshop-theme-maker` (and five other scripts) were not executable: "permission denied".
+  Fixed, and a test checks every linked tool.
+- The theme maker keeps pictures in their own folder when they are already one folder in
+  ~/Pictures/Wallpapers (any capitalisation) instead of copying them to a second one; the
+  wallpaper picker no longer creates an empty lower-case folder beside it.
+- README: a worked example (dry run with preview, make, apply).
+- **Forever**, made from `~/Pictures/Wallpapers/Forever`: gold accent, steel-blue second colour,
+  dark red-brown windows, embers.

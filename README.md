@@ -136,7 +136,18 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
 - **Make your own**: `workshop-theme-maker <name> --from <folder or pictures>` picks the colours
   from your wallpapers (the dark field for windows and bar, the two strongest vivid colours for
   the accents), checks text stays readable, matches icons and the animated effect, and writes
-  the theme; it appears in the theme switcher and quick panel by itself.
+  the theme; it appears in the theme switcher and quick panel by itself. For example, with your
+  pictures in `~/Pictures/Wallpapers/Forever`:
+
+  ```bash
+  workshop-theme-maker forever --from ~/Pictures/Wallpapers/Forever --title Forever --dry-run --preview /tmp/forever.png
+  workshop-theme-maker forever --from ~/Pictures/Wallpapers/Forever --title Forever
+  workshop-theme forever
+  ```
+
+  The first only shows what it would pick (and saves a preview strip); the second writes
+  `presets/themes/forever.json`; the third applies it. `<name>` is lower case (letters, digits,
+  dashes); `--title` is what the switcher shows; `--force` replaces a theme you made before.
 - **Day and night**: switch themes by time (`workshop-theme auto on --day mist --night graphite
   --at 07:00 19:00`, or the theme switcher's card).
 - **Window corners**: floating windows rounded on all four corners, maximised (and full-height

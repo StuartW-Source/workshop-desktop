@@ -4,6 +4,13 @@
     workshop-theme-maker <name> --from <folder or images...> [--title Title] [--preview out.png]
     workshop-theme-maker <name> --from ... --dry-run          only print what it would pick
 
+    e.g. workshop-theme-maker forever --from ~/Pictures/Wallpapers/Forever --title Forever
+         workshop-theme forever
+
+<name> is the theme's id (lower case: letters, digits, dashes); --title is what the switcher
+shows (default: the name with a capital). --from takes a folder (every .jpg/.png/.webp in it)
+or picture files.
+
 It looks at the pictures (small copies, so it takes a moment), takes the dark field for the
 window and bar colours and the two most vivid, most present colours for the accents, checks
 that text and accents stay readable on the background (contrast), and writes
@@ -150,6 +157,17 @@ def effect(h):
 
 
 # ---- the theme ---------------------------------------------------------------------------------
+def wallpaper_folder(name, paths):
+    """The folder the theme's pictures live in: the pictures' own folder when they are already
+    one folder in ~/Pictures/Wallpapers (any capitalisation), else ~/Pictures/Wallpapers/<name>."""
+    parents = {Path(p).resolve().parent for p in paths}
+    if len(parents) == 1:
+        folder = parents.pop()
+        if folder.parent == WALLS.resolve():
+            return folder
+    return WALLS / name
+
+
 def make(name, title, paths):
     accent_hsv, accent2_hsv, base_h = pick(paths)
     bs = 0.55   # how much colour the dark field keeps
@@ -199,7 +217,7 @@ def make(name, title, paths):
             "tick-color": "rgba(%d,%d,%d,0.35)" % tuple(round(c * 255) for c in fg),
             "accent-color": hx(accent), "icon-color": hx(fg), "text-color": hx(fg),
         },
-        "wallpapers": name,
+        "wallpapers": wallpaper_folder(name, paths).name,
         "desktop": "glance",
         "live": {"effect": effect(ah), "tint": hx(mix(accent, (1, 1, 1), 0.35)), "intensity": 90},
         "defaultWallpaper": Path(paths[0]).name,
@@ -250,10 +268,10 @@ def main():
     if (THEMES / f"{name}.json").exists() and "--force" not in a:
         sys.exit(f"{name} already exists (--force replaces it)")
     (THEMES / f"{name}.json").write_text(json.dumps(t, indent=2, ensure_ascii=False) + "\n")
-    folder = WALLS / name
+    folder = wallpaper_folder(name, sources)
     folder.mkdir(parents=True, exist_ok=True)
     for s in sources:
-        if s.parent != folder:
+        if s.resolve().parent != folder.resolve():
             shutil.copy2(s, folder / s.name)
     print(f"wrote {THEMES / (name + '.json')} and {len(sources)} picture(s) in {folder}")
     print(f"apply it: workshop-theme {name}")

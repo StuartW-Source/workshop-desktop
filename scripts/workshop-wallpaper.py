@@ -38,8 +38,15 @@ def js(script):
 
 def folders():
     ROOT.mkdir(parents=True, exist_ok=True)
-    for t in THEMES:
-        (ROOT / t).mkdir(exist_ok=True)
+    have = {d.name.lower() for d in ROOT.iterdir() if d.is_dir()}
+    for t in THEMES:   # each theme's folder ("wallpapers" in its file: "Forever" for forever)
+        try:
+            name = json.loads((REPO / "presets" / "themes" / f"{t}.json").read_text()).get("wallpapers", t)
+        except (OSError, ValueError):
+            name = t
+        if name.lower() not in have:
+            (ROOT / name).mkdir(exist_ok=True)
+            have.add(name.lower())
     out = []
     for d in sorted(p for p in ROOT.iterdir() if p.is_dir()):
         n = sum(1 for f in d.iterdir() if f.suffix.lower() in IMAGE_EXT)
