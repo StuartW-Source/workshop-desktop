@@ -258,13 +258,48 @@ def apply_theme_desktops(theme):
     write_desktop_images({s: list(urls) for s in lists})
 
 
-def set_lockscreen(path):
-    """The lock screen shows the same (still) image as the first screen. Its colours and fonts
-    already follow the theme, since the lock screen reads the same kdeglobals."""
+LOCK_PLUGIN = "org.workshop.lockwall"
+
+
+def lock_fallback():
+    """The lock screen's picture for unlisted screens as it is now (the first screen's)."""
+    r = subprocess.run(["kreadconfig6", "--file", "kscreenlockerrc", "--group", "Greeter", "--group", "Wallpaper",
+                        "--group", "org.kde.image", "--group", "General", "--key", "Image"],
+                       capture_output=True, text=True)
+    from urllib.parse import unquote
+    return unquote(r.stdout.strip().removeprefix("file://")) or \
+        str((HOME / ".local" / "share" / "workshop" / "splash-wallpaper").resolve())
+
+
+def screen_pictures():
+    """{"x,y": image URL} of what each screen's desktop shows now (screens that are on)."""
+    out = js("var r = {}; desktops().forEach(function (d) { if (d.screen < 0) return;"
+             " var g = screenGeometry(d.screen), p = d.wallpaperPlugin;"
+             " d.currentConfigGroup = ['Wallpaper', p, 'General'];"
+             " var img = d.readConfig('Image'); if (img) r[g.x + ',' + g.y] = String(img); });"
+             " print(JSON.stringify(r));")
+    try:
+        return json.loads(out or "{}")
+    except ValueError:
+        return {}
+
+
+def sync_lockscreen(path):
+    """The lock screen shows each screen's own desktop picture (Workshop Lock wallpaper; `path`,
+    the first screen's, for any other screen), else, without the plugin, `path` everywhere.
+    Its colours and fonts already follow the theme (the lock screen reads the same kdeglobals)."""
+    uri = Path(path).as_uri()
     base = ["kwriteconfig6", "--file", "kscreenlockerrc", "--group", "Greeter"]
-    subprocess.run(base + ["--key", "WallpaperPlugin", "org.kde.image"], check=False)
+    # Plasma's own image plugin keeps `path` too: the fallback if Workshop Lock is ever missing
     subprocess.run(base + ["--group", "Wallpaper", "--group", "org.kde.image", "--group", "General",
-                           "--key", "Image", Path(path).as_uri()], check=False)
+                           "--key", "Image", uri], check=False)
+    if (HOME / ".local" / "share" / "plasma" / "wallpapers" / LOCK_PLUGIN).is_dir():
+        group = base + ["--group", "Wallpaper", "--group", LOCK_PLUGIN, "--group", "General"]
+        subprocess.run(group + ["--key", "Image", uri], check=False)
+        subprocess.run(group + ["--key", "Screens", json.dumps(screen_pictures())], check=False)
+        subprocess.run(base + ["--key", "WallpaperPlugin", LOCK_PLUGIN], check=False)
+    else:
+        subprocess.run(base + ["--key", "WallpaperPlugin", "org.kde.image"], check=False)
     # and the Workshop splash (scripts/workshop-shell.py) shows it at the next login
     link = HOME / ".local" / "share" / "workshop" / "splash-wallpaper"
     link.parent.mkdir(parents=True, exist_ok=True)
@@ -304,7 +339,9 @@ def set_wallpaper(image, screen="all", keep=True, theme=None, skip=(), **_ignore
     shown, off = (out.split() + ["0", "0"])[:2]
     print(f"set {path.name} on {shown} screen(s)" + (f" (and {off} screen(s) that are off)" if off != "0" else ""))
     if (screen == "all" and "0" not in map(str, skip)) or str(screen) == "0":
-        set_lockscreen(path)
+        sync_lockscreen(path)   # the first screen's picture is also the splash's
+    else:
+        sync_lockscreen(lock_fallback())
     if keep:
         remember(current_theme(), screen, path)
 

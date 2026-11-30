@@ -617,6 +617,22 @@ class Wallpapers(unittest.TestCase):
         self.assertEqual(saved["desktops"], {"1": str(self.b)})
         self.assertNotIn(("desktops", saved["desktops"]), self.wl.remembered("forest"))
 
+    def test_lock_screen_gets_each_screens_picture(self):
+        writes = []
+        fake = lambda cmd, **kw: writes.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", "")
+        plug = TMP_HOME / ".local/share/plasma/wallpapers/org.workshop.lockwall"
+        plug.mkdir(parents=True, exist_ok=True)
+        shown = {"0,0": "file:///left.png", "2560,0": "file:///right.png"}
+        with unittest.mock.patch.object(self.wl.subprocess, "run", fake), \
+                unittest.mock.patch.object(self.wl, "js", return_value=json.dumps(shown)):
+            self.wl.sync_lockscreen(self.a)
+        keys = {c[c.index("--key") + 1]: c[-1] for c in writes if "--key" in c}
+        self.assertEqual(json.loads(keys["Screens"]), shown)
+        self.assertEqual(keys["WallpaperPlugin"], "org.workshop.lockwall")
+        lock = REPO / "wallpapers/org.workshop.lockwall"
+        self.assertIn("root.Screen.virtualX", (lock / "contents/ui/main.qml").read_text())
+        self.assertIn('name="Screens"', (lock / "contents/config/main.xml").read_text())
+
     def test_a_pick_for_one_screen_still_sets_the_others(self):
         # remembered only for screen 0: the other screens get the theme's default, not whatever
         # the previous theme left there

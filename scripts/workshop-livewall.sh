@@ -6,9 +6,13 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)/wallpapers/org.workshop.livewall"
 /usr/lib/qt6/bin/qsb --glsl "100es,120,150" --hlsl 50 --msl 12 \
   -o "$here/contents/ui/shaders/wall.frag.qsb" "$here/contents/ui/shaders/wall.frag"
-if [[ -d "$HOME/.local/share/plasma/wallpapers/org.workshop.livewall" ]]; then
-  kpackagetool6 -t Plasma/Wallpaper -u "$here" >/dev/null && echo "updated org.workshop.livewall"
-else
-  kpackagetool6 -t Plasma/Wallpaper -i "$here" >/dev/null && echo "installed org.workshop.livewall"
-fi
+# and Workshop Lock (org.workshop.lockwall): the lock screen's wallpaper, each screen's own picture
+for pkg in "$here" "$(dirname "$here")/org.workshop.lockwall"; do
+  id="$(basename "$pkg")"
+  if [[ -d "$HOME/.local/share/plasma/wallpapers/$id" ]]; then
+    kpackagetool6 -t Plasma/Wallpaper -u "$pkg" >/dev/null && echo "updated $id"
+  else
+    kpackagetool6 -t Plasma/Wallpaper -i "$pkg" >/dev/null && echo "installed $id"
+  fi
+done
 echo "restart plasmashell to load a changed plugin: systemctl --user restart plasma-plasmashell"

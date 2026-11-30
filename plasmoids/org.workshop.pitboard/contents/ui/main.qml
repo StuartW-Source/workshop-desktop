@@ -175,6 +175,12 @@ PlasmoidItem {
                 root.mouseName = low ? low.name : "";
                 root.mouseBattery = low ? low.percent : -1;
                 root.mouseCharging = low ? low.charging : false;
+                // nothing yet (at login the mouse's receiver and the services that report the
+                // others can take a while to come up): ask again soon instead of in 5 minutes
+                if (!low && batteryRetry.tries < 8)
+                    batteryRetry.start();
+                else if (low)
+                    batteryRetry.tries = 8;   // found: back to the 5-minute rhythm
             } else if (src === root.topCmd) {
                 try { root.topApps = JSON.parse(out); } catch (e) { root.topApps = []; }
             } else if (src === root.themeCmd) {
@@ -233,6 +239,12 @@ PlasmoidItem {
         }
     }
 
+    Timer {
+        id: batteryRetry
+        property int tries: 0
+        interval: 15000
+        onTriggered: { tries++; root.run(root.batteryCmd); }
+    }
     Timer { // mouse battery: every 5 minutes
         interval: 300000
         running: true

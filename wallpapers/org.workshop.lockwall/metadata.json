@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Wallpaper",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Description": "For the lock screen: each screen shows the picture its desktop shows.",
+        "Icon": "preferences-desktop-wallpaper",
+        "Id": "org.workshop.lockwall",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Lock",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

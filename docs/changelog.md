@@ -649,3 +649,15 @@ it, and wallpapers were written only to desktops on a screen. Now:
 - Changing the look while on XP no longer re-applies XP (it keeps its own look).
 - The font check (`fc-list`) runs once per switch instead of once per theme loaded.
 - `backups/`: only the newest 10 bar backups are kept (each rebuild added one and nothing trimmed them); other files there are left alone.
+
+## Lock screen per screen, quick panel battery at login (2026-11-30)
+- **Lock screen shows each screen's own desktop picture** (Goku left and Vegeta right on Solar and
+  Aurora, say), not one picture everywhere. Plasma's lock screen has a single wallpaper setting
+  for all screens, so a small lock-screen wallpaper, Workshop Lock (`org.workshop.lockwall`),
+  picks each screen's picture by its position from a map that `workshop-wallpaper` rewrites
+  whenever a desktop picture changes (a theme switch, the wallpaper picker, a screen coming
+  back). Installed with the live wallpaper (`workshop-livewall.sh`); the health check looks for
+  both.
+- **Quick panel battery at login**: when the first read finds no device (the mouse's receiver
+  and the other battery services can still be starting), it asks again every 15 s, up to 8
+  times, instead of waiting 5 minutes; so the bar beside the icon shows on every screen.

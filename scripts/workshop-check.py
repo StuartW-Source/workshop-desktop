@@ -101,8 +101,8 @@ def checks(heal=False):
     gone = [w for w in want if not (LOCAL_PLASMOIDS / w).is_dir()]
     add(not gone, "widgets", f"{len(want)} Workshop widgets installed" if not gone
         else "not installed: " + ", ".join(gone), f"run {SCRIPTS}/workshop-plasmoids.sh")
-    lw = (HOME / ".local/share/plasma/wallpapers/org.workshop.livewall").is_dir()
-    add(lw, "widgets", "live wallpaper plugin installed" if lw else "live wallpaper plugin missing",
+    lw = all((HOME / ".local/share/plasma/wallpapers" / p).is_dir() for p in ("org.workshop.livewall", "org.workshop.lockwall"))
+    add(lw, "widgets", "wallpaper plugins installed (live, lock screen)" if lw else "a wallpaper plugin is missing",
         f"run {SCRIPTS}/workshop-livewall.sh")
 
     # patched copies of third-party widgets: stale once the package updates
