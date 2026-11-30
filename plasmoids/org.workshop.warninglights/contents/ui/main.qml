@@ -3,8 +3,8 @@
 //   DISK  amber  less than 10 % free disk space                (sensor, 30 s)
 //   UPD   amber  pending updates (`checkupdates`)               (every 30 min)
 //   SYS   red    failed systemd units, system or user          (every minute)
-// In the bar only lit lamps are shown (with none lit the widget is an empty start of its pill,
-// never hidden: see below). Clicking it opens a card listing all four: DISK opens a Storage
+// In the bar only lit lamps are shown (with none lit, one dim unlit lamp: the widget is never
+// hidden, see below). Clicking it opens a card listing all four: DISK opens a Storage
 // page (disk use and what's taking space, with clean-ups), UPD an Updates page (what's pending,
 // and Update now: the CachyOS updater), SYS the failed-units overview; commands run in a
 // terminal opened by the launcher (workshop-storage, workshop-failed-units, cachy-update).
@@ -56,8 +56,8 @@ PlasmoidItem {
     ]
     readonly property int litCount: lamps.filter(l => l.on).length
 
-    // The widget never leaves the bar: with nothing lit it is a few px wide, the empty start of
-    // its pill. Hiding it made Panel Colorizer lose track of which widget starts the pill (its
+    // The widget never leaves the bar: with nothing lit it shows one dim, unlit lamp at the
+    // start of its pill. Hiding it made Panel Colorizer lose track of which widget starts the pill (its
     // end went square, or a gap was left), and hiding it as its card closed crashed Plasma.
 
     // ---- helper commands -------------------------------------------------------------------
@@ -218,10 +218,11 @@ PlasmoidItem {
 
     compactRepresentation: Item {
         // The first widget of its pill, always (Panel Colorizer rounds the pill's end on it and
-        // gives it the edge padding): with nothing lit it is empty; lit lamps sit in it with a
-        // little space on their right before the CPU readout.
+        // gives it the edge padding): lit lamps sit in it with a little space on their right
+        // before the CPU readout; with nothing lit, one unlit lamp, dim, so the card (updates,
+        // storage, services) is always one easy click away.
         readonly property int pad: Math.round(Kirigami.Units.smallSpacing * 1.5)
-        Layout.minimumWidth: root.litCount > 0 ? lampRow.implicitWidth + pad + 3 : 4   // never under a few px: Colorizer skips (and stops rounding) a near-empty widget
+        Layout.minimumWidth: lampRow.implicitWidth + pad + 3
         Layout.preferredWidth: Layout.minimumWidth
         Layout.maximumWidth: Layout.minimumWidth
         Layout.fillHeight: true
@@ -241,9 +242,19 @@ PlasmoidItem {
                     size: Math.round(lampRow.parent.height * 0.55)
                 }
             }
+            Lamp {   // all clear: an unlit lamp, brighter on hover or while the card is open
+                visible: root.litCount === 0
+                info: ({ key: "OK", icon: Qt.resolvedUrl("shared/lamp-engine.svg"), color: workshopPalette.ok, on: false })
+                size: Math.round(lampRow.parent.height * 0.55)
+                opacity: lampMouse.containsMouse || root.expanded ? 1 : 0.6
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+            }
         }
         MouseArea {
+            id: lampMouse
             anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
             onClicked: root.expanded = !root.expanded
         }
     }

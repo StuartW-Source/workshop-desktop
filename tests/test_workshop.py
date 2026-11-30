@@ -409,11 +409,12 @@ class WarningCard(unittest.TestCase):
     def test_lamps_are_the_pills_permanent_start(self):
         """Panel Colorizer rounds the pill's end on its first widget and loses track when a widget
         hides or shrinks to (almost) nothing, so the warning lamps never hide: with nothing lit
-        they stay a few px wide as the pill's start."""
+        one dim, unlit lamp stays as the pill's start (and an easy way into the card)."""
         bar = load("workshop-bar.py")
         self.assertNotIn("org.workshop.warninglights", bar.SELF_HIDING)
         qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
-        self.assertIn("root.litCount > 0 ? lampRow.implicitWidth + pad + 3 : 4", qml)
+        self.assertIn("Layout.minimumWidth: lampRow.implicitWidth + pad + 3", qml)
+        self.assertIn("visible: root.litCount === 0", qml)   # the all-clear lamp
 
     def test_failed_units_overview_runs(self):
         r = subprocess.run(["bash", str(SCRIPTS / "workshop-failed-units.sh")], capture_output=True, text=True,

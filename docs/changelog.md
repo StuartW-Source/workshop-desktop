@@ -670,3 +670,8 @@ it, and wallpapers were written only to desktops on a screen. Now:
   notification only (it no longer fails its unit).
 - Failed units: every unit now shows its exact restart command and how to clear it once fixed;
   Workshop's autostart units (names escaped as `app-workshop\x2d...`) get their own fix lines.
+
+## Warning lamps: always clickable (2026-11-30)
+- With nothing lit, the lamps widget was 4 px wide: after closing its card it was nearly
+  impossible to click again. It now shows one dim, unlit lamp (brighter on hover and while the
+  card is open), so updates, storage and services are always one click away.
