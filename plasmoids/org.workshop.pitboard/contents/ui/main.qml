@@ -46,6 +46,14 @@ PlasmoidItem {
     // ---- helper commands -------------------------------------------------------------------
     readonly property string bin: "\"$HOME/.local/bin/"
     readonly property string batteryCmd: bin + "workshop-batteries\" 2>/dev/null"
+    // never stuck: a theme switch that doesn't report back (killed, or Plasma restarted around it) frees
+    // the panel after a while
+    Timer {
+        id: busyGuard
+        interval: 90000
+        onTriggered: { root.busy = false; root.run(root.themeCmd); }
+    }
+    onBusyChanged: busy ? busyGuard.restart() : busyGuard.stop()
     readonly property string topCmd: bin + "workshop-launcher\" top 8"
     readonly property string themeCmd: "cat \"$HOME/.config/workshop/theme\" 2>/dev/null"
     readonly property string blurCmd: "cat \"$HOME/.config/workshop/bar-blur\" 2>/dev/null"

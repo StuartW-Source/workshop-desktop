@@ -699,3 +699,7 @@ it, and wallpapers were written only to desktops on a screen. Now:
 - Fix: the wallpaper switcher only cleared its spinner after a "set", so after a Span it kept
   spinning and ignored clicks. Any finished change clears it now, and a 30 s guard frees the
   picker if a change never reports back.
+- Audit (busy states): the theme switcher and the quick panel get the same guard (90 s) so a
+  theme switch that never reports back cannot leave them stuck; a test checks that every widget
+  that waits on a command has one. Every command each widget runs has its result handled.
+- **Monochromatic**, made with the theme maker from `~/Pictures/Wallpapers/monochromatic`.

@@ -87,6 +87,14 @@ PlasmoidItem {
         { key: "classic", label: i18n("Classic") },
         { key: "kissa", label: i18n("Kissa") },
     ]
+    // never stuck: a switch that doesn't report back (killed, or Plasma restarted around it) frees
+    // the switcher after a while
+    Timer {
+        id: busyGuard
+        interval: 90000
+        onTriggered: { root.busy = false; root.run(root.readCmd); }
+    }
+    onBusyChanged: busy ? busyGuard.restart() : busyGuard.stop()
     function setStyle(key) {
         if (busy || key === style)
             return;

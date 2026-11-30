@@ -635,7 +635,13 @@ class Wallpapers(unittest.TestCase):
     def test_picker_spinner_ends_after_a_span(self):
         qml = (REPO / "plasmoids/org.workshop.wallpapers/contents/ui/main.qml").read_text()
         self.assertNotIn('source.indexOf(" set ") >= 0', qml)   # a span's result must clear it too
-        self.assertIn("busyGuard", qml)
+
+    def test_every_busy_widget_has_a_guard(self):
+        # a widget that sets busy and waits for a command's result must never stay stuck
+        for f in REPO.glob("plasmoids/*/contents/ui/main.qml"):
+            qml = f.read_text()
+            if re.search(r"\bbusy\s*=\s*true", qml):
+                self.assertIn("busyGuard", qml, f"{f.parent.parent.parent.name} can stay busy forever")
 
     def test_span_is_remembered_alone_and_ended_by_a_screen_pick(self):
         self.wl.remember("forest", "0", self.a)

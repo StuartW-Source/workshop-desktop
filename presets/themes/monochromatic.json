@@ -1,0 +1,94 @@
+{
+  "name": "monochromatic",
+  "title": "monochromatic",
+  "description": "Made from its wallpapers: #6dccbf on a dark #0a0d16 field, #6fcbcc as the second colour.",
+  "windowTint": 0.06,
+  "colors": {
+    "window": "#0a0d16",
+    "view": "#070a11",
+    "alt": "#0d101c",
+    "button": "#121624",
+    "header": "#0a0d16",
+    "fg": "#e9ecf7",
+    "fgInactive": "#8d94a8",
+    "accent": "#6dccbf",
+    "accent2": "#6fcbcc",
+    "selectionFg": "#070a11",
+    "negative": "#ef5a7a",
+    "neutral": "#e0b25b",
+    "positive": "#6cc58a"
+  },
+  "plasmaStyle": "workshop",
+  "icons": "Tela-circle-blue-dark",
+  "cursor": "Workshop-Cursor-monochromatic",
+  "cursorColours": {
+    "body": "#edf0fa",
+    "outline": "#134c45"
+  },
+  "font": "IBM Plex Sans",
+  "fontSize": 10,
+  "mono": "JetBrains Mono",
+  "monoSize": 10,
+  "klassy": {
+    "WindowCornerRadius": "18",
+    "ButtonShape": "ShapeSmallCircle",
+    "KwinBorderSize": "None",
+    "TitleAlignment": "AlignCenterFullWidth",
+    "DrawTitleBarSeparator": "false",
+    "TitleBarTopMargin": "4.5",
+    "TitleBarBottomMargin": "4.5",
+    "RoundAllCornersWhenNoBorders": "true"
+  },
+  "blurStrength": 10,
+  "islands": {
+    "bg": "#07090f",
+    "bgAlpha": 0.94,
+    "border": "#6dccbf",
+    "borderAlpha": 0.14,
+    "radius": 16,
+    "shadow": "#000000",
+    "shadowAlpha": 0.35,
+    "shadowSize": 6,
+    "panelAlpha": 0,
+    "panelBlur": false,
+    "vMargin": 4
+  },
+  "widgets": {
+    "style": "minimal",
+    "ink": "#e9ecf7",
+    "dim": "#8d94a8",
+    "bezel": "#1c2f34",
+    "face": "#090b13",
+    "accent": "#6dccbf",
+    "needle": "#e9ecf7",
+    "led": "#6dccbf",
+    "glow": "#6dccbf",
+    "second": "#6fcbcc",
+    "warn": "#e0b25b",
+    "danger": "#ef5a7a",
+    "ok": "#6cc58a"
+  },
+  "kando": {
+    "background-color": "#0a0d16",
+    "ring-color": "#1c2f34",
+    "tick-color": "rgba(233,236,247,0.35)",
+    "accent-color": "#6dccbf",
+    "icon-color": "#e9ecf7",
+    "text-color": "#e9ecf7"
+  },
+  "wallpapers": "monochromatic",
+  "desktop": "glance",
+  "live": {
+    "effect": "stars",
+    "tint": "#a0ded5",
+    "intensity": 90
+  },
+  "defaultWallpaper": "Monocromatic-Wallpaper.jpg",
+  "swatch": {
+    "color": "#16242a",
+    "ring": "#6dccbf",
+    "base": "#0a0d16",
+    "accent": "#6dccbf"
+  },
+  "order": 80
+}
