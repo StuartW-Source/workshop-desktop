@@ -202,7 +202,8 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
   hidden (optional) and the game registered with GameMode; everything restored afterwards.
 - **Animated wallpapers** (Workshop Live): your image with a slow drift and the theme's effect,
   which pulses with the music that's playing; paused behind fullscreen and maximised windows;
-  per-desktop wallpapers that cross-fade as you switch desktops.
+  per-desktop wallpapers that cross-fade as you switch desktops; one wide picture can span both
+  screens (wallpaper switcher → Span, or `workshop-wallpaper span <picture>`).
 - **Popups** open with the same short scale-and-fade as the launcher.
 - **Alt+Tab**: live window previews on a card, the current one ringed in the accent.
 - **Volume, brightness and other on-screen popups**: a slim pill with an accent bar.

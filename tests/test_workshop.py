@@ -618,6 +618,28 @@ class Wallpapers(unittest.TestCase):
         self.assertEqual(saved["desktops"], {"1": str(self.b)})
         self.assertNotIn(("desktops", saved["desktops"]), self.wl.remembered("forest"))
 
+    def test_span_cuts_each_screen_its_part(self):
+        from PIL import Image
+        self.wl.SPAN_DIR = TMP_HOME / "span"
+        wide = TMP_HOME / "wide.png"
+        im = Image.new("RGB", (400, 100), (255, 0, 0))
+        im.paste((0, 0, 255), (200, 0, 400, 100))   # left half red, right half blue
+        im.save(wide)
+        parts = dict(self.wl.span_parts(wide, [(0, 2560, 0, 2560, 1440), (1, 0, 0, 2560, 1440)]))
+        left, right = Image.open(parts[1]), Image.open(parts[0])   # screen 1 sits on the left
+        self.assertEqual(left.size, (2560, 1440))
+        self.assertGreater(left.getpixel((100, 700))[0], 200)    # red
+        self.assertGreater(right.getpixel((2400, 700))[2], 200)  # blue
+        self.assertEqual(dict(self.wl.span_parts(wide, [(0, 2560, 0, 2560, 1440), (1, 0, 0, 2560, 1440)])), parts)
+
+    def test_span_is_remembered_alone_and_ended_by_a_screen_pick(self):
+        self.wl.remember("forest", "0", self.a)
+        self.wl.remember("forest", "span", self.b)
+        self.assertEqual(self.wl.remembered("forest"), [("span", str(self.b))])
+        self.assertEqual(self.wl.theme_pictures("forest"), [("span", str(self.b))])
+        self.wl.remember("forest", "1", self.a)
+        self.assertNotIn("span", dict(self.wl.remembered("forest")))
+
     def test_lock_screen_gets_each_screens_picture(self):
         writes = []
         fake = lambda cmd, **kw: writes.append(cmd) or subprocess.CompletedProcess(cmd, 0, "", "")

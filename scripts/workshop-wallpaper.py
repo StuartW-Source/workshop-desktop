@@ -3,6 +3,8 @@
 
     workshop-wallpaper set <image> [--screen N | --screen all] [--no-remember]
     workshop-wallpaper set <image> --desktop N|current [--screen ...]   only on one virtual desktop
+    workshop-wallpaper span <image> [--no-remember]   one picture across all screens (made for two
+                                        monitors): each screen shows its part, by where it sits
     workshop-wallpaper desktops [clear]  # JSON: desktops and their own images; clear: same everywhere
     workshop-wallpaper live on|off      # animated (Workshop Live) or plain still wallpapers
     workshop-wallpaper folders          # create the theme folders; JSON: folders and image counts
@@ -93,7 +95,9 @@ def remember(theme, screen, path):
         return
     mem = load_memory()
     old = mem.get(theme, {})
-    entry = {k: v for k, v in old.items() if k == "desktops"} if screen == "all" else old
+    entry = {k: v for k, v in old.items() if k == "desktops"} if screen in ("all", "span") else old
+    if screen not in ("all", "span"):
+        entry.pop("span", None)   # a picture for one screen ends a spanned one
     entry[str(screen)] = str(path)
     mem[theme] = entry
     MEMORY.parent.mkdir(parents=True, exist_ok=True)
@@ -103,6 +107,8 @@ def remember(theme, screen, path):
 def remembered(theme):
     """{screen: path} for a theme, keeping only files that still exist ("all" first)."""
     entry = {k: v for k, v in load_memory().get(theme, {}).items() if k != "desktops"}
+    if "span" in entry:   # one picture across the screens: nothing per screen goes with it
+        entry = {"span": entry["span"]}
     keys = sorted(entry, key=lambda k: k != "all")
     return [(k, entry[k]) for k in keys if Path(entry[k]).is_file()]
 
@@ -316,6 +322,50 @@ def sync_lockscreen(path):
     tmp.replace(link)
 
 
+SPAN_DIR = HOME / ".local" / "share" / "workshop" / "span"
+
+
+def span_parts(image, screens):
+    """Cut one picture into each screen's part: the picture covers the box around all screens
+    (scaled to fill it, centred, never stretched out of shape), and each screen gets the piece
+    where it sits. screens: [(screen, x, y, w, h)]. Returns [(screen, part path)]; parts are
+    kept in ~/.local/share/workshop/span and reused while the picture and the screens stay the same."""
+    import hashlib
+    from PIL import Image
+    src = Path(image).expanduser().resolve()
+    x0, y0 = min(s[1] for s in screens), min(s[2] for s in screens)
+    W = max(s[1] + s[3] for s in screens) - x0
+    H = max(s[2] + s[4] for s in screens) - y0
+    key = hashlib.sha1(f"{src}:{src.stat().st_mtime_ns}:{screens}".encode()).hexdigest()[:10]
+    SPAN_DIR.mkdir(parents=True, exist_ok=True)
+    out = [(n, SPAN_DIR / f"{src.stem}-{key}-{n}.jpg") for n, *_ in screens]
+    if all(p.is_file() for _, p in out):
+        return [(n, str(p)) for n, p in out]
+    for old in SPAN_DIR.glob(f"{src.stem}-*.jpg"):   # parts for an older layout of this picture
+        old.unlink(missing_ok=True)
+    im = Image.open(src).convert("RGB")
+    scale = max(W / im.width, H / im.height)
+    im = im.resize((round(im.width * scale), round(im.height * scale)), Image.LANCZOS)
+    ox, oy = (im.width - W) // 2, (im.height - H) // 2
+    for (n, x, y, w, h), (_, part) in zip(screens, out):
+        im.crop((ox + x - x0, oy + y - y0, ox + x - x0 + w, oy + y - y0 + h)).save(part, quality=95)
+    return [(n, str(p)) for n, p in out]
+
+
+def span_wallpaper(image, keep=True, theme=None):
+    """One picture across every screen that is on (see span_parts)."""
+    screens = [(s["screen"], s["geometry"]["x"], s["geometry"]["y"], s["geometry"]["width"], s["geometry"]["height"])
+               for s in status()["screens"] if s["screen"] >= 0 and s["geometry"]["width"] > 0]
+    if len(screens) < 2:
+        return set_wallpaper(image, "all", keep=keep, theme=theme)
+    parts = span_parts(image, sorted(screens))
+    for n, part in parts:
+        set_wallpaper(part, n, keep=False, theme=theme)
+    if keep:
+        remember(current_theme(), "span", Path(image).expanduser().resolve())
+    print(f"spanned {Path(image).name} across {len(parts)} screens")
+
+
 def set_wallpaper(image, screen="all", keep=True, theme=None, skip=(), **_ignored):
     path = Path(image.removeprefix("file://")).expanduser().resolve()
     if not path.is_file():
@@ -326,6 +376,8 @@ def set_wallpaper(image, screen="all", keep=True, theme=None, skip=(), **_ignore
             else f"d.screen === {int(screen)}")
     if live_enabled():
         cfg = live_config(path, theme or current_theme())
+        if SPAN_DIR in path.parents:   # a part of a spanned picture: the parts must stay lined up
+            cfg["Drift"] = False
         writes = "".join(f" d.writeConfig({json.dumps(k)}, {json.dumps(v)});" for k, v in cfg.items())
         body = (f" d.wallpaperPlugin = '{LIVE_PLUGIN}';"
                 f" d.currentConfigGroup = ['Wallpaper', '{LIVE_PLUGIN}', 'General'];" + writes)
@@ -359,7 +411,7 @@ def theme_pictures(theme):
     Picks made for one screen only come after the default for all screens, so the other screens
     never keep the previous theme's picture."""
     saved = remembered(theme)
-    if any(screen == "all" for screen, _ in saved):
+    if any(screen in ("all", "span") for screen, _ in saved):
         return saved
     try:
         t = json.loads((REPO / "presets" / "themes" / f"{theme}.json").read_text())
@@ -379,9 +431,12 @@ def apply_theme(theme):
     if not pics:
         print(f"wallpaper: no pictures for {theme}, keeping the current wallpaper")
         return
-    own = [s for s, _ in pics if s != "all"]
+    own = [s for s, _ in pics if s not in ("all", "span")]
     for screen, path in pics:
-        set_wallpaper(path, screen, keep=False, theme=theme, skip=own if screen == "all" else ())
+        if screen == "span":
+            span_wallpaper(path, keep=False, theme=theme)
+        else:
+            set_wallpaper(path, screen, keep=False, theme=theme, skip=own if screen == "all" else ())
     apply_theme_desktops(theme)
 
 
@@ -410,6 +465,8 @@ def main():
             set_desktop_wallpaper(a[1], a[a.index("--desktop") + 1], screen, keep="--no-remember" not in a)
         else:
             set_wallpaper(a[1], screen, keep="--no-remember" not in a)
+    elif a[0] == "span" and len(a) >= 2:
+        span_wallpaper(a[1], keep="--no-remember" not in a)
     elif a[0] == "desktops":
         if len(a) > 1 and a[1] == "clear":
             write_desktop_images({s: [] for s in desktop_images("all")})

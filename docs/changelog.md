@@ -685,3 +685,14 @@ it, and wallpapers were written only to desktops on a screen. Now:
 - README: a worked example (dry run with preview, make, apply).
 - **Forever**, made from `~/Pictures/Wallpapers/Forever`: gold accent, steel-blue second colour,
   dark red-brown windows, embers.
+
+## Span one picture across both screens (2026-11-30)
+- Wallpaper switcher → **Span** (shown with more than one screen), or `workshop-wallpaper span
+  <picture>`: the picture covers the box around all screens (scaled to fill, centred, never
+  stretched out of shape) and each screen shows the part where it sits. The parts are cut once
+  into ~/.local/share/workshop/span and reused; the theme remembers the span (a later pick for
+  one screen ends it), a theme switch or a screen coming back re-cuts it for the current layout,
+  and the lock screen shows the parts too. The animated wallpaper's drift is off for spanned
+  parts so they stay lined up at the seam.
+- Fix: the wallpaper switcher and quick panel looked for the theme's folder in lower case, so
+  the Forever theme (folder `Forever`) showed no pictures.

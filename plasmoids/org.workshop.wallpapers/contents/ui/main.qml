@@ -1,5 +1,5 @@
 // Wallpaper picker for the current theme: rounded thumbnails of ~/Pictures/Wallpapers/<theme>.
-// Click one to set it on this screen (or all screens). Only the wallpaper changes: the theme and
+// Click one to set it on this screen (or all screens, or spanned across them). Only the wallpaper changes: the theme and
 // its colours stay as they are. Nothing runs until the popup opens.
 import QtQuick
 import QtCore
@@ -39,6 +39,8 @@ PlasmoidItem {
     property var current: ({})        // screen -> image url
     property bool busy: false
     property bool allScreens: false
+    property bool span: false            // one picture across every screen (made for two monitors)
+    property int screenCount: 1
     property bool thisDesktop: false     // only for the current virtual desktop
     TaskManager.VirtualDesktopInfo { id: vdi }
     readonly property bool manyDesktops: vdi.numberOfDesktops > 1
@@ -68,6 +70,7 @@ PlasmoidItem {
                     const cur = {};
                     st.screens.forEach(s => cur[s.screen] = s.image);
                     root.screen = root.screenFrom(st.screens);
+                    root.screenCount = st.screens.filter(s => s.screen >= 0).length;
                     root.current = cur;
                 } catch (e) {
                     console.warn("workshop wallpapers: bad status output", out);
@@ -94,8 +97,11 @@ PlasmoidItem {
         if (busy)
             return;
         busy = true;
-        run(tool + " set " + shq(path) + " --screen " + (allScreens ? "all" : screen)
-            + (thisDesktop && manyDesktops ? " --desktop current" : ""));
+        if (span && screenCount > 1)
+            run(tool + " span " + shq(path));
+        else
+            run(tool + " set " + shq(path) + " --screen " + (allScreens ? "all" : screen)
+                + (thisDesktop && manyDesktops ? " --desktop current" : ""));
     }
 
     onExpandedChanged: () => { if (root.expanded) root.refresh(); }
@@ -150,9 +156,18 @@ PlasmoidItem {
                 onToggled: root.thisDesktop = checked
             }
             PlasmaComponents.Switch {
+                visible: !root.span || root.screenCount < 2
                 text: i18n("All screens")
                 checked: root.allScreens
                 onToggled: root.allScreens = checked
+            }
+            PlasmaComponents.Switch {   // one wide picture across the screens, each showing its part
+                visible: root.screenCount > 1
+                text: i18n("Span")
+                checked: root.span
+                onToggled: root.span = checked
+                PlasmaComponents.ToolTip.text: i18n("Stretch one picture across all screens (for pictures made for two monitors)")
+                PlasmaComponents.ToolTip.visible: hovered
             }
             PlasmaComponents.ToolButton {
                 icon.name: "folder-open"
@@ -160,10 +175,11 @@ PlasmoidItem {
                 text: i18n("Open folder")
                 PlasmaComponents.ToolTip.text: text
                 PlasmaComponents.ToolTip.visible: hovered
-                onClicked: Qt.openUrlExternally("file://" + root.home + "/Pictures/Wallpapers/" + root.theme)
+                onClicked: Qt.openUrlExternally("file://" + root.home + "/Pictures/Wallpapers/" + grid.folderName)
             }
         }
         WallpaperGrid {
+            id: grid
             Layout.fillWidth: true
             Layout.fillHeight: true
             theme: root.theme

@@ -17,7 +17,24 @@ Item {
     signal picked(string path)
 
     readonly property string home: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString()
-    readonly property string folderUrl: theme ? home + "/Pictures/Wallpapers/" + theme : ""
+    // the theme's folder, whatever its capitalisation (the theme maker keeps your own folder name:
+    // "Forever" for the theme forever)
+    FolderListModel {
+        id: folders
+        folder: grid.home + "/Pictures/Wallpapers"
+        showFiles: false
+        showDirs: true
+    }
+    readonly property string folderName: {
+        const want = grid.theme.toLowerCase();
+        for (let i = 0; i < folders.count; i++) {
+            const n = folders.get(i, "fileName");
+            if (n && n.toLowerCase() === want)
+                return n;
+        }
+        return grid.theme;
+    }
+    readonly property string folderUrl: theme ? home + "/Pictures/Wallpapers/" + folderName : ""
 
     FolderListModel {
         id: files
@@ -109,7 +126,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             opacity: 0.7
-            text: i18n("No wallpapers for this theme yet. Add images to ~/Pictures/Wallpapers/%1", grid.theme)
+            text: i18n("No wallpapers for this theme yet. Add images to ~/Pictures/Wallpapers/%1", grid.folderName)
         }
         PlasmaComponents.Button {
             Layout.alignment: Qt.AlignHCenter
