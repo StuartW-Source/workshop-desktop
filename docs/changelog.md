@@ -703,3 +703,9 @@ it, and wallpapers were written only to desktops on a screen. Now:
   theme switch that never reports back cannot leave them stuck; a test checks that every widget
   that waits on a command has one. Every command each widget runs has its result handled.
 - **Monochromatic**, made with the theme maker from `~/Pictures/Wallpapers/monochromatic`.
+
+## Quick panel: notification rows (2026-12-01)
+- A notification row in the quick panel ran its app's default action and closed itself on any
+  click, so a notice with no visible text (the Lodestone install notice) looked like empty space
+  that vanished. Rows now always show a title (the summary, else the first line of the text, else
+  the app's name) and only react to a click when they have an action to run.

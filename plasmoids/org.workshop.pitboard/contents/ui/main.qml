@@ -607,7 +607,14 @@ PlasmoidItem {
         width: ListView.view ? ListView.view.width : implicitWidth
         height: Kirigami.Units.gridUnit * 3.1
         radius: 14
-        color: nrMouse.containsMouse ? root.tileHover : root.tileBg
+        // only a row with an action reacts (and closes when clicked): the rest are plain, so a
+        // click on a notice that has nothing to open doesn't make it vanish
+        readonly property bool actionable: !!nr.model.hasDefaultAction
+        // a title even when the app sent no summary: its text, else its name
+        readonly property string title: nr.model.summary
+            || (nr.model.body || "").replace(/<[^>]*>/g, "").split("\n")[0]
+            || nr.model.applicationName || i18n("Notification")
+        color: nr.actionable && nrMouse.containsMouse ? root.tileHover : root.tileBg
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: Kirigami.Units.largeSpacing
@@ -625,7 +632,7 @@ PlasmoidItem {
                     Layout.fillWidth: true
                     PlasmaComponents.Label {
                         Layout.fillWidth: true
-                        text: nr.model.summary || nr.model.applicationName || ""
+                        text: nr.title
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                     }
@@ -637,7 +644,8 @@ PlasmoidItem {
                 }
                 PlasmaComponents.Label {
                     Layout.fillWidth: true
-                    text: (nr.model.body || "").replace(/<[^>]*>/g, "")
+                    // the body, or the app's name when the title came from the body
+                    text: nr.model.summary ? (nr.model.body || "").replace(/<[^>]*>/g, "") : (nr.model.applicationName || "")
                     opacity: 0.7
                     elide: Text.ElideRight
                     maximumLineCount: 1
@@ -654,11 +662,10 @@ PlasmoidItem {
             id: nrMouse
             anchors.fill: parent
             anchors.rightMargin: Kirigami.Units.gridUnit * 2.4
+            enabled: nr.actionable
             hoverEnabled: true
-            onClicked: {
-                if (nr.model.hasDefaultAction)
-                    notifs.invokeDefaultAction(notifs.index(nr.index, 0), NotificationManager.Notifications.Close);
-            }
+            cursorShape: nr.actionable ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: notifs.invokeDefaultAction(notifs.index(nr.index, 0), NotificationManager.Notifications.Close)
         }
     }
 

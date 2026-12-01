@@ -1,0 +1,94 @@
+{
+  "name": "portal",
+  "title": "portal",
+  "description": "Made from its wallpapers: #2590cc on a dark #12160a field, #cc9125 as the second colour.",
+  "windowTint": 0.06,
+  "colors": {
+    "window": "#12160a",
+    "view": "#0e1107",
+    "alt": "#171c0d",
+    "button": "#1e2412",
+    "header": "#12160a",
+    "fg": "#f3f7e9",
+    "fgInactive": "#a0a88d",
+    "accent": "#2590cc",
+    "accent2": "#cc9125",
+    "selectionFg": "#0e1107",
+    "negative": "#ef5a7a",
+    "neutral": "#e0b25b",
+    "positive": "#6cc58a"
+  },
+  "plasmaStyle": "workshop",
+  "icons": "Tela-circle-blue-dark",
+  "cursor": "Workshop-Cursor-portal",
+  "cursorColours": {
+    "body": "#f6faed",
+    "outline": "#13384c"
+  },
+  "font": "IBM Plex Sans",
+  "fontSize": 10,
+  "mono": "JetBrains Mono",
+  "monoSize": 10,
+  "klassy": {
+    "WindowCornerRadius": "18",
+    "ButtonShape": "ShapeSmallCircle",
+    "KwinBorderSize": "None",
+    "TitleAlignment": "AlignCenterFullWidth",
+    "DrawTitleBarSeparator": "false",
+    "TitleBarTopMargin": "4.5",
+    "TitleBarBottomMargin": "4.5",
+    "RoundAllCornersWhenNoBorders": "true"
+  },
+  "blurStrength": 10,
+  "islands": {
+    "bg": "#0d0f07",
+    "bgAlpha": 0.94,
+    "border": "#2590cc",
+    "borderAlpha": 0.14,
+    "radius": 16,
+    "shadow": "#000000",
+    "shadowAlpha": 0.35,
+    "shadowSize": 6,
+    "panelAlpha": 0,
+    "panelBlur": false,
+    "vMargin": 4
+  },
+  "widgets": {
+    "style": "minimal",
+    "ink": "#f3f7e9",
+    "dim": "#a0a88d",
+    "bezel": "#152c2d",
+    "face": "#101309",
+    "accent": "#2590cc",
+    "needle": "#f3f7e9",
+    "led": "#2590cc",
+    "glow": "#2590cc",
+    "second": "#cc9125",
+    "warn": "#e0b25b",
+    "danger": "#ef5a7a",
+    "ok": "#6cc58a"
+  },
+  "kando": {
+    "background-color": "#12160a",
+    "ring-color": "#152c2d",
+    "tick-color": "rgba(243,247,233,0.35)",
+    "accent-color": "#2590cc",
+    "icon-color": "#f3f7e9",
+    "text-color": "#f3f7e9"
+  },
+  "wallpapers": "portal",
+  "desktop": "glance",
+  "live": {
+    "effect": "stars",
+    "tint": "#71b7de",
+    "intensity": 90
+  },
+  "defaultWallpaper": "Portal.jpg",
+  "swatch": {
+    "color": "#142421",
+    "ring": "#2590cc",
+    "base": "#12160a",
+    "accent": "#2590cc"
+  },
+  "order": 80
+}

@@ -774,6 +774,14 @@ class Executables(unittest.TestCase):
                 self.assertTrue(os.access(f, os.X_OK), f"{f.name} is not executable")
 
 
+class QuickPanelNotes(unittest.TestCase):
+    def test_a_notification_row_always_has_a_title_and_only_acts_when_it_can(self):
+        qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
+        self.assertIn("readonly property bool actionable", qml)
+        self.assertIn("enabled: nr.actionable", qml)
+        self.assertIn('nr.model.applicationName || i18n("Notification")', qml)   # never a blank row
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")
