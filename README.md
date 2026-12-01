@@ -2,7 +2,7 @@
 
 A complete custom desktop for **KDE Plasma 6** on **CachyOS (Wayland)**: a floating pill bar,
 custom widgets, a keyboard-first launcher, a quick panel, snap layouts, animated wallpapers and
-eleven switchable themes, all applied live. Plasma's own Alt+Tab switcher, volume popups, lock
+fourteen switchable themes, all applied live. Plasma's own Alt+Tab switcher, volume popups, lock
 and log-out screens and splash screens are restyled to match. Plasma 6 / Qt 6 only.
 
 Every theme across two 2560×1440 screens, with its own wallpapers:
@@ -47,9 +47,65 @@ Every theme across two 2560×1440 screens, with its own wallpapers:
 
 ![Kissa](docs/screenshots/kissa.jpg)
 
+**Forever** — made from its own wallpaper with the theme maker
+
+![Forever](docs/screenshots/forever.jpg)
+
+**Monochromatic** — made from its wallpaper with the theme maker
+
+![Monochromatic](docs/screenshots/monochromatic.jpg)
+
+**Portal** — one picture spanned across both screens
+
+![Portal](docs/screenshots/portal.jpg)
+
 **XP** — with Workshop's own painted hills
 
 ![XP](docs/screenshots/xp.jpg)
+
+## A tour
+
+Everything below is Workshop's own, drawn in the current theme's colours (shown in Crimson here); a theme switch restyles all of it.
+
+### Launcher
+
+`Meta` (or `Alt+F1`): apps, files, settings, a calculator, unit and currency conversion, emoji (`:`), web search (`?`) and system actions, in one box. Categories along the top; the folders view opens on your recent files.
+
+| Convert units | Find an app | Calculate |
+|---|---|---|
+| ![Launcher converting 12 km to miles](docs/screenshots/launcher-convert.jpg) | ![Launcher finding Konsole](docs/screenshots/launcher-apps.jpg) | ![Launcher calculating 2^10*3](docs/screenshots/launcher-calc.jpg) |
+
+### Quick menu
+
+The toggle button on the bar (with the mouse's battery beside it). Do Not Disturb, night light, mic, output, game mode, the battery of every device that reports one, your latest notifications, most used apps, shortcuts and power, with a Settings page for the look, bar blur, the animated wallpaper and more.
+
+| Quick menu | Workshop settings |
+|---|---|
+| ![Quick menu](docs/screenshots/quick-menu.jpg) | ![Workshop settings](docs/screenshots/quick-settings.jpg) |
+
+### The system lamps (the island's first button)
+
+Lit only when something needs you (temperature, disk space, pending updates, failed services); otherwise one dim lamp keeps the card a click away. Updates and storage open pages with the actual packages and clean-ups; each clean-up runs in a terminal so anything that needs your password asks there.
+
+| The lamps | Storage | Updates |
+|---|---|---|
+| ![System lamps card](docs/screenshots/system-card.jpg) | ![Storage page](docs/screenshots/storage-card.jpg) | ![Updates page](docs/screenshots/updates-card.jpg) |
+
+### Switchers
+
+Theme switcher (any theme, in the Classic or the Kissa look) and the wallpaper switcher (this screen, all screens, or one picture spanned across both).
+
+| Themes and looks | Wallpapers |
+|---|---|
+| ![Theme switcher](docs/screenshots/theme-switcher.jpg) | ![Wallpaper switcher](docs/screenshots/wallpaper-switcher.jpg) |
+
+### Around the desktop
+
+| Lock screen | Notification | Volume | Desktop card |
+|---|---|---|---|
+| ![Lock screen](docs/screenshots/lock-screen.jpg) | ![Notification card](docs/screenshots/notification.jpg) | ![Volume popup](docs/screenshots/volume-osd.jpg) | ![Desktop card](docs/screenshots/desktop-card.jpg) |
+
+The lock screen shows each screen's own desktop picture over the blurred wallpaper; notifications are cards with a stripe that counts down; the volume, brightness and other popups share the style; and the desktop has a clock and gauges card. More in the feature list below: Alt+Tab with live previews, snap layouts (`Meta+Z`), clipboard history (`Meta+V`), the Kando pie menu, game mode, day and night themes and device batteries.
 
 ## Install
 
@@ -123,6 +179,9 @@ tells you when, and also when a Plasma update changed the screens Workshop resty
 | `solar` | a blaze of orange on near-black, violet glow, embers (made by the theme maker) |
 | `aurora` | a cyan glow on deep night, warm orange second colour, stars (made by the theme maker) |
 | `kissa` | earthy olive and cream, Iosevka, `[ bracketed ]` text islands with `CPU:12%` readouts, numbered desktops (its wallpapers are painted by Workshop) |
+| `forever` | gold and steel blue on dark red-brown, embers (made by the theme maker from its wallpaper) |
+| `monochromatic` | near-black with teal accents, stars (made by the theme maker from its wallpaper) |
+| `portal` | dark olive with a blue accent and an orange second colour, stars (made by the theme maker; one picture spanned across both screens) |
 | `xp` | a fun throwback: bottom taskbar, start button and start menu, blue title bars, beige windows |
 
 Switch from the theme button on the bar, the quick panel, or `workshop-theme <name>`. Any theme can also take the Classic

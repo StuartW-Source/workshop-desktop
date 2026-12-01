@@ -717,3 +717,6 @@ it, and wallpapers were written only to desktops on a screen. Now:
   history), so the bar shows only the theme switcher, the wallpaper switcher, the quick menu
   and the tray. The applet itself must stay enabled in the tray: Plasma shows notification
   popups (and the Workshop popup cards) through it.
+
+## README: a tour of the desktop (2026-12-01)
+- Screenshots of the launcher, quick menu and its settings, the system lamps (and their storage and updates pages), the theme and wallpaper switchers, the lock screen, a notification, the volume popup and the desktop card; and every theme (now fourteen, with Forever, Monochromatic and Portal). Taken on a hidden-windows desktop; the lock screen's name and track are blurred.
