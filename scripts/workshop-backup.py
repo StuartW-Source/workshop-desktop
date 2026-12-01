@@ -17,6 +17,7 @@ the theme. On a new PC: install first (./install.sh --restore FILE does both).
 """
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -69,6 +70,17 @@ def save(dest, wallpapers=True):
     return manifest
 
 
+def open_backup(src):
+    """The archive, or a clean error (a missing file, or something that isn't a Workshop backup)."""
+    path = Path(src).expanduser()
+    try:
+        return tarfile.open(path, "r:gz")
+    except FileNotFoundError:
+        sys.exit(f"no such file: {path}")
+    except (tarfile.TarError, OSError, EOFError):
+        sys.exit(f"{path.name} isn't a Workshop backup (not a readable .tar.gz)")
+
+
 def read_manifest(tar):
     try:
         return json.loads(tar.extractfile("manifest.json").read())
@@ -77,7 +89,7 @@ def read_manifest(tar):
 
 
 def show(src):
-    with tarfile.open(Path(src).expanduser(), "r:gz") as tar:
+    with open_backup(src) as tar:
         m = read_manifest(tar)
     print(f"Workshop backup from {m['created']}: theme {m['theme'] or '-'}")
     print(f"  settings: {', '.join(m['settings']) or '-'}")
@@ -93,7 +105,7 @@ def _safe_members(tar, prefix):
 
 def restore(src, apply=True):
     src = Path(src).expanduser()
-    with tarfile.open(src, "r:gz") as tar:
+    with open_backup(src) as tar:
         m = read_manifest(tar)
         if m.get("format", 1) > FORMAT:
             sys.exit("this backup is from a newer Workshop: update first (git pull)")
@@ -108,14 +120,20 @@ def restore(src, apply=True):
         n_set = n_wall = 0
         added_themes = []
         for mem in _safe_members(tar, "settings/"):
+            if Path(mem.name).name not in SETTINGS:
+                continue   # only the files a backup holds: nothing else in the folder is overwritten
             data = tar.extractfile(mem).read()
             if old_home != str(HOME):   # wallpaper picks are full paths
                 data = data.replace(old_home.encode(), str(HOME).encode())
             (CONFIG / Path(mem.name).name).write_bytes(data)
             n_set += 1
         for mem in _safe_members(tar, "data/"):
+            if Path(mem.name).name not in DATA_FILES:
+                continue
             (DATA / Path(mem.name).name).write_bytes(tar.extractfile(mem).read())
         for mem in _safe_members(tar, "themes/"):
+            if not re.fullmatch(r"[a-z][a-z0-9-]*\.json", Path(mem.name).name):
+                continue
             dest = THEMES / Path(mem.name).name
             if not dest.exists():   # a theme you made; the built-in ones come with Workshop
                 dest.write_bytes(tar.extractfile(mem).read())

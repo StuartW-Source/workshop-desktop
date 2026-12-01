@@ -964,7 +964,12 @@ def run_daemon():
 
         def snap_info(self, text):
             """workshop-snap.js's JSON, with an icon for each window offered in snap assist."""
-            info = json.loads(text)
+            try:
+                info = json.loads(text)
+            except ValueError:
+                return {}   # a malformed message from the KWin script: show nothing
+            if not isinstance(info, dict):
+                return {}
             for o in info.get("others", []):
                 key = (o.get("app") or "").lower().removesuffix(".desktop")
                 app = next((a for a in self.apps if key and (key in a["match"] or a["id"].lower() == key + ".desktop")), None)
@@ -1131,7 +1136,16 @@ def load_kwin_script(name):
                        capture_output=True)
 
 
+def _survive(kind, value, tb):
+    """An error inside a slot (a D-Bus call with odd input, a QML callback) is logged and the
+    launcher keeps running: PyQt aborts the whole process on an uncaught exception otherwise,
+    taking the launcher, the veil, snap layouts and the clipboard card down together."""
+    import traceback
+    traceback.print_exception(kind, value, tb)
+
+
 def main():
+    sys.excepthook = _survive
     cmd = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "run"
     if cmd == "toggle":
         if not dbus_call("toggle"):

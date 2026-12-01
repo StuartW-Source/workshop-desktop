@@ -100,16 +100,26 @@ def set_popups(on):
         fx("loadEffect", name)
 
 
+def number(key, value, low, high):
+    """A whole number from the command line, or a clean error (not a traceback)."""
+    try:
+        return max(low, min(high, int(value)))
+    except (TypeError, ValueError):
+        sys.exit(f"{key}: a whole number from {low} to {high}, got {value!r}")
+
+
 def set_value(key, value):
     if key == "barBlur":
-        module("wt", "workshop-theme.py").set_bar_blur(int(value))
+        module("wt", "workshop-theme.py").set_bar_blur(number(key, value, 0, 15))
     elif key == "style":
+        if value not in ("theme", "classic", "kissa"):
+            sys.exit("style: one of theme, classic, kissa")
         run(str(HOME / ".local/bin/workshop-theme"), "style", value)
     elif key == "live":
         run(sys.executable, str(SCRIPTS / "workshop-wallpaper.py"), "live", "on" if flag(value) else "off")
     elif key == "liveStrength":
         wl = module("wl", "workshop-wallpaper.py")
-        wl.save_live_settings(strength=max(0, min(150, int(value))))
+        wl.save_live_settings(strength=number(key, value, 0, 150))
     elif key == "pauseOnMaximized":
         wl = module("wl", "workshop-wallpaper.py")
         wl.save_live_settings(pauseOnMaximized=flag(value))

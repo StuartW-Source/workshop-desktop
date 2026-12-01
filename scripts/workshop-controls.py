@@ -56,6 +56,21 @@ def state():
     }
 
 
+def on_off(args):
+    """True / False for "on" / "off"; anything else is an error (never guessed as "off")."""
+    if len(args) < 2 or args[1] not in ("on", "off"):
+        sys.exit(f"{args[0]}: on or off")
+    return args[1] == "on"
+
+
+def audio_device(kind, name):
+    """The device's name if it exists ("sinks" or "sources"), else a clean error."""
+    names = [l.split("\t")[1] for l in run("pactl", "list", "short", kind).stdout.splitlines() if "\t" in l]
+    if name not in names:
+        sys.exit(f"no such {kind[:-1]}: {name}")
+    return name
+
+
 def main():
     a = sys.argv[1:]
     if not a or a[0] in ("-h", "--help"):
@@ -64,27 +79,30 @@ def main():
         print(json.dumps(state()))
     elif a[0] == "dnd" and len(a) > 1:
         # the notifications applet's own switch: DND until a date (far future = until turned off)
-        if a[1] == "on":
+        if on_off(a):
             kw("plasmanotifyrc", "DoNotDisturb", "Until", "2099,1,1,0,0,0")
         else:
             kw("plasmanotifyrc", "DoNotDisturb", "Until")
     elif a[0] == "night" and len(a) > 1:
-        if a[1] == "on":
+        night = on_off(a)
+        if night:
             kw("kwinrc", "NightColor", "Mode", "Constant")
             kw("kwinrc", "NightColor", "NightTemperature", NIGHT_TEMP)
-        kw("kwinrc", "NightColor", "Active", "true" if a[1] == "on" else "false")
-    elif a[0] == "mic":
+        kw("kwinrc", "NightColor", "Active", "true" if night else "false")
+    elif a[0] == "mic" and a[1:] == ["toggle"]:
         run("pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle")
     elif a[0] == "source" and len(a) > 1:
-        run("pactl", "set-default-source", a[1])
+        run("pactl", "set-default-source", audio_device("sources", a[1]))
     elif a[0] == "monitor" and len(a) > 1:
+        monitor = on_off(a)
         for mid in monitor_modules():
             run("pactl", "unload-module", mid)
-        if a[1] == "on":   # low latency, follows the default input and output
+        if monitor:   # low latency, follows the default input and output
             run("pactl", "load-module", "module-loopback", "latency_msec=25",
                 f"sink_input_properties=media.name={MONITOR_TAG}",
                 f"source_output_properties=media.name={MONITOR_TAG}")
     elif a[0] == "sink" and len(a) > 1:
+        audio_device("sinks", a[1])
         run("pactl", "set-default-sink", a[1])
         # move what's already playing to the new output
         for line in run("pactl", "list", "short", "sink-inputs").stdout.splitlines():

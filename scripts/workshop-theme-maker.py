@@ -71,7 +71,11 @@ def pixels(paths):
     """(h degrees, s, v) for every pixel of small copies of the pictures."""
     out = []
     for p in paths:
-        im = Image.open(p).convert("RGB")
+        try:
+            im = Image.open(p).convert("RGB")
+        except (OSError, ValueError, Image.DecompressionBombError) as e:
+            print(f"skipping {Path(p).name}: not a readable picture ({type(e).__name__})", file=sys.stderr)
+            continue
         im.thumbnail((200, 200))
         for r, g, b in (im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata()):
             h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
@@ -99,7 +103,7 @@ def pick(paths):
         elif v < 0.3 and s > 0.25:
             dark.append(h)
     if not any(b[0] for b in W):
-        raise SystemExit("no vivid colours in these pictures: pick more colourful ones")
+        raise SystemExit("no vivid colours in these pictures (or none could be read): pick more colourful ones")
 
     def family(i):
         tot = [sum(W[(i + d) % 24][k] for d in (-1, 0, 1)) for k in range(5)]
@@ -253,9 +257,19 @@ def main():
         p = Path(a[i]).expanduser()
         sources += sorted(f for f in p.iterdir() if f.suffix.lower() in PICTURES) if p.is_dir() else [p]
         i += 1
-    sources = [s for s in sources if s.is_file()]
+    sources = [s for s in sources if s.is_file() and s.suffix.lower() in PICTURES]
+
+    def readable(f):
+        try:
+            with Image.open(f) as im:
+                im.verify()
+            return True
+        except (OSError, ValueError, SyntaxError):
+            print(f"skipping {f.name}: not a readable picture", file=sys.stderr)
+            return False
+    sources = [s for s in sources if readable(s)]   # a corrupt file is neither used nor copied
     if not sources:
-        sys.exit("no pictures found")
+        sys.exit("no pictures found (.jpg, .png or .webp)")
     title = a[a.index("--title") + 1] if "--title" in a else name.title()
     t, checks = make(name, title, sources)
     print(f"{title}: accent {t['colors']['accent']}, second {t['colors']['accent2']}, "

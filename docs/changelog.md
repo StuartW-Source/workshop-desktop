@@ -728,3 +728,28 @@ it, and wallpapers were written only to desktops on a screen. Now:
   overflow), and the health check reports when Klipper isn't running.
 - README: the Monochromatic screenshot is `monochromatic-theme.jpg` (a new name, so browsers and
   GitHub's image cache show the corrected picture).
+
+## Stress test (2026-12-01)
+Ran 87 theme and look switches (veiled, instant, three at once), 28 popup open/close cycles on both
+bars, notification bursts (hostile text, critical, empty, 6000-character bodies), 4 Plasma
+restarts, 120 launcher calls with bad input, every setting with good and bad values, the
+wallpaper, backup, controls, game mode and theme-maker tools with odd input, and the test lock
+screen. After every switch: theme file, palette style, both wallpapers, lock screen plugin, the
+launcher, failed units. No failed switch; memory levels off (launcher about 294 MB, Plasma 800-850 MB
+after bursts). Bugs found and fixed:
+- **The launcher crashed** on a malformed snap-layouts message: PyQt aborts the process on an
+  uncaught error inside a slot. Slot errors are now logged and the launcher keeps running, and
+  `snap_info` ignores malformed input.
+- **Two theme switches at once could interleave** (one theme's colours with another's wallpaper):
+  switches now take a lock and run one at a time.
+- **Panel Colorizer logged about 1,000 errors** ("widths of undefined"): our island borders lacked
+  the `custom` block it reads even when custom sides are off.
+- `workshop-controls`: `dnd maybe` turned Do Not Disturb **off** (and `night` / `monitor` guessed
+  too); on/off values are strict now, `mic` needs `toggle`, and an unknown sink or source is an error.
+- Backup restore wrote any file name found in an archive into the Workshop folder; it now takes
+  only the files a backup holds (and safe theme names), and a missing or corrupt archive gives a
+  clean message.
+- Tracebacks on bad input replaced by clean messages: `workshop-settings barBlur abc`, a wrong
+  look name, `workshop-theme blur abc`, a bad `--at` time, `workshop-wallpaper --screen abc` and
+  `span` on a missing file, theme maker with a corrupt or non-picture file (skipped, and never
+  copied into the theme's folder).

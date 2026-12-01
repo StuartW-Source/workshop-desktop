@@ -803,6 +803,93 @@ class TrayKeepsClipboard(unittest.TestCase):
         self.assertIn("org.kde.klipper", (SCRIPTS / "workshop-check.py").read_text())
 
 
+class BadInput(unittest.TestCase):
+    """Found by the stress run: odd input must give a clean error (exit 1, no traceback) and never
+    change anything first."""
+    def run_tool(self, script, *args):
+        env = dict(os.environ, HOME=str(TMP_HOME))
+        return subprocess.run([sys.executable, str(SCRIPTS / script), *args], capture_output=True,
+                              text=True, timeout=60, env=env, stdin=subprocess.DEVNULL)
+
+    def clean_error(self, r):
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+
+    def test_controls_never_guess_on_or_off(self):
+        for args in (("dnd", "maybe"), ("night",), ("mic",), ("mic", "now"), ("monitor", "sideways")):
+            self.clean_error(self.run_tool("workshop-controls.py", *args))
+
+    def test_settings_numbers_and_looks(self):
+        for args in (("barBlur", "abc"), ("liveStrength", "x"), ("style", "weird")):
+            self.clean_error(self.run_tool("workshop-settings.py", *args))
+
+    def test_theme_tool_arguments(self):
+        for args in (("blur", "abc"), ("auto", "off", "--at", "25:99", "7:00"), ("auto", "off", "--at", "07:00"),
+                     ("style", "nope"), ("nosuchtheme",)):
+            self.clean_error(self.run_tool("workshop-theme.py", *args))
+
+    def test_wallpaper_tool_arguments(self):
+        pic = TMP_HOME / "p.png"
+        pic.write_bytes(b"x")
+        for args in (("set", str(pic), "--screen", "abc"), ("set", str(pic), "--screen"), ("span", "/no/file"),
+                     ("set", "/no/file")):
+            self.clean_error(self.run_tool("workshop-wallpaper.py", *args))
+
+    def test_theme_maker_skips_unreadable_pictures(self):
+        from PIL import Image
+        d = TMP_HOME / "pics"
+        d.mkdir(exist_ok=True)
+        Image.new("RGB", (60, 40), (40, 200, 90)).save(d / "ok.png")
+        (d / "broken.png").write_bytes(b"\x89PNG\r\n\x1a\n" + b"\0" * 40)
+        (d / "notes.txt").write_text("hi")
+        r = self.run_tool("workshop-theme-maker.py", "zzz", "--from", str(d), "--dry-run")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("skipping broken.png", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        r = self.run_tool("workshop-theme-maker.py", "zzz", "--from", str(d / "broken.png"), "--dry-run")
+        self.clean_error(r)
+
+    def test_backup_restore_only_takes_the_files_a_backup_holds(self):
+        import io as _io, tarfile as _tar
+        bk = load("workshop-backup.py")
+        arc = TMP_HOME / "evil.tar.gz"
+        with _tar.open(arc, "w:gz") as t:
+            for name, data in (("manifest.json", json.dumps({"format": 1, "home": str(TMP_HOME), "theme": "", "created": "x",
+                                                            "settings": [], "wallpapers": 0, "themes": []}).encode()),
+                               ("settings/ok-name", b"1"), ("settings/theme", b"forest\n"),
+                               ("themes/../../escape.json", b"{}"), ("themes/Bad Name.json", b"{}")):
+                i = _tar.TarInfo(name)
+                i.size = len(data)
+                t.addfile(i, _io.BytesIO(data))
+        with contextlib.redirect_stdout(io.StringIO()):
+            bk.restore(arc, apply=False)
+        self.assertFalse((bk.CONFIG / "ok-name").exists())   # not a file a backup holds
+        self.assertEqual((bk.CONFIG / "theme").read_text().strip(), "forest")
+        self.assertFalse((bk.THEMES / "Bad Name.json").exists())
+        self.assertFalse((TMP_HOME / "escape.json").exists())
+        (bk.CONFIG / "theme").unlink()
+        junk = TMP_HOME / "junk.tar.gz"
+        junk.write_text("not a tar")
+        with self.assertRaises(SystemExit):
+            bk.show(junk)
+
+
+class Resilience(unittest.TestCase):
+    def test_a_slot_error_cannot_kill_the_launcher(self):
+        src = (SCRIPTS / "workshop-launcher.py").read_text()
+        self.assertIn("sys.excepthook = _survive", src)   # PyQt aborts the process on an uncaught slot error
+        self.assertIn("except ValueError:\n                return {}", src)   # snap_info: malformed JSON
+
+    def test_theme_switches_run_one_at_a_time(self):
+        src = (SCRIPTS / "workshop-theme.py").read_text()
+        self.assertIn("fcntl.flock(lock, fcntl.LOCK_EX)", src)
+
+    def test_colorizer_borders_always_carry_the_custom_block(self):
+        cz = load("workshop-colorizer-presets.py")
+        b = cz.border(1, cz.color(custom="#000000"))
+        self.assertEqual(set(b["custom"]["widths"]), {"left", "right", "top", "bottom"})   # Colorizer reads it even when off
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

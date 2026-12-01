@@ -55,7 +55,11 @@ def shadow(alpha, size, y=0):
 
 
 def border(width, col):
-    return {"enabled": width > 0, "width": width, "color": col, "customSides": False}
+    # `custom` is always present (Colorizer reads custom.widths even when customSides is off:
+    # without it its border item logs an error on every redraw)
+    return {"enabled": width > 0, "width": width, "color": col, "customSides": False,
+            "custom": {"widths": {"left": 0, "bottom": 3, "right": 0, "top": 0},
+                       "margin": sides(), "radius": corners(0)}}
 
 
 def islands_widget():

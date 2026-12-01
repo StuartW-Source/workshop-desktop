@@ -354,6 +354,8 @@ def span_parts(image, screens):
 
 def span_wallpaper(image, keep=True, theme=None):
     """One picture across every screen that is on (see span_parts)."""
+    if not Path(str(image).removeprefix("file://")).expanduser().is_file():
+        sys.exit(f"no such image: {image}")
     screens = [(s["screen"], s["geometry"]["x"], s["geometry"]["y"], s["geometry"]["width"], s["geometry"]["height"])
                for s in status()["screens"] if s["screen"] >= 0 and s["geometry"]["width"] > 0]
     if len(screens) < 2:
@@ -460,7 +462,9 @@ def main():
     elif a[0] == "set" and len(a) >= 2:
         screen = "all"
         if "--screen" in a:
-            screen = a[a.index("--screen") + 1]
+            screen = a[a.index("--screen") + 1] if a.index("--screen") + 1 < len(a) else ""
+            if screen != "all" and not screen.isdigit():
+                sys.exit("--screen: a screen number (0, 1, ...) or all")
         if "--desktop" in a:
             set_desktop_wallpaper(a[1], a[a.index("--desktop") + 1], screen, keep="--no-remember" not in a)
         else:

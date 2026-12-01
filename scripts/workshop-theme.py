@@ -682,6 +682,17 @@ wl = load_module("wl", "workshop-wallpaper.py")
 
 
 def apply(name, veil=True, wallpaper=True, restyle=False):
+    """Apply a theme. Switches run one at a time: a second one (a double click, the day/night
+    timer, a look change) waits for the first to finish instead of interleaving with it, which
+    could leave one theme's colours with another's wallpaper."""
+    import fcntl
+    WORKSHOP.mkdir(parents=True, exist_ok=True)
+    with open(WORKSHOP / ".theme.lock", "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _apply(name, veil, wallpaper, restyle)
+
+
+def _apply(name, veil=True, wallpaper=True, restyle=False):
     t = load(name)
 
     def prepare():  # nothing here changes the screen, so it runs while the veil fades in
@@ -787,7 +798,10 @@ def apply(name, veil=True, wallpaper=True, restyle=False):
 def set_bar_blur(level):
     """Quick-panel slider: blur behind the bar's pills, 0 (off, solid pills) to 15. Remembered
     across theme switches. Also sets Better Blur DX's strength, which popups and the dock share."""
-    level = max(0, min(15, int(level)))
+    try:
+        level = max(0, min(15, int(level)))
+    except (TypeError, ValueError):
+        sys.exit(f"blur: a whole number from 0 to 15, got {level!r}")
     WORKSHOP.mkdir(parents=True, exist_ok=True)
     BLUR_FILE.write_text(f"{level}\n")
     name = (WORKSHOP / "theme").read_text().strip() if (WORKSHOP / "theme").exists() else "graphite"
@@ -960,13 +974,16 @@ def auto_cmd(args, a):
     if args[0] in ("on", "off"):   # both take the schedule options, so edits are kept while off
         for opt, key in (("--day", "day"), ("--night", "night")):
             if opt in a:
-                v = a[a.index(opt) + 1]
+                v = a[a.index(opt) + 1] if a.index(opt) + 1 < len(a) else ""
                 if v not in themes:
                     sys.exit(f"unknown theme: {v}")
                 cfg[key] = v
         if "--at" in a:
             i = a.index("--at")
-            hhmm(a[i + 1]); hhmm(a[i + 2])
+            try:
+                hhmm(a[i + 1]); hhmm(a[i + 2])
+            except (ValueError, IndexError):
+                sys.exit("--at: two times, HH:MM HH:MM (day starts, night starts), e.g. --at 07:00 19:00")
             cfg["dayAt"], cfg["nightAt"] = a[i + 1], a[i + 2]
     if args[0] == "on":
         cfg["enabled"], cfg["last"] = True, 0
