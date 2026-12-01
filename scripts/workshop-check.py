@@ -162,6 +162,11 @@ def checks(heal=False):
                    "workshop-snap").stdout.strip() == "true"
         add(snap, "launcher", "snap layouts ready (Meta+Z)" if snap else "snap layouts script isn't loaded in KWin",
             "restart the launcher: pkill -f bin/workshop-launcher; workshop-launcher &")
+    # clipboard history (Meta+V) is Plasma's clipboard applet (Klipper) living in the tray: with it
+    # switched off nothing you copy is recorded
+    klip = "org.kde.klipper" in run("qdbus6").stdout.split()
+    add(klip, "launcher", "clipboard history running" if klip else "clipboard history isn't running (Klipper)",
+        f"run {SCRIPTS}/workshop-bar.py --tray-fix, then restart Plasma: systemctl --user restart plasma-plasmashell")
     nolink = [t for t in TOOLS if not (HOME / ".local/bin" / t).exists()]
     add(not nolink, "tools", "command-line tools linked" if not nolink else "missing: " + " ".join(nolink),
         f"run {SCRIPTS}/install-cli.sh")

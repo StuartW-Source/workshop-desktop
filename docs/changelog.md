@@ -720,3 +720,11 @@ it, and wallpapers were written only to desktops on a screen. Now:
 
 ## README: a tour of the desktop (2026-12-01)
 - Screenshots of the launcher, quick menu and its settings, the system lamps (and their storage and updates pages), the theme and wallpaper switchers, the lock screen, a notification, the volume popup and the desktop card; and every theme (now fourteen, with Forever, Monochromatic and Portal). Taken on a hidden-windows desktop; the lock screen's name and track are blurred.
+
+## Clipboard history and the README image (2026-12-01)
+- Clipboard history (Meta+V) was empty: it is Plasma's clipboard applet (Klipper) in the tray,
+  and that applet had been switched off, so nothing copied was recorded. Re-enabled; the bar's
+  tray settings now always keep the clipboard and notifications applets enabled (hidden in the
+  overflow), and the health check reports when Klipper isn't running.
+- README: the Monochromatic screenshot is `monochromatic-theme.jpg` (a new name, so browsers and
+  GitHub's image cache show the corrected picture).

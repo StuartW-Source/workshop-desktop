@@ -53,7 +53,7 @@ Every theme across two 2560×1440 screens, with its own wallpapers:
 
 **Monochromatic** — made from its wallpaper with the theme maker
 
-![Monochromatic](docs/screenshots/monochromatic.jpg)
+![Monochromatic](docs/screenshots/monochromatic-theme.jpg)
 
 **Portal** — one picture spanned across both screens
 

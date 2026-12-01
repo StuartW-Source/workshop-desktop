@@ -46,11 +46,15 @@ ISLANDS_PRESET = THEME_PRESET.read_text().strip() if THEME_PRESET.exists() else 
 # popup got the tray's header, whose back arrow led out to the tray's list.
 # XP: a classic notification area: theme, wallpapers and volume icons in the tray, then the Pit
 # Board and the clock.
+# Applets the tray must always keep enabled (hidden in its overflow): Plasma's clipboard applet is
+# Klipper (the clipboard history, Meta+V, only exists while it is loaded) and the notifications
+# applet shows every notification popup.
+TRAY_REQUIRED = ["org.kde.plasma.clipboard", "org.kde.plasma.notifications"]
 TRAYS = {
-    "workshop": {"always": ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement"],
+    "workshop": {"always": ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement"] + TRAY_REQUIRED,
                  "shown": [],
                  "removed": ["org.workshop.pitboard", "org.workshop.themeswitcher", "org.workshop.wallpapers"]},
-    "xp": {"always": ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement",
+    "xp": {"always": TRAY_REQUIRED + ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement",
                       "org.workshop.themeswitcher", "org.workshop.wallpapers"],
            "shown": ["org.workshop.themeswitcher", "org.workshop.wallpapers", "org.kde.plasma.volume"],
            "removed": ["org.workshop.pitboard"]},

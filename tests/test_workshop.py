@@ -793,6 +793,16 @@ class NoEmptyTraySlot(unittest.TestCase):
         self.assertNotIn("org.kde.plasma.notifications", bar.TRAYS["workshop"]["removed"])
 
 
+class TrayKeepsClipboard(unittest.TestCase):
+    def test_clipboard_and_notifications_applets_stay_enabled_in_both_layouts(self):
+        bar = load("workshop-bar.py")
+        for layout in ("workshop", "xp"):
+            for applet in ("org.kde.plasma.clipboard", "org.kde.plasma.notifications"):
+                self.assertIn(applet, bar.TRAYS[layout]["always"], f"{applet} in {layout}")
+                self.assertNotIn(applet, bar.TRAYS[layout]["shown"])   # hidden in the overflow
+        self.assertIn("org.kde.klipper", (SCRIPTS / "workshop-check.py").read_text())
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")
