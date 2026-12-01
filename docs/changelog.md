@@ -709,3 +709,11 @@ it, and wallpapers were written only to desktops on a screen. Now:
   click, so a notice with no visible text (the Lodestone install notice) looked like empty space
   that vanished. Rows now always show a title (the summary, else the first line of the text, else
   the app's name) and only react to a click when they have an action to run.
+
+## Quick panel: no empty slot beside the tray (2026-12-01)
+- Plasma's notifications applet shows itself in the tray whenever a notification is unread (an
+  empty slot between the quick menu and the tray arrow, which opened a notification when
+  clicked). Notifications are now marked read as they arrive (they stay in the quick panel and
+  history), so the bar shows only the theme switcher, the wallpaper switcher, the quick menu
+  and the tray. The applet itself must stay enabled in the tray: Plasma shows notification
+  popups (and the Workshop popup cards) through it.

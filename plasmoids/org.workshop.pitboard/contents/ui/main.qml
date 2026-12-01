@@ -124,6 +124,27 @@ PlasmoidItem {
         groupMode: NotificationManager.Notifications.GroupDisabled
         sortMode: NotificationManager.Notifications.SortByDate
     }
+    // The bar shows only the theme and wallpaper switchers, this panel and the tray's arrow. Plasma's
+    // notifications applet joins the tray as soon as a notification is unread (an empty slot
+    // beside the arrow), so each notification is marked read as it arrives; it stays in the list
+    // below and in the history. Both bars' panels do this: it is harmless to repeat.
+    function markNotificationsRead() {
+        for (let i = 0; i < notifs.count; i++) {
+            const idx = notifs.index(i, 0);
+            if (!notifs.data(idx, NotificationManager.Notifications.ReadRole))
+                notifs.setData(idx, true, NotificationManager.Notifications.ReadRole);
+        }
+    }
+    Connections {
+        target: notifs
+        function onRowsInserted() { Qt.callLater(root.markNotificationsRead); }
+        function onCountChanged() { Qt.callLater(root.markNotificationsRead); }
+    }
+    Timer {   // and once at start (anything already waiting), after the model has loaded
+        interval: 2500
+        running: true
+        onTriggered: root.markNotificationsRead()
+    }
     function clearNotifications() {
         notifs.clear(NotificationManager.Notifications.ClearExpired);
         for (let i = notifs.count - 1; i >= 0; i--)

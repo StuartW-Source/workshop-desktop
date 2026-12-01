@@ -782,6 +782,17 @@ class QuickPanelNotes(unittest.TestCase):
         self.assertIn('nr.model.applicationName || i18n("Notification")', qml)   # never a blank row
 
 
+class NoEmptyTraySlot(unittest.TestCase):
+    def test_notifications_are_marked_read_so_the_tray_never_shows_a_slot(self):
+        qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
+        self.assertIn("NotificationManager.Notifications.ReadRole", qml)
+        self.assertIn("onRowsInserted", qml)
+        self.assertNotIn("WSREAD", qml)   # no debug output left
+        # popups need the notifications applet loaded in the tray: it must stay enabled there
+        bar = load("workshop-bar.py")
+        self.assertNotIn("org.kde.plasma.notifications", bar.TRAYS["workshop"]["removed"])
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")
