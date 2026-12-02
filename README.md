@@ -192,6 +192,11 @@ fades in over every screen, everything changes underneath (colour scheme, Plasma
 decoration, icons, cursor, fonts, bar, widgets, wallpaper and its effect, Kando, Konsole and
 Ghostty), and it fades away once Plasma has settled (`--instant` switches without it). Each theme is one file in `presets/themes/` (details in `docs/themes.md`).
 
+- **Delete a theme**: hover a theme in the theme switcher (or the quick panel's theme page) and click
+  its ×, then confirm. Everything only that theme uses goes (its files, cursor theme, terminal
+  colours, generated presets); its wallpapers folder moves to the Trash; anything another theme
+  also uses stays. The theme in use and the last theme can't be deleted. From a terminal:
+  `workshop-theme delete <name> --dry-run` lists what would go, `--yes` does it.
 - **Make your own**: `workshop-theme-maker <name> --from <folder or pictures>` picks the colours
   from your wallpapers (the dark field for windows and bar, the two strongest vivid colours for
   the accents), checks text stays readable, matches icons and the animated effect, and writes

@@ -4,6 +4,8 @@
     workshop-theme <name> [--instant] [--no-wallpaper]   any theme in presets/themes (see list)
     workshop-theme blur [0-15]        bar blur (no number: print it)
     workshop-theme style [theme|classic|kissa]   the look on any theme (no name: print it)
+    workshop-theme delete <name> [--dry-run] [--json] [--keep-pictures] [--yes]   remove a theme and
+                                      what only it uses (see workshop-theme-delete.py)
     workshop-theme current | list [--json]
     workshop-theme build            # only (re)generate theme files, apply nothing
     workshop-theme snapshot         # apply each theme in turn and save it as konsave profile
@@ -1049,6 +1051,9 @@ def main():
             set_bar_blur(args[1])
         else:
             print(bar_blur())
+    elif cmd == "delete":
+        sys.argv = [sys.argv[0]] + a[1:]
+        load_module("tdel", "workshop-theme-delete.py").main()
     elif cmd == "style":
         if len(args) > 1:
             wp.detach_from_plasmashell()   # re-applying may restart plasmashell

@@ -145,6 +145,7 @@ PlasmoidItem {
         running: true
         onTriggered: root.markNotificationsRead()
     }
+    property string deleting: ""   // the theme the delete × is asking about
     function clearNotifications() {
         notifs.clear(NotificationManager.Notifications.ClearExpired);
         for (let i = notifs.count - 1; i >= 0; i--)
@@ -232,6 +233,10 @@ PlasmoidItem {
                 root.run(root.settingsCmd);   // a change finished: read back the real state
             } else if (src.indexOf("workshop-theme\" ") >= 0) {
                 root.busy = false;
+                if (src.indexOf(" delete ") >= 0) {   // a theme was deleted (or refused): the list as it is now
+                    root.deleting = "";
+                    root.run(root.listCmd);
+                }
                 root.run(root.themeCmd);
             }
         }
@@ -1423,7 +1428,7 @@ PlasmoidItem {
                         required property var modelData
                         readonly property bool current: root.theme === modelData.name
                         Layout.fillWidth: true
-                        Layout.preferredHeight: Kirigami.Units.gridUnit * 4.2
+                        Layout.preferredHeight: Kirigami.Units.gridUnit * 4.2 + (root.deleting === modelData.name ? Kirigami.Units.gridUnit * 2.6 : 0)
                         radius: 14
                         color: thMouse.containsMouse || current ? root.tileHover : root.tileBg
                         border.color: current ? Kirigami.Theme.highlightColor : "transparent"
@@ -1457,6 +1462,75 @@ PlasmoidItem {
                                 root.busy = true;
                                 root.theme = th.modelData.name;
                                 root.run(root.bin + "workshop-theme\" " + th.modelData.name);
+                            }
+                        }
+                        // delete: a small × on a theme that isn't in use, then a question over the tile
+                        Rectangle {
+                            visible: !th.current && (thMouse.containsMouse || thDelMouse.containsMouse) && root.deleting === ""
+                            anchors.top: parent.top
+                            anchors.right: parent.right
+                            anchors.margins: 5
+                            width: 20; height: 20; radius: 10
+                            color: thDelMouse.containsMouse ? Qt.rgba(0.9, 0.25, 0.3, 0.9) : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.18)
+                            Kirigami.Icon {
+                                anchors.centerIn: parent
+                                width: 12; height: 12
+                                source: "window-close-symbolic"
+                                isMask: true
+                                color: thDelMouse.containsMouse ? "#ffffff" : root.ink
+                            }
+                            MouseArea {
+                                id: thDelMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.deleting = th.modelData.name
+                            }
+                        }
+                        Rectangle {
+                            visible: root.deleting === th.modelData.name
+                            anchors.fill: parent
+                            radius: th.radius
+                            color: Qt.rgba(0.12, 0.05, 0.06, 0.96)
+                            border.color: Qt.rgba(0.9, 0.25, 0.3, 0.8)
+                            border.width: 1
+                            MouseArea { anchors.fill: parent }
+                            ColumnLayout {
+                                anchors.centerIn: parent
+                                width: parent.width - 10
+                                spacing: 3
+                                PlasmaComponents.Label {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: i18n("Delete %1?", th.modelData.title)
+                                    font.weight: Font.Medium
+                                    elide: Text.ElideRight
+                                }
+                                PlasmaComponents.Label {
+                                    Layout.fillWidth: true
+                                    horizontalAlignment: Text.AlignHCenter
+                                    wrapMode: Text.WordWrap
+                                    opacity: 0.75
+                                    text: i18n("Its own files go; its wallpapers move to the Trash. Anything other themes use stays.")
+                                    font.pixelSize: Math.round(Kirigami.Theme.smallFont.pixelSize * 0.85)
+                                }
+                                RowLayout {
+                                    Layout.alignment: Qt.AlignHCenter
+                                    spacing: 6
+                                    PlasmaComponents.Button {
+                                        text: i18n("Keep")
+                                        onClicked: root.deleting = ""
+                                    }
+                                    PlasmaComponents.Button {
+                                        text: i18n("Delete")
+                                        onClicked: {
+                                            if (root.busy)
+                                                return;
+                                            root.busy = true;
+                                            root.run(root.bin + "workshop-theme\" delete " + th.modelData.name + " --yes");
+                                        }
+                                    }
+                                }
                             }
                         }
                     }

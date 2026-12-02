@@ -753,3 +753,16 @@ after bursts). Bugs found and fixed:
   look name, `workshop-theme blur abc`, a bad `--at` time, `workshop-wallpaper --screen abc` and
   `span` on a missing file, theme maker with a corrupt or non-picture file (skipped, and never
   copied into the theme's folder).
+
+## Delete a theme (2026-12-02)
+- A × on each theme tile (theme switcher and the quick panel's theme page; not on the theme in
+  use) asks "Delete <theme>?" and then runs `workshop-theme delete <name> --yes`
+  (`scripts/workshop-theme-delete.py`). It removes what only that theme owns: the theme file,
+  generated colour schemes, Klassy preset, Konsole colours and profile, Ghostty theme, Plasma
+  style, Panel Colorizer presets, its recoloured cursor theme, XP window decoration, linked
+  fonts, the cut-up pieces of spanned pictures, what the wallpaper tool remembers, and its slot
+  in the day/night schedule. Its wallpapers folder in ~/Pictures/Wallpapers goes to the Trash
+  (recoverable; `--keep-pictures` leaves it). Anything another theme also uses (the same cursor
+  theme, wallpapers folder, decoration or font, or the same generated name) is kept and listed.
+  The theme in use and the last theme are refused; every target must sit inside Workshop's own
+  folders. `--dry-run` / `--json` print the plan without deleting anything.

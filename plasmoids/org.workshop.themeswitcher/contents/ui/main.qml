@@ -65,6 +65,11 @@ PlasmoidItem {
                 root.style = (data["stdout"] || "").trim() || "theme";
             } else if (src === root.autoCmd) {
                 try { root.auto = JSON.parse(data["stdout"]); } catch (e) {}
+            } else if (src.indexOf(" delete ") >= 0) {   // a theme was deleted (or refused): show the list as it is now
+                root.busy = false;
+                root.deleting = "";
+                root.run(root.listCmd);
+                root.run(root.readCmd);
             } else if (src.indexOf(" auto ") >= 0) {
                 root.run(root.autoCmd);
                 root.run(root.readCmd);
@@ -127,6 +132,15 @@ PlasmoidItem {
         onTriggered: root.run(root.tool + (root.auto.enabled ? " auto on" : " auto off")
             + " --day " + root.auto.day + " --night " + root.auto.night
             + " --at " + root.auto.dayAt + " " + root.auto.nightAt)
+    }
+
+    // delete a theme: the × on its tile asks first (`deleting` is the theme being asked about)
+    property string deleting: ""
+    function deleteTheme(name) {
+        if (busy)
+            return;
+        busy = true;
+        run(tool + " delete " + name + " --yes");
     }
 
     function switchTo(name) {
@@ -230,7 +244,7 @@ PlasmoidItem {
                     required property var modelData
                     readonly property bool current: root.current === modelData.name
                     Layout.fillWidth: true
-                    Layout.preferredHeight: Kirigami.Units.gridUnit * 4.2
+                    Layout.preferredHeight: Kirigami.Units.gridUnit * 4.2 + (root.deleting === modelData.name ? Kirigami.Units.gridUnit * 2.6 : 0)
                     radius: 14
                     color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, tileMouse.containsMouse || current ? 0.12 : 0.06)
                     border.color: current ? Kirigami.Theme.highlightColor : "transparent"
@@ -259,6 +273,74 @@ PlasmoidItem {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.switchTo(tile.modelData.name)
+                    }
+                    // delete: a small × when hovering a theme that isn't in use
+                    Rectangle {
+                        id: delBtn
+                        visible: !tile.current && (tileMouse.containsMouse || delMouse.containsMouse) && root.deleting === ""
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: 5
+                        width: 20; height: 20; radius: 10
+                        color: delMouse.containsMouse ? Qt.rgba(0.9, 0.25, 0.3, 0.9) : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.18)
+                        Kirigami.Icon {
+                            anchors.centerIn: parent
+                            width: 12; height: 12
+                            source: "window-close-symbolic"
+                            isMask: true
+                            color: delMouse.containsMouse ? "#ffffff" : root.ink
+                        }
+                        MouseArea {
+                            id: delMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.deleting = tile.modelData.name
+                            PlasmaComponents.ToolTip.text: i18n("Delete this theme")
+                            PlasmaComponents.ToolTip.visible: containsMouse
+                        }
+                    }
+                    // the question, over the tile
+                    Rectangle {
+                        visible: root.deleting === tile.modelData.name
+                        anchors.fill: parent
+                        radius: tile.radius
+                        color: Qt.rgba(0.12, 0.05, 0.06, 0.96)
+                        border.color: Qt.rgba(0.9, 0.25, 0.3, 0.8)
+                        border.width: 1
+                        MouseArea { anchors.fill: parent }   // swallows clicks on the tile behind
+                        ColumnLayout {
+                            anchors.centerIn: parent
+                            width: parent.width - 10
+                            spacing: 3
+                            PlasmaComponents.Label {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                text: i18n("Delete %1?", tile.modelData.title)
+                                font.weight: Font.Medium
+                                elide: Text.ElideRight
+                            }
+                            PlasmaComponents.Label {
+                                Layout.fillWidth: true
+                                horizontalAlignment: Text.AlignHCenter
+                                wrapMode: Text.WordWrap
+                                opacity: 0.75
+                                text: i18n("Its own files go; its wallpapers move to the Trash. Anything other themes use stays.")
+                                font.pixelSize: Math.round(Kirigami.Theme.smallFont.pixelSize * 0.85)
+                            }
+                            RowLayout {
+                                Layout.alignment: Qt.AlignHCenter
+                                spacing: 6
+                                PlasmaComponents.Button {
+                                    text: i18n("Keep")
+                                    onClicked: root.deleting = ""
+                                }
+                                PlasmaComponents.Button {
+                                    text: i18n("Delete")
+                                    onClicked: root.deleteTheme(tile.modelData.name)
+                                }
+                            }
+                        }
                     }
                 }
             }

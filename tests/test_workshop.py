@@ -890,6 +890,94 @@ class Resilience(unittest.TestCase):
         self.assertEqual(set(b["custom"]["widths"]), {"left", "right", "top", "bottom"})   # Colorizer reads it even when off
 
 
+class DeleteTheme(unittest.TestCase):
+    """workshop-theme delete: a theme's own files go, what other themes use stays."""
+    def setUp(self):
+        self.td = load("workshop-theme-delete.py")
+        self.root = TMP_HOME / "deltest"
+        shutil.rmtree(self.root, ignore_errors=True)
+        (self.root / "presets/themes").mkdir(parents=True)
+        (self.root / "home/.config/workshop").mkdir(parents=True)
+        h = self.root / "home"
+        self.patches = [unittest.mock.patch.object(self.td, k, v) for k, v in {
+            "HOME": h, "REPO": self.root, "THEMES": self.root / "presets/themes", "WORKSHOP": h / ".config/workshop",
+            "WALLS": h / "Pictures/Wallpapers", "SHARE": h / ".local/share"}.items()]
+        for pt in self.patches:
+            pt.start()
+        self.td.ROOTS[:] = [self.root / "presets", self.td.WALLS, self.td.SHARE, h / ".icons",
+                            h / ".config/ghostty/themes", h / ".config/panel-colorizer/presets"]
+        for name, cursor, walls in (("one", "Workshop-Cursor-Shared", "one"), ("two", "Workshop-Cursor-Shared", "two"),
+                                    ("three", "Workshop-Cursor-Three", "two")):
+            (self.root / "presets/themes" / f"{name}.json").write_text(json.dumps(
+                {"name": name, "title": name.title(), "cursor": cursor, "wallpapers": walls}))
+            (self.root / "presets/themes" / f"Workshop{name.title()}.colors").write_text("x")
+            (h / ".config/ghostty/themes").mkdir(parents=True, exist_ok=True)
+            (h / ".config/ghostty/themes" / f"workshop-{name}").write_text("x")
+            (h / ".icons" / cursor).mkdir(parents=True, exist_ok=True)
+            (self.td.WALLS / walls).mkdir(parents=True, exist_ok=True)
+            (self.td.WALLS / walls / "p.png").write_bytes(b"x")
+        (h / ".config/workshop/theme").write_text("one\n")
+        (h / ".config/workshop/theme-wallpapers.json").write_text(json.dumps({"two": {"all": "x"}, "three": {}}))
+        self.trashed = []
+        self.td.trash = lambda path: self.trashed.append(Path(path).name) or shutil.rmtree(path) or True
+
+    def tearDown(self):
+        for pt in self.patches:
+            pt.stop()
+
+    def actions(self, name, **kw):
+        return {(i["label"], i["action"]) for i in self.td.plan(name, **kw)["items"]}
+
+    def test_the_theme_in_use_and_unknown_names_are_refused(self):
+        self.assertIn("in use", self.td.plan("one")["blocked"])
+        self.assertIn("no theme", self.td.plan("nope")["blocked"])
+        self.assertIn("no theme", self.td.plan("../../etc")["blocked"])
+
+    def test_shared_things_are_kept_and_own_things_go(self):
+        a = self.actions("two")
+        self.assertIn(("cursor theme", "shared"), a)            # theme "one" uses the same cursor
+        self.assertIn(("wallpapers folder", "shared"), a)       # theme "three" uses the same folder
+        self.assertIn(("Ghostty theme", "remove"), a)
+        done, kept, problems, notes = self.td.delete("two")
+        self.assertEqual(problems, [])
+        self.assertFalse((self.root / "presets/themes/two.json").exists())
+        self.assertFalse((self.td.HOME / ".config/ghostty/themes/workshop-two").exists())
+        self.assertTrue((self.td.HOME / ".icons/Workshop-Cursor-Shared").is_dir())
+        self.assertTrue((self.td.WALLS / "two/p.png").exists())
+        self.assertEqual(self.trashed, [])
+        self.assertNotIn("two", json.loads((self.td.WORKSHOP / "theme-wallpapers.json").read_text()))
+
+    def test_the_last_user_of_a_folder_sends_it_to_the_trash(self):
+        self.td.delete("two")
+        done, kept, problems, notes = self.td.delete("three")
+        self.assertEqual(problems, [])
+        self.assertEqual(self.trashed, ["two"])                  # two's folder, last user gone: Trash, not rm
+        self.assertFalse((self.td.HOME / ".icons/Workshop-Cursor-Three").exists())
+
+    def test_keep_pictures_leaves_the_folder(self):
+        self.assertIn(("wallpapers folder", "shared"), self.actions("three", keep_pictures=True))
+
+    def test_nothing_outside_the_workshop_folders_is_touched(self):
+        outside = TMP_HOME / "precious"
+        outside.mkdir(exist_ok=True)
+        self.assertFalse(self.td.inside(outside))
+        self.assertFalse(self.td.inside(self.td.WALLS))          # a root itself is never a target
+        self.assertTrue(self.td.inside(self.td.WALLS / "x"))
+
+    def test_the_day_night_schedule_never_points_at_a_deleted_theme(self):
+        (self.td.WORKSHOP / "autotheme.json").write_text(json.dumps({"day": "three", "night": "two"}))
+        self.td.forget("three", {"one", "two"})
+        cfg = json.loads((self.td.WORKSHOP / "autotheme.json").read_text())
+        self.assertNotEqual(cfg["day"], "three")
+
+    def test_pickers_have_the_confirm_step(self):
+        for f in ("themeswitcher", "pitboard"):
+            qml = (REPO / f"plasmoids/org.workshop.{f}/contents/ui/main.qml").read_text()
+            self.assertIn('delete " + ', qml.replace("\\\"", '"'), f)
+            self.assertIn("--yes", qml)
+            self.assertIn("deleting", qml)
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")
