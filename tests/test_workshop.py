@@ -978,6 +978,21 @@ class DeleteTheme(unittest.TestCase):
             self.assertIn("deleting", qml)
 
 
+class DoNotDisturb(unittest.TestCase):
+    """Found when file-transfer popups vanished: an app holding popups back was read as your own
+    Do Not Disturb switch, and "restoring" it left Do Not Disturb on for good."""
+    def test_only_your_own_switch_counts(self):
+        wc = load("workshop-controls.py")
+        now = datetime(2026, 12, 4, 12, 0)
+        self.assertTrue(wc.dnd_until("2099,1,1,0,0,0", now))
+        self.assertFalse(wc.dnd_until("2026,12,1,0,0,0", now))   # run out
+        self.assertFalse(wc.dnd_until("", now))
+        self.assertFalse(wc.dnd_until("garbage", now))
+        src = (SCRIPTS / "workshop-controls.py").read_text()
+        self.assertIn('"dnd": dnd_set()', src)
+        self.assertIn('"held":', src)
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

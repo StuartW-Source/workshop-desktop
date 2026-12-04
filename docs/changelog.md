@@ -766,3 +766,11 @@ after bursts). Bugs found and fixed:
   theme, wallpapers folder, decoration or font, or the same generated name) is kept and listed.
   The theme in use and the last theme are refused; every target must sit inside Workshop's own
   folders. `--dry-run` / `--json` print the plan without deleting anything.
+
+## File-transfer popups, Do Not Disturb (2026-12-04)
+- Dolphin's transfer progress (and every other popup) was hidden because Do Not Disturb had been
+  left switched on permanently: during the stress test an app was holding popups back, which
+  `workshop-controls state` reported as Do Not Disturb being on, and restoring that "on" set it
+  for good. `dnd` now means only your own switch; a new `held` says an app is holding popups, and
+  the quick panel's tile reads "Popups held by an app" then. Game mode saves and restores your
+  switch correctly for the same reason.

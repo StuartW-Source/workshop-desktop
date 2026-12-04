@@ -748,7 +748,7 @@ PlasmoidItem {
                 rowSpacing: Kirigami.Units.smallSpacing
                 Toggle {
                     icon: root.wi(root.ctl.dnd ? "bell-off" : "bell")
-                    label: i18n("Do not disturb")
+                    label: root.ctl.held ? i18n("Popups held by an app") : i18n("Do not disturb")
                     on: root.ctl.dnd
                     onClicked: root.control("dnd " + (root.ctl.dnd ? "off" : "on"))
                 }

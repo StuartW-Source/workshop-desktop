@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Quick toggles for the Workshop quick panel.
 
-    workshop-controls state              JSON: dnd, night, mic_muted, sinks [{name, desc, default}]
+    workshop-controls state              JSON: dnd (your switch), held (an app is holding popups), night, mic_muted, sinks [{name, desc, default}]
     workshop-controls dnd on|off         Do Not Disturb (Plasma's own setting, applied live)
     workshop-controls night on|off       night light, constant warm colour (KWin, applied live)
     workshop-controls mic toggle         mute / unmute the default microphone
@@ -36,6 +36,22 @@ def monitor_modules():
     return [line.split()[0] for line in out.splitlines() if "module-loopback" in line and MONITOR_TAG in line]
 
 
+def dnd_until(text, now=None):
+    """True if plasmanotifyrc's DoNotDisturb "Until" ("2099,1,1,0,0,0") is still in the future."""
+    from datetime import datetime
+    try:
+        parts = [int(float(x)) for x in text.strip().split(",")]
+        return datetime(*parts[:6]) > (now or datetime.now())
+    except (TypeError, ValueError):
+        return False
+
+
+def dnd_set():
+    """Do Not Disturb as *you* set it (not an app holding notifications back for a while)."""
+    return dnd_until(run("kreadconfig6", "--file", "plasmanotifyrc", "--group", "DoNotDisturb",
+                         "--key", "Until").stdout)
+
+
 def state():
     sinks = []
     default = run("pactl", "get-default-sink").stdout.strip()
@@ -46,8 +62,10 @@ def state():
     except ValueError:
         pass
     return {
-        "dnd": prop("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
-                    "org.freedesktop.Notifications", "Inhibited") == "true",
+        "dnd": dnd_set(),
+        # popups are being held back by an app (a fullscreen video, a game), not by your switch
+        "held": not dnd_set() and prop("org.freedesktop.Notifications", "/org/freedesktop/Notifications",
+                                       "org.freedesktop.Notifications", "Inhibited") == "true",
         "night": prop("org.kde.KWin.NightLight", "/org/kde/KWin/NightLight",
                       "org.kde.KWin.NightLight", "enabled") == "true",
         "mic_muted": "yes" in run("pactl", "get-source-mute", "@DEFAULT_SOURCE@").stdout,
