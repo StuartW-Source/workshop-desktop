@@ -1,0 +1,94 @@
+{
+  "name": "chaos",
+  "title": "Chaos",
+  "description": "Made from its wallpapers: #cc5f5b on a dark #160a0a field, #6697cc as the second colour.",
+  "windowTint": 0.06,
+  "colors": {
+    "window": "#160a0a",
+    "view": "#110708",
+    "alt": "#1c0d0d",
+    "button": "#241213",
+    "header": "#160a0a",
+    "fg": "#f7e9e9",
+    "fgInactive": "#a88d8e",
+    "accent": "#cc5f5b",
+    "accent2": "#6697cc",
+    "selectionFg": "#110708",
+    "negative": "#ef5a7a",
+    "neutral": "#e0b25b",
+    "positive": "#6cc58a"
+  },
+  "plasmaStyle": "workshop",
+  "icons": "Tela-circle-red-dark",
+  "cursor": "Workshop-Cursor-Chaos",
+  "cursorColours": {
+    "body": "#faedee",
+    "outline": "#4c1513"
+  },
+  "font": "IBM Plex Sans",
+  "fontSize": 10,
+  "mono": "JetBrains Mono",
+  "monoSize": 10,
+  "klassy": {
+    "WindowCornerRadius": "18",
+    "ButtonShape": "ShapeSmallCircle",
+    "KwinBorderSize": "None",
+    "TitleAlignment": "AlignCenterFullWidth",
+    "DrawTitleBarSeparator": "false",
+    "TitleBarTopMargin": "4.5",
+    "TitleBarBottomMargin": "4.5",
+    "RoundAllCornersWhenNoBorders": "true"
+  },
+  "blurStrength": 10,
+  "islands": {
+    "bg": "#0f0707",
+    "bgAlpha": 0.94,
+    "border": "#cc5f5b",
+    "borderAlpha": 0.14,
+    "radius": 16,
+    "shadow": "#000000",
+    "shadowAlpha": 0.35,
+    "shadowSize": 6,
+    "panelAlpha": 0,
+    "panelBlur": false,
+    "vMargin": 4
+  },
+  "widgets": {
+    "style": "minimal",
+    "ink": "#f7e9e9",
+    "dim": "#a88d8e",
+    "bezel": "#361919",
+    "face": "#130909",
+    "accent": "#cc5f5b",
+    "needle": "#f7e9e9",
+    "led": "#cc5f5b",
+    "glow": "#cc5f5b",
+    "second": "#6697cc",
+    "warn": "#e0b25b",
+    "danger": "#ef5a7a",
+    "ok": "#6cc58a"
+  },
+  "kando": {
+    "background-color": "#160a0a",
+    "ring-color": "#361919",
+    "tick-color": "rgba(247,233,233,0.35)",
+    "accent-color": "#cc5f5b",
+    "icon-color": "#f7e9e9",
+    "text-color": "#f7e9e9"
+  },
+  "wallpapers": "chaos",
+  "desktop": "glance",
+  "live": {
+    "effect": "embers",
+    "tint": "#de9795",
+    "intensity": 90
+  },
+  "defaultWallpaper": "Anime-2.jpg",
+  "swatch": {
+    "color": "#2c1414",
+    "ring": "#cc5f5b",
+    "base": "#160a0a",
+    "accent": "#cc5f5b"
+  },
+  "order": 80
+}

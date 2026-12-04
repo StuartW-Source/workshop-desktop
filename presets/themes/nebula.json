@@ -1,0 +1,94 @@
+{
+  "name": "nebula",
+  "title": "Nebula",
+  "description": "Made from its wallpapers: #9852ff on a dark #120a16 field, #cc4879 as the second colour.",
+  "windowTint": 0.06,
+  "colors": {
+    "window": "#120a16",
+    "view": "#0d0711",
+    "alt": "#170d1c",
+    "button": "#1e1224",
+    "header": "#120a16",
+    "fg": "#f2e9f7",
+    "fgInactive": "#9f8da8",
+    "accent": "#9852ff",
+    "accent2": "#cc4879",
+    "selectionFg": "#0d0711",
+    "negative": "#ef5a7a",
+    "neutral": "#e0b25b",
+    "positive": "#6cc58a"
+  },
+  "plasmaStyle": "workshop",
+  "icons": "Tela-circle-purple-dark",
+  "cursor": "Workshop-Cursor-Nebula",
+  "cursorColours": {
+    "body": "#f6edfa",
+    "outline": "#2a134c"
+  },
+  "font": "IBM Plex Sans",
+  "fontSize": 10,
+  "mono": "JetBrains Mono",
+  "monoSize": 10,
+  "klassy": {
+    "WindowCornerRadius": "18",
+    "ButtonShape": "ShapeSmallCircle",
+    "KwinBorderSize": "None",
+    "TitleAlignment": "AlignCenterFullWidth",
+    "DrawTitleBarSeparator": "false",
+    "TitleBarTopMargin": "4.5",
+    "TitleBarBottomMargin": "4.5",
+    "RoundAllCornersWhenNoBorders": "true"
+  },
+  "blurStrength": 10,
+  "islands": {
+    "bg": "#0c070f",
+    "bgAlpha": 0.94,
+    "border": "#9852ff",
+    "borderAlpha": 0.14,
+    "radius": 16,
+    "shadow": "#000000",
+    "shadowAlpha": 0.35,
+    "shadowSize": 6,
+    "panelAlpha": 0,
+    "panelBlur": false,
+    "vMargin": 4
+  },
+  "widgets": {
+    "style": "minimal",
+    "ink": "#f2e9f7",
+    "dim": "#9f8da8",
+    "bezel": "#2a1740",
+    "face": "#100913",
+    "accent": "#9852ff",
+    "needle": "#f2e9f7",
+    "led": "#9852ff",
+    "glow": "#9852ff",
+    "second": "#cc4879",
+    "warn": "#e0b25b",
+    "danger": "#ef5a7a",
+    "ok": "#6cc58a"
+  },
+  "kando": {
+    "background-color": "#120a16",
+    "ring-color": "#2a1740",
+    "tick-color": "rgba(242,233,247,0.35)",
+    "accent-color": "#9852ff",
+    "icon-color": "#f2e9f7",
+    "text-color": "#f2e9f7"
+  },
+  "wallpapers": "nebula",
+  "desktop": "glance",
+  "live": {
+    "effect": "fireflies",
+    "tint": "#bc8eff",
+    "intensity": 90
+  },
+  "defaultWallpaper": "Naruto.jpg",
+  "swatch": {
+    "color": "#221232",
+    "ring": "#9852ff",
+    "base": "#120a16",
+    "accent": "#9852ff"
+  },
+  "order": 80
+}
