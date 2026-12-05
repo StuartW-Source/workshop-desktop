@@ -782,3 +782,9 @@ after bursts). Bugs found and fixed:
   raises an auto-hidden panel: no second dock, no space reserved, no windows moved. The launcher
   stops 68 px above the bottom so the dock is clickable, and closes when you pick another app.
   (An earlier attempt drew a copy of the dock inside the launcher; it is gone.)
+
+## Every drive in the warning lamps (2026-12-05)
+- The lamps' tooltip, the DISK tile and the Storage page show each mounted drive by name (the
+  system disk as "System", others by their folder, e.g. "mydrive"), not one combined figure.
+  `workshop-storage disks` reads them (one per drive, boot partitions left out). The DISK lamp now
+  lights when any fixed drive is over 90 % full; a full USB stick is listed but doesn't light it.

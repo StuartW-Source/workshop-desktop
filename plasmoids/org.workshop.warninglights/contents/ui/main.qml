@@ -25,13 +25,20 @@ PlasmoidItem {
     preferredRepresentation: inPanel ? compactRepresentation : fullRepresentation
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     toolTipMainText: litCount === 0 ? i18n("All clear") : i18np("%1 warning", "%1 warnings", litCount)
-    toolTipSubText: lamps.filter(l => l.on).map(l => l.detail).join("\n")
+    // the warnings, then every drive
+    toolTipSubText: lamps.filter(l => l.on && l.key !== "DISK").map(l => l.detail).concat(diskLines).join("\n")
 
     WorkshopPalette { id: workshopPalette }
 
     Sensors.Sensor { id: cpuT; sensorId: "cpu/all/maximumTemperature"; updateRateLimit: 2000 }
     Sensors.Sensor { id: gpuT; sensorId: "gpu/gpu0/temp2"; updateRateLimit: 2000 }
-    Sensors.Sensor { id: diskFree; sensorId: "disk/all/freePercent"; updateRateLimit: 30000 }
+
+    // every mounted drive (workshop-storage disks: quick), read at start, each minute and on hover
+    property var disks: []
+    readonly property string disksCmd: "\"$HOME/.local/bin/workshop-storage\" disks"
+    readonly property var fullDisks: disks.filter(d => !d.removable && d.percent > 90)
+    readonly property var diskLines: disks.map(d => i18n("%1: %2 free of %3 (%4 % used)", d.name, size(d.size - d.used), size(d.size), d.percent))
+    Timer { interval: 60000; running: true; repeat: true; triggeredOnStart: true; onTriggered: root.run(root.disksCmd) }
 
     property int updates: 0
     property int failedUnits: 0
@@ -42,8 +49,8 @@ PlasmoidItem {
           on: (cpuT.value || 0) >= 90 || (gpuT.value || 0) >= 100,
           detail: i18n("Temperature: CPU %1 °C, GPU %2 °C", Math.round(cpuT.value || 0), Math.round(gpuT.value || 0)) },
         { key: "DISK", icon: Qt.resolvedUrl("shared/lamp-fuel.svg"), color: workshopPalette.warn,
-          on: diskFree.status === 2 /* Sensor.Status.Ready */ && diskFree.value < 10,
-          detail: i18n("Disk: %1 % free", Math.round(diskFree.value || 0)),
+          on: fullDisks.length > 0,   // a fixed drive over 90 % full (not USB sticks)
+          detail: disks.length ? disks.map(d => i18n("%1 %2 % free", d.name, 100 - d.percent)).join(" · ") : i18n("Reading the drives…"),
           action: i18n("Storage"), page: "storage" },
         { key: "UPD", icon: Qt.resolvedUrl("shared/lamp-service.svg"), color: workshopPalette.warn,
           on: updates > 0,
@@ -87,6 +94,8 @@ PlasmoidItem {
                 const units = out ? out.split("\n") : [];
                 root.failedUnits = units.length;
                 root.failedList = units.join(", ");
+            } else if (source.startsWith(root.disksCmd + " #")) {
+                try { root.disks = JSON.parse(out).disks || []; } catch (e) {}
             } else if (source.startsWith(root.storageCmd + " #")) {
                 try { root.storage = JSON.parse(out); } catch (e) { root.storage = { disks: [], items: [] }; }
             } else if (source.startsWith(root.updatesListCmd + " #")) {
@@ -255,6 +264,7 @@ PlasmoidItem {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
+            onEntered: root.run(root.disksCmd)   // fresh figures for the tooltip
             onClicked: root.expanded = !root.expanded
         }
     }
@@ -438,7 +448,7 @@ PlasmoidItem {
                         implicitHeight: 58
                         Text {
                             x: 14; y: 10
-                            text: (modelData.mount === "/" ? "Disk" : "Home") + "  " + modelData.percent + "% used"
+                            text: modelData.name + "  " + modelData.percent + "% used"
                             color: Kirigami.Theme.textColor
                             font.family: Kirigami.Theme.fixedWidthFont.family
                             font.pixelSize: 13

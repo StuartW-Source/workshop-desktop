@@ -2,6 +2,7 @@
 """What's using disk space, and what's waiting to update: for the warning lamps' card.
 
     workshop-storage.py storage    JSON: disks, and the space each clean-up would free
+    workshop-storage.py disks      JSON: every mounted drive and its use (quick)
     workshop-storage.py updates    JSON: pending updates (official repos, and AUR with paru/yay)
 
 Nothing is changed here: each storage item carries the command that cleans it, which the card
@@ -38,20 +39,47 @@ def du(path, timeout=6):
         return 0
 
 
+FILESYSTEMS = {"btrfs", "ext4", "ext3", "xfs", "f2fs", "ntfs", "ntfs3", "fuseblk", "exfat", "vfat", "bcachefs", "zfs"}
+
+
+def mounted(text):
+    """[(mount point, removable)] from /proc/mounts: one per drive (device), at its shortest mount
+    point (Btrfs subvolumes share one). Boot partitions are left out; USB sticks and the like
+    (under /run/media or /media) are marked removable."""
+    found = {}
+    for line in text.splitlines():
+        parts = line.split()
+        if len(parts) < 3 or not parts[0].startswith("/dev/") or parts[2] not in FILESYSTEMS:
+            continue
+        mount = re.sub(r"\\([0-7]{3})", lambda m: chr(int(m.group(1), 8)), parts[1])   # "\040" = space
+        if mount == "/boot" or mount.startswith(("/boot/", "/efi")):
+            continue
+        dev = parts[0]
+        if dev not in found or len(mount) < len(found[dev]):
+            found[dev] = mount
+    return sorted(((m, m.startswith(("/run/media/", "/media/"))) for m in found.values()),
+                  key=lambda x: (x[1], x[0] != "/", x[0]))
+
+
+def disk_name(mount):
+    return "System" if mount == "/" else mount.rstrip("/").rsplit("/", 1)[-1]
+
+
 def disks():
-    seen, out = set(), []
-    for mount in ("/", str(HOME)):
+    try:
+        text = Path("/proc/mounts").read_text()
+    except OSError:
+        return []
+    out = []
+    for mount, removable in mounted(text):
         try:
             st = os.statvfs(mount)
         except OSError:
             continue
-        key = (st.f_blocks, st.f_bfree)   # one entry per filesystem (Btrfs subvolumes report the same)
-        if key in seen:
-            continue
-        seen.add(key)
         size, free = st.f_blocks * st.f_frsize, st.f_bavail * st.f_frsize
-        out.append({"mount": mount if mount == "/" else "~", "size": size, "used": size - free,
-                    "percent": round(100 * (size - free) / size) if size else 0})
+        if size:
+            out.append({"name": disk_name(mount), "mount": mount, "removable": removable, "size": size,
+                        "used": size - free, "percent": round(100 * (size - free) / size)})
     return out
 
 
@@ -134,7 +162,9 @@ def updates():
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    if cmd == "storage":
+    if cmd == "disks":
+        print(json.dumps({"disks": disks()}))
+    elif cmd == "storage":
         print(json.dumps(storage()))
     elif cmd == "updates":
         print(json.dumps(updates()))

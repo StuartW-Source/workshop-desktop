@@ -1014,6 +1014,19 @@ class LauncherDock(unittest.TestCase):
         self.assertIn("org.workshop.dockpeek", (SCRIPTS / "workshop-bar.py").read_text())
 
 
+class AllDrives(unittest.TestCase):
+    def test_one_entry_per_drive_without_boot_partitions(self):
+        st = load("workshop-storage.py")
+        mounts = ("/dev/nvme0n1p2 / btrfs rw 0 0\n/dev/nvme0n1p2 /home btrfs rw 0 0\n"
+                  "/dev/nvme0n1p1 /boot vfat rw 0 0\n/dev/nvme1n1p1 /mnt/mydrive btrfs rw 0 0\n"
+                  "/dev/sda1 /run/media/me/My\\040Stick exfat rw 0 0\ntmpfs /tmp tmpfs rw 0 0\n")
+        self.assertEqual(st.mounted(mounts), [("/", False), ("/mnt/mydrive", False), ("/run/media/me/My Stick", True)])
+        self.assertEqual([st.disk_name(m) for m, _ in st.mounted(mounts)], ["System", "mydrive", "My Stick"])
+        qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
+        self.assertIn("concat(diskLines)", qml)                 # every drive in the tooltip
+        self.assertIn("!d.removable && d.percent > 90", qml)    # a full USB stick doesn't light the lamp
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")
