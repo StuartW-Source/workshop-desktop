@@ -774,3 +774,9 @@ after bursts). Bugs found and fixed:
   for good. `dnd` now means only your own switch; a new `held` says an app is holding popups, and
   the quick panel's tile reads "Popups held by an app" then. Game mode saves and restores your
   switch correctly for the same reason.
+
+## The dock comes up with the launcher (2026-12-05)
+- Opening the launcher (Meta) now also shows the dock with the open apps at the bottom of that
+  screen, sliding up; click an app to go to it. Plasma can't raise an auto-hidden panel without
+  reserving screen space (which would move windows), so the launcher draws the dock itself in the
+  same place and style. (The XP theme keeps its taskbar.)

@@ -993,6 +993,16 @@ class DoNotDisturb(unittest.TestCase):
         self.assertIn('"held":', src)
 
 
+class LauncherDock(unittest.TestCase):
+    def test_the_dock_comes_up_with_the_launcher_without_touching_plasmas_panel(self):
+        qml = (SCRIPTS / "workshop-launcher.qml").read_text()
+        self.assertIn("id: dockBar", qml)
+        self.assertIn("openApps.requestActivate", qml)
+        self.assertIn("filterByScreen: false", qml)
+        # never by changing the panel's hiding mode: "always visible" would shrink open windows
+        self.assertNotIn("windowsgobelow", (SCRIPTS / "workshop-launcher.py").read_text())
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

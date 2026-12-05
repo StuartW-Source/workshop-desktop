@@ -15,6 +15,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
+import org.kde.taskmanager as TaskManager
 
 Window {
     id: win
@@ -87,6 +88,7 @@ Window {
         field.text = "";
         refresh();
         visible = true;
+        dockRise.restart();
         card.opacity = 0;
         card.scale = 0.97;
         showAnim.restart();
@@ -140,6 +142,97 @@ Window {
     MouseArea {
         anchors.fill: parent
         onClicked: win.close()
+    }
+
+    // ---- the dock, up with the launcher ------------------------------------------------------
+    // The Workshop dock auto-hides and Plasma has no way to raise it without taking screen space
+    // (which would move your windows), so the launcher shows it itself, in the same place: the
+    // open apps, grouped, on every screen and desktop. Click one to go to it.
+    TaskManager.TasksModel {
+        id: openApps
+        groupMode: TaskManager.TasksModel.GroupApplications
+        sortMode: TaskManager.TasksModel.SortVirtualDesktop
+        filterByScreen: false
+        filterByVirtualDesktop: false
+        filterByActivity: false
+    }
+    function goTo(row, model) {
+        // a group (several windows): its first window; the next click on it steps on from there
+        openApps.requestActivate(model.IsGroupParent ? openApps.makeModelIndex(row, 0) : openApps.makeModelIndex(row));
+        close();
+    }
+    Rectangle {
+        id: dockBar
+        visible: openApps.count > 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 8 - rise
+        property real rise: 0                      // 0 = in place; negative while sliding up
+        width: dockRow.width + 20
+        height: 52
+        radius: 16
+        color: win.cardBg
+        border.color: win.edge
+        MouseArea { anchors.fill: parent }         // a click between icons doesn't close
+        NumberAnimation { id: dockRise; target: dockBar; property: "rise"; from: -60; to: 0; duration: 170; easing.type: Easing.OutCubic }
+        Row {
+            id: dockRow
+            anchors.centerIn: parent
+            spacing: 4
+            Repeater {
+                model: openApps
+                delegate: Rectangle {
+                    id: app
+                    required property var model
+                    required property int index
+                    width: 44; height: 44; radius: 12
+                    color: appMouse.containsMouse ? Qt.rgba(win.ink.r, win.ink.g, win.ink.b, 0.14)
+                          : model.IsActive === true ? win.pick : "transparent"
+                    Kirigami.Icon {
+                        anchors.centerIn: parent
+                        width: 32; height: 32
+                        source: app.model.decoration
+                        opacity: app.model.IsMinimized === true ? 0.55 : 1
+                        scale: appMouse.containsMouse ? 1.1 : 1
+                        Behavior on scale { NumberAnimation { duration: 90 } }
+                    }
+                    Rectangle {                    // the "open" mark; wider for the active app
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        width: app.model.IsActive === true ? 16 : 6
+                        height: 3; radius: 1.5
+                        color: app.model.IsActive === true ? win.accent : win.dim
+                    }
+                    // the window's name above the icon
+                    Rectangle {
+                        visible: appMouse.containsMouse
+                        anchors.bottom: parent.top
+                        anchors.bottomMargin: 12
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(320, tip.implicitWidth + 18); height: 26; radius: 9
+                        color: win.cardBg
+                        border.color: win.edge
+                        Text {
+                            id: tip
+                            anchors.centerIn: parent
+                            width: parent.width - 18
+                            elide: Text.ElideRight
+                            horizontalAlignment: Text.AlignHCenter
+                            text: app.model.display || ""
+                            color: win.ink
+                            font.pixelSize: 12
+                        }
+                    }
+                    MouseArea {
+                        id: appMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.goTo(app.index, app.model)
+                    }
+                }
+            }
+        }
     }
 
     // soft shadow under the card
