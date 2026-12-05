@@ -376,6 +376,7 @@ def dock_js(screen, old):
         "p.floating = true;",
         "p.hiding = 'autohide';",
         *widget_js("d1", "org.kde.plasma.icontasks", g),
+        "p.addWidget('org.workshop.dockpeek');",   # invisible: raises the dock with the launcher
     ]
 
 

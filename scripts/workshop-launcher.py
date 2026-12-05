@@ -863,6 +863,10 @@ def run_daemon():
             except Exception:
                 pass
 
+        @pyqtSlot(bool, int)
+        def revealDock(self, show, screen_x):   # the dock rises with the launcher
+            dock.request(show, screen_x)
+
         @pyqtSlot(str)
         def openPath(self, path):
             subprocess.Popen(["xdg-open", path], start_new_session=True, env=app_env(),
@@ -1144,8 +1148,50 @@ def _survive(kind, value, tb):
     traceback.print_exception(kind, value, tb)
 
 
+# ---- the dock rises with the launcher ----------------------------------------------------------
+# The auto-hiding dock holds an invisible widget (org.workshop.dockpeek). While the launcher is
+# open, the one in the dock on its screen asks for attention, and Plasma raises that dock just as
+# when the pointer reaches the screen edge. A marker file says a dock is up, so a launcher that
+# was killed while open lets it hide again when it next starts.
+DOCK_MARK = HOME / ".cache" / "workshop" / "dock-raised"
+
+
+def dock_script(show, screen_x=0):
+    """Plasma script: raise (show) the auto-hiding bottom dock at screen_x, or let every dock hide.
+    The widget is added to a dock that doesn't have it yet."""
+    pick = f" && p.hiding === 'autohide' && screenGeometry(p.screen).x === {int(screen_x)}" if show else ""
+    widget = "p.widgets('org.workshop.dockpeek')[0]" + (" || p.addWidget('org.workshop.dockpeek')" if show else "")
+    return ("panels().forEach(function (p) { if (!(p.location === 'bottom'" + pick + ")) return;"
+            f" var w = {widget}; if (!w) return; w.currentConfigGroup = ['General'];"
+            f" w.writeConfig('peek', {'true' if show else 'false'}); w.reloadConfig(); }});")
+
+
+class Dock:
+    def __init__(self):
+        from concurrent.futures import ThreadPoolExecutor
+        self.queue = ThreadPoolExecutor(max_workers=1)   # in order: a quick close can't overtake the open
+
+    def run(self, show, screen_x):
+        if show:
+            DOCK_MARK.parent.mkdir(parents=True, exist_ok=True)
+            DOCK_MARK.touch()
+        elif not DOCK_MARK.exists():
+            return
+        r = subprocess.run(["qdbus6", "org.kde.plasmashell", "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript",
+                            dock_script(show, screen_x)], capture_output=True, timeout=10)
+        if not show and r.returncode == 0:
+            DOCK_MARK.unlink(missing_ok=True)
+
+    def request(self, show, screen_x=0):
+        self.queue.submit(self.run, show, screen_x)
+
+
+dock = Dock()
+
+
 def main():
     sys.excepthook = _survive
+    dock.request(False)   # let a dock hide again if a previous launcher ended while it was up
     cmd = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("-") else "run"
     if cmd == "toggle":
         if not dbus_call("toggle"):

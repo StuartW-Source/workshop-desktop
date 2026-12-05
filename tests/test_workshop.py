@@ -994,13 +994,24 @@ class DoNotDisturb(unittest.TestCase):
 
 
 class LauncherDock(unittest.TestCase):
-    def test_the_dock_comes_up_with_the_launcher_without_touching_plasmas_panel(self):
+    """The launcher raises the real dock (through an invisible widget in it), never a copy."""
+    def test_the_real_dock_is_raised(self):
+        launcher = load("workshop-launcher.py")
+        up = launcher.dock_script(True, 2560)
+        self.assertIn("screenGeometry(p.screen).x === 2560", up)
+        self.assertIn("addWidget('org.workshop.dockpeek')", up)
+        self.assertIn("writeConfig('peek', true)", up)
+        down = launcher.dock_script(False)
+        self.assertIn("writeConfig('peek', false)", down)
+        self.assertNotIn("addWidget", down)
         qml = (SCRIPTS / "workshop-launcher.qml").read_text()
-        self.assertIn("id: dockBar", qml)
-        self.assertIn("openApps.requestActivate", qml)
-        self.assertIn("filterByScreen: false", qml)
-        # never by changing the panel's hiding mode: "always visible" would shrink open windows
-        self.assertNotIn("windowsgobelow", (SCRIPTS / "workshop-launcher.py").read_text())
+        self.assertIn("backend.revealDock(visible", qml)
+        self.assertNotIn("dockBar", qml)                       # no second dock drawn on top
+        self.assertIn("LayerShell.Window.margins.bottom: 68", qml)
+        widget = (REPO / "plasmoids/org.workshop.dockpeek/contents/ui/main.qml").read_text()
+        self.assertIn("RequiresAttentionStatus", widget)
+        self.assertIn("Layout.maximumWidth: 0", widget)
+        self.assertIn("org.workshop.dockpeek", (SCRIPTS / "workshop-bar.py").read_text())
 
 
 class BarBackups(unittest.TestCase):

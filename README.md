@@ -280,7 +280,7 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
 
 | Keys | Does |
 |---|---|
-| Meta, Alt+F1 | launcher (the dock with your open apps comes up with it) |
+| Meta, Alt+F1 | launcher (your dock rises with it) |
 | Meta+V | clipboard history |
 | Meta+Z | snap layouts for the active window |
 | Meta+Space | Kando pie menu |

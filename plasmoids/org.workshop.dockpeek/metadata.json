@@ -1,0 +1,14 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [{ "Name": "Workshop desktop" }],
+        "Category": "Windows and Tasks",
+        "Description": "Invisible: raises the auto-hiding dock while the Workshop launcher is open.",
+        "Icon": "go-up",
+        "Id": "org.workshop.dockpeek",
+        "License": "GPL-2.0-or-later",
+        "Name": "Workshop Dock Peek",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

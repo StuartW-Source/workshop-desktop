@@ -775,8 +775,10 @@ after bursts). Bugs found and fixed:
   the quick panel's tile reads "Popups held by an app" then. Game mode saves and restores your
   switch correctly for the same reason.
 
-## The dock comes up with the launcher (2026-12-05)
-- Opening the launcher (Meta) now also shows the dock with the open apps at the bottom of that
-  screen, sliding up; click an app to go to it. Plasma can't raise an auto-hidden panel without
-  reserving screen space (which would move windows), so the launcher draws the dock itself in the
-  same place and style. (The XP theme keeps its taskbar.)
+## The dock rises with the launcher (2026-12-05)
+- Opening the launcher (Meta) raises the real dock on that screen, as if the pointer were at the
+  edge, and lets it hide when the launcher closes. An invisible widget at the end of the dock
+  (`org.workshop.dockpeek`) asks for attention while the launcher is open, which is how Plasma
+  raises an auto-hidden panel: no second dock, no space reserved, no windows moved. The launcher
+  stops 68 px above the bottom so the dock is clickable, and closes when you pick another app.
+  (An earlier attempt drew a copy of the dock inside the launcher; it is gone.)
