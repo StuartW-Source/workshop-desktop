@@ -788,3 +788,11 @@ after bursts). Bugs found and fixed:
   system disk as "System", others by their folder, e.g. "mydrive"), not one combined figure.
   `workshop-storage disks` reads them (one per drive, boot partitions left out). The DISK lamp now
   lights when any fixed drive is over 90 % full; a full USB stick is listed but doesn't light it.
+
+## GPU edge temperature, room for 100 % (2026-12-06)
+- The GPU readout on the bar, the GPU card's headline and the TEMP lamp use the **edge** temperature
+  (`gpu/gpu0/temperature`), the one GPUs are normally monitored by; the junction (`temp2`), which runs
+  20-40 °C higher under load, is a tile in the GPU card, amber from 95 and red from 105 °C. Bar colours
+  for the GPU turn amber at 80 and red at 90 °C; the TEMP lamp lights at 90 °C (CPU or GPU edge).
+- The bar readouts (CPU, GPU, RAM) reserve room for "100%": at full load the number no longer runs
+  left into its label.

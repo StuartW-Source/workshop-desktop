@@ -1,5 +1,5 @@
 // Dashboard warning lights.
-//   TEMP  red    CPU >= 90 °C or GPU junction >= 100 °C      (sensors, 2 s)
+//   TEMP  red    CPU >= 90 °C or GPU edge >= 90 °C            (sensors, 2 s)
 //   DISK  amber  less than 10 % free disk space                (sensor, 30 s)
 //   UPD   amber  pending updates (`checkupdates`)               (every 30 min)
 //   SYS   red    failed systemd units, system or user          (every minute)
@@ -31,7 +31,7 @@ PlasmoidItem {
     WorkshopPalette { id: workshopPalette }
 
     Sensors.Sensor { id: cpuT; sensorId: "cpu/all/maximumTemperature"; updateRateLimit: 2000 }
-    Sensors.Sensor { id: gpuT; sensorId: "gpu/gpu0/temp2"; updateRateLimit: 2000 }
+    Sensors.Sensor { id: gpuT; sensorId: "gpu/gpu0/temperature"; updateRateLimit: 2000 }   // edge
 
     // every mounted drive (workshop-storage disks: quick), read at start, each minute and on hover
     property var disks: []
@@ -46,8 +46,8 @@ PlasmoidItem {
 
     readonly property var lamps: [
         { key: "TEMP", icon: Qt.resolvedUrl("shared/lamp-coolant.svg"), color: workshopPalette.danger,
-          on: (cpuT.value || 0) >= 90 || (gpuT.value || 0) >= 100,
-          detail: i18n("Temperature: CPU %1 °C, GPU %2 °C", Math.round(cpuT.value || 0), Math.round(gpuT.value || 0)) },
+          on: (cpuT.value || 0) >= 90 || (gpuT.value || 0) >= 90,
+          detail: i18n("Temperature: CPU %1 °C, GPU edge %2 °C", Math.round(cpuT.value || 0), Math.round(gpuT.value || 0)) },
         { key: "DISK", icon: Qt.resolvedUrl("shared/lamp-fuel.svg"), color: workshopPalette.warn,
           on: fullDisks.length > 0,   // a fixed drive over 90 % full (not USB sticks)
           detail: disks.length ? disks.map(d => i18n("%1 %2 % free", d.name, 100 - d.percent)).join(" · ") : i18n("Reading the drives…"),

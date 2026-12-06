@@ -1027,6 +1027,18 @@ class AllDrives(unittest.TestCase):
         self.assertIn("!d.removable && d.percent > 90", qml)    # a full USB stick doesn't light the lamp
 
 
+class GpuEdgeTemperature(unittest.TestCase):
+    def test_gpu_temperature_is_the_edge_sensor_everywhere_and_100_percent_fits(self):
+        gpu = (REPO / "plasmoids/org.workshop.gpu/contents/ui/main.qml").read_text()
+        self.assertRegex(gpu, r'id: gpuTemp\s*\n\s*sensorId: "gpu/gpu0/temperature"')   # the bar and card headline
+        self.assertRegex(gpu, r'id: junctionTemp\s*\n\s*sensorId: "gpu/gpu0/temp2"')      # junction: a tile in the card
+        lamps = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
+        self.assertIn('id: gpuT; sensorId: "gpu/gpu0/temperature"', lamps)
+        self.assertNotIn("gpu/gpu0/temp2", lamps)
+        readout = (SHARED / "CompactReadout.qml").read_text()
+        self.assertIn('TextMetrics { id: wide; text: "100%"', readout)   # three digits fit without pushing into the label
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

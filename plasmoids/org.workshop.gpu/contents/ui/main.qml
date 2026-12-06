@@ -1,5 +1,5 @@
-// GPU: on the bar a labelled readout (load, junction temperature, a thin load bar); click for
-// the GPU card (load large, a one-minute graph, temperatures, VRAM, power, clock, fan).
+// GPU: on the bar a labelled readout (load, edge temperature, a thin load bar); click for
+// the GPU card (load large, a one-minute graph, edge and junction temperatures, VRAM, power, clock, fan).
 // Load polled at 1 s, VRAM and temperature at 2 s; the card's extra sensors only while it's open.
 import QtQuick
 import QtQuick.Layouts
@@ -43,14 +43,14 @@ PlasmoidItem {
     Sensors.Sensor {
         enabled: !workshopPalette.gameMode   // game mode: no sampling
         id: gpuTemp
-        sensorId: "gpu/gpu0/temp2" // junction
+        sensorId: "gpu/gpu0/temperature" // edge: the temperature GPUs are normally monitored by
         updateRateLimit: 2000
     }
 
     Sensors.Sensor {
         enabled: !workshopPalette.gameMode && root.expanded   // only while the card is open
-        id: edgeTemp
-        sensorId: "gpu/gpu0/temperature"
+        id: junctionTemp
+        sensorId: "gpu/gpu0/temp2" // junction: runs 20-40 °C above the edge under load
         updateRateLimit: 2000
     }
 
@@ -112,8 +112,8 @@ PlasmoidItem {
         dangerFrom: root.boostLine
         showTemp: true
         temp: root.temp
-        tempWarn: 90
-        tempDanger: 100   // the RX 9070's junction throttles near 110 °C
+        tempWarn: 80
+        tempDanger: 90    // the edge sensor; the card's junction line is allowed to run hotter
     }
 
     fullRepresentation: Item {
@@ -131,13 +131,14 @@ PlasmoidItem {
             subtitle: (gpuName.value || "").replace(/^.*\[(.*)\].*$/, "$1")
             value: root.load
             secondText: Math.round(root.temp) + "°"
-            secondColor: root.temp >= 100 ? workshopPalette.danger : root.temp >= 90 ? workshopPalette.warn : Kirigami.Theme.textColor
+            secondColor: root.temp >= 90 ? workshopPalette.danger : root.temp >= 80 ? workshopPalette.warn : Kirigami.Theme.textColor
             history: root.history
             warnFrom: 80
             dangerFrom: root.boostLine
             stats: [
-                { label: "JUNCTION", value: Math.round(root.temp) + " °C" },
-                { label: "EDGE", value: Math.round(edgeTemp.value || 0) + " °C" },
+                { label: "EDGE", value: Math.round(root.temp) + " °C" },
+                { label: "JUNCTION", value: Math.round(junctionTemp.value || 0) + " °C",
+                  color: (junctionTemp.value || 0) >= 105 ? workshopPalette.danger : (junctionTemp.value || 0) >= 95 ? workshopPalette.warn : undefined },
                 { label: "VRAM", value: (vramUsed.formattedValue || "–") + " · " + Math.round(root.vram) + "%" },
                 { label: "POWER", value: power.formattedValue || "–" },
                 { label: "CLOCK", value: clock.formattedValue || "–" },

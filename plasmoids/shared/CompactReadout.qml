@@ -68,7 +68,7 @@ Item {
             horizontalAlignment: Text.AlignRight
             Layout.preferredWidth: wide.advanceWidth + 1   // fixed width: the island never shifts
             Layout.alignment: Qt.AlignVCenter
-            TextMetrics { id: wide; text: "88%"; font.family: cr.mono }   // 100% runs a little left
+            TextMetrics { id: wide; text: "100%"; font.family: cr.mono }   // room for all three digits
         }
         Text {
             visible: cr.showTemp
