@@ -796,3 +796,15 @@ after bursts). Bugs found and fixed:
   for the GPU turn amber at 80 and red at 90 °C; the TEMP lamp lights at 90 °C (CPU or GPU edge).
 - The bar readouts (CPU, GPU, RAM) reserve room for "100%": at full load the number no longer runs
   left into its label.
+
+## Notification centre (2026-12-07)
+- Clicking a notification in the quick menu (or its notifications page) opens a **notification
+  centre** that slides out of the right edge of that screen: every notification with its full title
+  and text (selectable; links open), with Open / the app's actions, Copy, Dismiss and Clear all, in
+  the theme's colours (square in the Kissa look). The clicked one is highlighted. Esc, ✕ or a click
+  elsewhere closes it. (`NotificationCentre.qml`, in plasmashell where the history lives.)
+- Quick-menu rows show "quotes" and the like properly instead of `&quot;`.
+- Found while checking the latest notification: after the KWin 6.8.4 update, Better Blur DX and
+  Rounded Corners no longer load until rebuilt
+  (`paru -S --rebuild kwin-effects-better-blur-dx kwin-effect-rounded-corners-git`, then log out
+  and in). The health check reports this.

@@ -40,10 +40,10 @@ AUR_PKGS = ["plasma6-applets-panel-colorizer", "plasma6-applets-kurve-git", "pla
             "konsave", "tela-circle-icon-theme-git", "bibata-cursor-theme-bin"]
 # KWin effect id -> (what it is, how to fix it when it won't load)
 EFFECTS = {
-    "better_blur_dx": ("bar and popup blur", "rebuild it for this Plasma: paru -S kwin-effects-better-blur-dx"),
+    "better_blur_dx": ("bar and popup blur", "rebuild it for this Plasma: paru -S --rebuild kwin-effects-better-blur-dx (then log out and in)"),
     "workshoppopups": ("popup animations", f"re-run {SCRIPTS}/workshop-kwin.sh"),
     "kwin4_effect_shapecorners": ("rounded window corners",
-                                  "rebuild it for this Plasma: paru -S kwin-effect-rounded-corners-git"),
+                                  "rebuild it for this Plasma: paru -S --rebuild kwin-effect-rounded-corners-git (then log out and in)"),
 }
 PATCHED = {"luisbocanegra.audio.visualizer": "audio visualizer",
            "luisbocanegra.panel.colorizer": "Panel Colorizer"}

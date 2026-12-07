@@ -146,6 +146,27 @@ PlasmoidItem {
         onTriggered: root.markNotificationsRead()
     }
     property string deleting: ""   // the theme the delete × is asking about
+
+    // the notification centre at the screen edge (NotificationCentre.qml), made when first opened
+    Loader {
+        id: centre
+        active: false
+        source: "NotificationCentre.qml"
+        onLoaded: {
+            item.model = notifs;
+            item.square = Qt.binding(() => workshopPalette.terminal);
+        }
+    }
+    function openCentre(row, screen) {
+        root.expanded = false;
+        centre.active = true;
+        if (centre.item)
+            centre.item.show_(row, screen);
+    }
+    function plainText(html) {   // a notification's markup as text ("&quot;" and the like decoded)
+        return String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "")
+            .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, "\"").replace(/&apos;/g, "'").replace(/&amp;/g, "&");
+    }
     function clearNotifications() {
         notifs.clear(NotificationManager.Notifications.ClearExpired);
         for (let i = notifs.count - 1; i >= 0; i--)
@@ -633,14 +654,11 @@ PlasmoidItem {
         width: ListView.view ? ListView.view.width : implicitWidth
         height: Kirigami.Units.gridUnit * 3.1
         radius: 14
-        // only a row with an action reacts (and closes when clicked): the rest are plain, so a
-        // click on a notice that has nothing to open doesn't make it vanish
-        readonly property bool actionable: !!nr.model.hasDefaultAction
         // a title even when the app sent no summary: its text, else its name
-        readonly property string title: nr.model.summary
-            || (nr.model.body || "").replace(/<[^>]*>/g, "").split("\n")[0]
+        readonly property string title: root.plainText(nr.model.summary)
+            || root.plainText(nr.model.body).split("\n")[0]
             || nr.model.applicationName || i18n("Notification")
-        color: nr.actionable && nrMouse.containsMouse ? root.tileHover : root.tileBg
+        color: nrMouse.containsMouse ? root.tileHover : root.tileBg
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: Kirigami.Units.largeSpacing
@@ -671,7 +689,7 @@ PlasmoidItem {
                 PlasmaComponents.Label {
                     Layout.fillWidth: true
                     // the body, or the app's name when the title came from the body
-                    text: nr.model.summary ? (nr.model.body || "").replace(/<[^>]*>/g, "") : (nr.model.applicationName || "")
+                    text: nr.model.summary ? root.plainText(nr.model.body).replace(/\n/g, " ") : (nr.model.applicationName || "")
                     opacity: 0.7
                     elide: Text.ElideRight
                     maximumLineCount: 1
@@ -684,14 +702,13 @@ PlasmoidItem {
                 onClicked: notifs.close(notifs.index(nr.index, 0))
             }
         }
-        MouseArea {   // click opens it (the app's default action), if it has one
+        MouseArea {   // click: the whole notification in the centre at the side
             id: nrMouse
             anchors.fill: parent
             anchors.rightMargin: Kirigami.Units.gridUnit * 2.4
-            enabled: nr.actionable
             hoverEnabled: true
-            cursorShape: nr.actionable ? Qt.PointingHandCursor : Qt.ArrowCursor
-            onClicked: notifs.invokeDefaultAction(notifs.index(nr.index, 0), NotificationManager.Notifications.Close)
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.openCentre(nr.index, nr.Window.window ? nr.Window.window.screen : null)
         }
     }
 

@@ -775,11 +775,15 @@ class Executables(unittest.TestCase):
 
 
 class QuickPanelNotes(unittest.TestCase):
-    def test_a_notification_row_always_has_a_title_and_only_acts_when_it_can(self):
+    def test_a_notification_row_always_has_a_title_and_opens_the_centre(self):
         qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
-        self.assertIn("readonly property bool actionable", qml)
-        self.assertIn("enabled: nr.actionable", qml)
         self.assertIn('nr.model.applicationName || i18n("Notification")', qml)   # never a blank row
+        self.assertIn("root.openCentre(nr.index", qml)
+        centre = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/NotificationCentre.qml").read_text()
+        self.assertIn("textFormat: TextEdit.RichText", centre)       # the full text, never elided
+        self.assertIn("wrapMode: TextEdit.Wrap", centre)
+        self.assertIn("<img[^>]*>", centre)                          # no pictures fetched from a body
+        self.assertIn("AnchorRight", centre)
 
 
 class NoEmptyTraySlot(unittest.TestCase):
