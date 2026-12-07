@@ -157,11 +157,11 @@ PlasmoidItem {
             item.square = Qt.binding(() => workshopPalette.terminal);
         }
     }
-    function openCentre(row, screen) {
+    function openCentre(row) {
         root.expanded = false;
         centre.active = true;
         if (centre.item)
-            centre.item.show_(row, screen);
+            centre.item.show_(row);
     }
     function plainText(html) {   // a notification's markup as text ("&quot;" and the like decoded)
         return String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]*>/g, "")
@@ -708,7 +708,7 @@ PlasmoidItem {
             anchors.rightMargin: Kirigami.Units.gridUnit * 2.4
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.openCentre(nr.index, nr.Window.window ? nr.Window.window.screen : null)
+            onClicked: root.openCentre(nr.index)
         }
     }
 

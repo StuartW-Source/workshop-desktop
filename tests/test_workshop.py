@@ -784,6 +784,7 @@ class QuickPanelNotes(unittest.TestCase):
         self.assertIn("wrapMode: TextEdit.Wrap", centre)
         self.assertIn("<img[^>]*>", centre)                          # no pictures fetched from a body
         self.assertIn("AnchorRight", centre)
+        self.assertIn("wantsToBeOnActiveScreen: true", centre)       # on the monitor you clicked
 
 
 class NoEmptyTraySlot(unittest.TestCase):

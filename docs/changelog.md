@@ -808,3 +808,5 @@ after bursts). Bugs found and fixed:
   Rounded Corners no longer load until rebuilt
   (`paru -S --rebuild kwin-effects-better-blur-dx kwin-effect-rounded-corners-git`, then log out
   and in). The health check reports this.
+- Fix: the notification centre always opened on the left monitor; it now opens on the monitor you
+  click on.

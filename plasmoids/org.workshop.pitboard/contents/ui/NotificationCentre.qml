@@ -33,10 +33,12 @@ Window {
     LayerShell.Window.anchors: LayerShell.Window.AnchorTop | LayerShell.Window.AnchorBottom | LayerShell.Window.AnchorRight
     LayerShell.Window.keyboardInteractivity: LayerShell.Window.KeyboardInteractivityOnDemand
     LayerShell.Window.scope: "workshop-notifications"
+    // on the monitor you're using (where you clicked); a new surface is made each time it opens
+    LayerShell.Window.wantsToBeOnActiveScreen: true
 
-    function show_(row, screen) {
-        if (screen)
-            win.screen = screen;
+    function show_(row) {
+        if (visible)
+            visible = false;   // already open on the other monitor: move to this one
         focusRow = row;
         visible = true;
         requestActivate();
