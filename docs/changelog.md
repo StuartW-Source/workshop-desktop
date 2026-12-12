@@ -834,3 +834,9 @@ after bursts). Bugs found and fixed:
   notification: `workshop-focus start|stop|status|length`; Do Not Disturb is put back as it was).
   The session length (15/25/45/60 min) is in Workshop settings → Focus. Both run as units, so they
   survive a Plasma restart. `workshop-controls awake|focus on|off` drive them from the panel.
+
+## Notification centre extras (2026-12-12)
+- A search box filters the list by app, title or text. **Mute app** on a notification stops that
+  app's popups and history (undo in System Settings → Notifications). **Meta+N** opens the centre
+  on the screen you're using (the shortcut is the Pit Board widget's own global shortcut, set on
+  one bar; change it in System Settings → Shortcuts).

@@ -160,8 +160,16 @@ PlasmoidItem {
         source: "NotificationCentre.qml"
         onLoaded: {
             item.model = notifs;
+            item.muteApp.connect(entry => {
+                if (/^[A-Za-z0-9._-]+$/.test(entry))
+                    root.run("kwriteconfig6 --file plasmanotifyrc --group Applications --group " + entry + " --key ShowPopups false; kwriteconfig6 --file plasmanotifyrc --group Applications --group " + entry + " --key ShowInHistory false");
+            });
             item.square = Qt.binding(() => workshopPalette.terminal);
         }
+    }
+    Connections {   // Meta+N (the widget's global shortcut) opens the centre
+        target: Plasmoid
+        function onActivated() { root.openCentre(0); }
     }
     function openCentre(row) {
         root.expanded = false;

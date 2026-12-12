@@ -9,6 +9,7 @@
     there; a layer-shell window puts it at the screen edge, under the top bar.
 */
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.layershell as LayerShell
@@ -22,6 +23,13 @@ Window {
     property bool square: false     // the terminal widget style (Kissa)
 
     signal closed()
+    signal muteApp(string entry)
+    property string query: ""
+    function matches(m) {
+        const q = query.trim().toLowerCase();
+        if (!q) return true;
+        return (String(m.applicationName || "") + " " + plain(m.summary) + " " + plain(m.body)).toLowerCase().indexOf(q) >= 0;
+    }
 
     width: 440
     height: 800                     // the anchors give the real height
@@ -37,6 +45,7 @@ Window {
     LayerShell.Window.wantsToBeOnActiveScreen: true
 
     function show_(row) {
+        query = "";
         if (visible)
             visible = false;   // already open on the other monitor: move to this one
         focusRow = row;
@@ -124,6 +133,16 @@ Window {
                     Chip { label: "✕"; onClicked: win.hide_() }
                 }
 
+                TextField {
+                    id: search
+                    visible: list.count > 0
+                    Layout.fillWidth: true
+                    placeholderText: i18n("Search notifications")
+                    text: win.query
+                    onTextChanged: win.query = text
+                    Keys.onEscapePressed: win.hide_()
+                }
+
                 Text {
                     visible: list.count === 0
                     Layout.fillWidth: true
@@ -147,8 +166,10 @@ Window {
                         id: note
                         required property int index
                         required property var model
+                        readonly property bool shown: win.matches(note.model)
+                        visible: shown
                         width: ListView.view.width
-                        height: col.implicitHeight + 24
+                        height: shown ? col.implicitHeight + 24 : -list.spacing
                         radius: win.square ? 3 : 12
                         color: root.tint(0.05)
                         border.width: note.index === win.focusRow ? 1 : 0
@@ -218,6 +239,14 @@ Window {
                                     onClicked: {
                                         win.model.invokeDefaultAction(win.model.index(note.index, 0), NotificationManager.Notifications.Close);
                                         win.hide_();
+                                    }
+                                }
+                                Chip {
+                                    visible: !!note.model.desktopEntry
+                                    label: i18n("Mute app")
+                                    onClicked: {
+                                        win.muteApp(note.model.desktopEntry);
+                                        win.model.close(win.model.index(note.index, 0));
                                     }
                                 }
                                 Repeater {

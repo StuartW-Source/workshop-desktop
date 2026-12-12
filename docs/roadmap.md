@@ -31,7 +31,7 @@ Recommended first:
   quiet gauges, a gentle notification at the end).
 
 Quick wins:
-- [ ] 4. **Notification centre extras**: Mute this app, search, Meta+N to open it.
+- [x] 4. **Notification centre extras**: Mute this app, search, Meta+N to open it.
 - [ ] 5. **Shortcut cheat sheet** (Meta+/).
 - [ ] 6. **Launcher: timers and process kill** ("timer 10m", "kill zen").
 - [ ] 7. **Quick note card**: a scratch pad opened from the launcher, saved as plain text.

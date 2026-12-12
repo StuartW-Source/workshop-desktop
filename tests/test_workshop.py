@@ -1115,6 +1115,19 @@ class AwakeAndFocus(unittest.TestCase):
             self.assertTrue((SHARED / f"wi-{tool.split('-')[1]}.svg").exists() or tool == "workshop-procs")
 
 
+class NotificationExtras(unittest.TestCase):
+    def test_search_mute_and_shortcut_are_wired_and_safe(self):
+        ui = REPO / "plasmoids/org.workshop.pitboard/contents/ui"
+        nc = (ui / "NotificationCentre.qml").read_text()
+        self.assertIn("Search notifications", nc)
+        self.assertIn("function matches(m)", nc)
+        self.assertIn("signal muteApp(string entry)", nc)
+        main = (ui / "main.qml").read_text()
+        self.assertIn("^[A-Za-z0-9._-]+$", main)      # an app id is only used in a command if plain
+        self.assertIn("ShowPopups false", main)
+        self.assertIn("function onActivated() { root.openCentre(0); }", main)
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")
