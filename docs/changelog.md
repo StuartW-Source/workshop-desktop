@@ -818,3 +818,11 @@ after bursts). Bugs found and fixed:
   effect), the lamps card shows a notice on top with the exact rebuild command and a **Rebuild now**
   button (runs it in a terminal; it asks for your password), and the lamps tooltip says so. Checked
   once a minute with the failed-unit check. `workshop-storage effects` / `updates` print the data.
+
+## Busiest apps in the CPU, GPU and RAM cards (2026-12-12)
+- Each card lists the five apps using the most CPU, GPU (and VRAM) or memory, refreshed every 3 s
+  while the card is open, with an **End** button that asks first ("End zen? Unsaved work is
+  lost."). `workshop-procs top cpu|ram|gpu` does the measuring (all of an app's processes added up;
+  memory is resident minus shared; GPU from the kernel's per-process DRM counters), `workshop-procs
+  end <name>` asks an app to quit. Plasma, KWin, the session and audio have no End button and the
+  tool refuses them.

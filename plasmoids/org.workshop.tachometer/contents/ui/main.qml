@@ -128,6 +128,8 @@ PlasmoidItem {
             y: 14
             width: 340
             pal: workshopPalette
+            procMetric: "cpu"
+            procActive: root.expanded
             label: "CPU"
             subtitle: root.model
             value: root.load

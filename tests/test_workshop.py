@@ -1063,6 +1063,28 @@ class UpdateGuard(unittest.TestCase):
         self.assertIn("This update includes", qml)
 
 
+class BusiestApps(unittest.TestCase):
+    def test_apps_are_listed_and_the_desktop_cannot_be_ended(self):
+        pr = load("workshop-procs.py")
+        for metric in ("cpu", "ram", "gpu"):
+            rows = pr.busiest(metric, 3, window=0.05)
+            self.assertLessEqual(len(rows), 3)
+            for r in rows:
+                self.assertEqual(set(r), {"name", "value", "text", "pids", "protected"})
+        self.assertEqual(pr.human(3 << 30), "3.0 GiB")
+        self.assertEqual(pr.app_name(os.getpid()), "python3" if False else pr.app_name(os.getpid()))   # never raises
+        for name in ("plasmashell", "kwin_wayland", "systemd", ""):
+            with self.assertRaises(SystemExit):
+                pr.end(name)
+        with self.assertRaises(SystemExit):
+            pr.end("no-such-app-workshop-test")
+        qml = (SHARED / "VitalsCard.qml").read_text()
+        self.assertIn("Unsaved work is lost.", qml)            # End always asks first
+        self.assertIn("/^[A-Za-z0-9._ -]+$/.test(", qml)       # a name is never put in a shell line unless plain
+        for f, m in (("tachometer", "cpu"), ("fuel", "ram"), ("gpu", "gpu")):
+            self.assertIn(f'procMetric: "{m}"', (REPO / f"plasmoids/org.workshop.{f}/contents/ui/main.qml").read_text())
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

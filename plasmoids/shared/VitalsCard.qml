@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import org.kde.plasma.plasma5support as P5Support
 
 ColumnLayout {
     id: card
@@ -20,6 +21,13 @@ ColumnLayout {
     property real warnFrom: 80
     property real dangerFrom: 95
     property var stats: []                // [{label, value, color (optional)}]
+    // the busiest apps ("cpu", "ram" or "gpu"; workshop-procs), refreshed while the card is open,
+    // each with an End button that asks first
+    property string procMetric: ""
+    property bool procActive: false
+    property var procs: []
+    property string ending: ""            // the app the End question is open for
+    readonly property string procCmd: "\"$HOME/.local/bin/workshop-procs\""
 
     readonly property color ink: Kirigami.Theme.textColor
     readonly property color dim: Qt.rgba(ink.r, ink.g, ink.b, 0.55)
@@ -143,6 +151,131 @@ ColumnLayout {
             color: Qt.rgba(card.ink.r, card.ink.g, card.ink.b, 0.35)
             font.family: card.mono
             font.pixelSize: 10
+        }
+    }
+
+    // ---- the busiest apps ------------------------------------------------------------------
+    P5Support.DataSource {
+        id: procRunner
+        engine: "executable"
+        connectedSources: []
+        onNewData: (source, data) => {
+            disconnectSource(source);
+            if (source.indexOf(" top ") >= 0) {
+                try { card.procs = JSON.parse((data["stdout"] || "").trim()); } catch (e) {}
+            } else {   // an End finished: look again
+                card.ending = "";
+                card.refreshProcs();
+            }
+        }
+    }
+    // a unique " #tag" per run: Plasma's executable engine shares identical command lines
+    function runProc(args) {
+        procRunner.connectSource(card.procCmd + " " + args + " #" + Date.now() + Math.floor(Math.random() * 1e6));
+    }
+    function refreshProcs() {
+        if (card.procMetric !== "" && card.procActive)
+            card.runProc("top " + card.procMetric + " 5");
+    }
+    Timer {
+        interval: 3000
+        running: card.procMetric !== "" && card.procActive
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: card.refreshProcs()
+    }
+    ColumnLayout {
+        visible: card.procMetric !== ""
+        Layout.fillWidth: true
+        spacing: 6
+        Text {
+            text: card.procMetric === "ram" ? "MOST MEMORY" : card.procMetric === "gpu" ? "MOST GPU" : "BUSIEST APPS"
+            color: card.dim
+            font.family: card.mono
+            font.pixelSize: 11
+            font.letterSpacing: 0.8
+        }
+        Rectangle {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 5 * 34 + 8   // five rows are always reserved: the card doesn't jump
+            radius: 12
+            color: Qt.rgba(card.ink.r, card.ink.g, card.ink.b, 0.05)
+            Text {
+                visible: card.procs.length === 0
+                anchors.centerIn: parent
+                text: card.procActive ? "measuring…" : ""
+                color: card.dim
+                font.pixelSize: 12
+            }
+            Column {
+                anchors.fill: parent
+                anchors.margins: 4
+                Repeater {
+                    model: card.procs
+                    delegate: Item {
+                        id: pr
+                        required property var modelData
+                        readonly property bool safe: !modelData.protected && /^[A-Za-z0-9._ -]+$/.test(modelData.name)
+                        width: parent.width
+                        height: 34
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 4
+                            spacing: 8
+                            visible: card.ending !== pr.modelData.name
+                            Text {
+                                Layout.fillWidth: true
+                                text: pr.modelData.name
+                                color: card.ink
+                                font.pixelSize: 13
+                                elide: Text.ElideRight
+                            }
+                            Text {
+                                text: pr.modelData.text
+                                color: card.dim
+                                font.family: card.mono
+                                font.pixelSize: 12
+                                font.features: { "tnum": 1 }
+                            }
+                            Rectangle {   // End: asks first
+                                visible: pr.safe
+                                Layout.preferredWidth: 38; Layout.preferredHeight: 22; radius: 11
+                                color: endMouse.containsMouse ? Qt.rgba(0.9, 0.25, 0.3, 0.55) : Qt.rgba(card.ink.r, card.ink.g, card.ink.b, 0.08)
+                                Text { anchors.centerIn: parent; text: "End"; color: card.ink; font.pixelSize: 11 }
+                                MouseArea { id: endMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: card.ending = pr.modelData.name }
+                            }
+                            Item { visible: !pr.safe; Layout.preferredWidth: 38 }
+                        }
+                        RowLayout {   // "End zen?"
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 4
+                            spacing: 6
+                            visible: card.ending === pr.modelData.name
+                            Text {
+                                Layout.fillWidth: true
+                                text: "End " + pr.modelData.name + "? Unsaved work is lost."
+                                color: card.ink
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
+                            Rectangle {
+                                Layout.preferredWidth: 38; Layout.preferredHeight: 22; radius: 11
+                                color: Qt.rgba(card.ink.r, card.ink.g, card.ink.b, 0.1)
+                                Text { anchors.centerIn: parent; text: "Keep"; color: card.ink; font.pixelSize: 11 }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.ending = "" }
+                            }
+                            Rectangle {
+                                Layout.preferredWidth: 38; Layout.preferredHeight: 22; radius: 11
+                                color: Qt.rgba(0.9, 0.25, 0.3, 0.75)
+                                Text { anchors.centerIn: parent; text: "End"; color: "#ffffff"; font.pixelSize: 11 }
+                                MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: card.runProc("end '" + pr.modelData.name + "'") }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 

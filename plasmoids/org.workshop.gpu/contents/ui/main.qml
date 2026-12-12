@@ -127,6 +127,8 @@ PlasmoidItem {
             y: 14
             width: 340
             pal: workshopPalette
+            procMetric: "gpu"
+            procActive: root.expanded
             label: "GPU"
             subtitle: (gpuName.value || "").replace(/^.*\[(.*)\].*$/, "$1")
             value: root.load

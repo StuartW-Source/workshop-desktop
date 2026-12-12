@@ -113,6 +113,8 @@ PlasmoidItem {
             y: 14
             width: 340
             pal: workshopPalette
+            procMetric: "ram"
+            procActive: root.expanded
             label: "RAM"
             subtitle: (usedSensor.formattedValue || "–") + " of " + (totalSensor.formattedValue || "–") + " in use"
             value: root.usedPct

@@ -26,7 +26,7 @@ Recommended first:
 - [x] 1. **Update guard**: the Updates card warns before an update that includes KWin ("your blur and
   rounded corners will need rebuilding"), and the card offers a one-click "Rebuild effects" once
   they stop loading after an update.
-- [ ] 2. **Top apps in the CPU, GPU and RAM cards**, by use, each with an End button.
+- [x] 2. **Top apps in the CPU, GPU and RAM cards**, by use, each with an End button.
 - [ ] 3. **Caffeine and focus**: "Keep awake" in the quick menu, and a focus timer (Do Not Disturb,
   quiet gauges, a gentle notification at the end).
 
