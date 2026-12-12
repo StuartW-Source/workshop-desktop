@@ -94,7 +94,7 @@ PlasmoidItem {
 
     // ---- Workshop settings (workshop-settings) ------------------------------------------------
     readonly property string settingsCmd: bin + "workshop-settings\""
-    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true, liveMusic: true, style: "theme",
+    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true, liveMusic: true, focusMinutes: 25, style: "theme",
                               launcherFolder: "recent", popupAnimations: true, autoTheme: false, loginCheck: true,
                               gameModeAuto: true, gameModeGauges: false })
     function setSetting(key, value) {
@@ -109,7 +109,13 @@ PlasmoidItem {
     // game mode (workshop-gamemode)
     readonly property string gmCmd: bin + "workshop-gamemode\" status"
     property var gm: ({ on: false, auto: true, byAuto: false })
-    property var ctl: ({ dnd: false, night: false, mic_muted: false, sinks: [] })
+    property var ctl: ({ dnd: false, night: false, mic_muted: false, sinks: [], awake: { on: false }, focus: { on: false, left: 0 } })
+    // the focus countdown, ticking while the panel is open
+    property double focusEnds: 0
+    readonly property int focusMinLeft: Math.max(0, Math.ceil((focusEnds - nowMs) / 60000))
+    property double nowMs: Date.now()
+    Timer { interval: 15000; running: root.expanded && root.ctl.focus && root.ctl.focus.on; repeat: true; onTriggered: root.nowMs = Date.now() }
+    onCtlChanged: { nowMs = Date.now(); focusEnds = (ctl.focus && ctl.focus.on) ? nowMs + ctl.focus.left * 1000 : 0; }
     readonly property var currentSink: (ctl.sinks || []).find(s => s.default) || null
     function control(args) {
         run(bin + "workshop-controls\" " + args);
@@ -786,6 +792,18 @@ PlasmoidItem {
                     label: root.currentSink ? root.currentSink.desc : i18n("Audio output")
                     onClicked: root.goTo("mixer")
                 }
+                Toggle {
+                    icon: root.wi("awake")
+                    label: root.ctl.awake && root.ctl.awake.on ? i18n("Staying awake") : i18n("Keep awake")
+                    on: !!(root.ctl.awake && root.ctl.awake.on)
+                    onClicked: root.control("awake " + (on ? "off" : "on"))
+                }
+                Toggle {
+                    icon: root.wi("focus")
+                    label: root.ctl.focus && root.ctl.focus.on ? i18n("Focus · %1 min left", root.focusMinLeft) : i18n("Focus")
+                    on: !!(root.ctl.focus && root.ctl.focus.on)
+                    onClicked: root.control("focus " + (on ? "off" : "on"))
+                }
                 Toggle {   // game mode: across both columns
                     Layout.columnSpan: 2
                     icon: root.wi("games")
@@ -1162,6 +1180,37 @@ PlasmoidItem {
                 enabled: root.settings.live
                 checked: root.settings.liveMusic
                 onToggled: root.setSetting("liveMusic", !root.settings.liveMusic)
+            }
+
+            Heading { text: i18n("Focus"); Layout.topMargin: Kirigami.Units.smallSpacing }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: Kirigami.Units.gridUnit * 3.2
+                radius: 14
+                color: root.tileBg
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: Kirigami.Units.largeSpacing * 1.5
+                    anchors.rightMargin: Kirigami.Units.largeSpacing
+                    spacing: Kirigami.Units.smallSpacing
+                    PlasmaComponents.Label { text: i18n("Session length"); Layout.fillWidth: true }
+                    Repeater {
+                        model: [15, 25, 45, 60]
+                        delegate: Rectangle {
+                            id: fchipm
+                            required property int modelData
+                            readonly property bool sel: root.settings.focusMinutes === modelData
+                            readonly property color hi: Kirigami.Theme.highlightColor
+                            implicitWidth: fLabel.implicitWidth + Kirigami.Units.largeSpacing * 2
+                            implicitHeight: Kirigami.Units.gridUnit * 1.8
+                            radius: workshopPalette.terminal ? 3 : height / 2
+                            color: sel ? Qt.rgba(hi.r, hi.g, hi.b, 0.32) : (fMouseM.containsMouse ? root.tileHover : "transparent")
+                            border.color: sel ? "transparent" : Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.12)
+                            PlasmaComponents.Label { id: fLabel; anchors.centerIn: parent; text: i18n("%1 min", fchipm.modelData); font: Kirigami.Theme.smallFont }
+                            MouseArea { id: fMouseM; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.setSetting("focusMinutes", fchipm.modelData) }
+                        }
+                    }
+                }
             }
 
             Heading { text: i18n("Launcher"); Layout.topMargin: Kirigami.Units.smallSpacing }

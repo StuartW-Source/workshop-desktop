@@ -5,6 +5,8 @@
     workshop-controls dnd on|off         Do Not Disturb (Plasma's own setting, applied live)
     workshop-controls night on|off       night light, constant warm colour (KWin, applied live)
     workshop-controls mic toggle         mute / unmute the default microphone
+    workshop-controls awake on [MIN]|off keep the PC awake (no dimming, lock or sleep)
+    workshop-controls focus on [MIN]|off a focus session: Do Not Disturb, then a notification
     workshop-controls sink <name>        make an output the default (moves playing streams too)
     workshop-controls source <name>      make an input the default
     workshop-controls monitor on|off     hear your microphone through the default output
@@ -12,6 +14,9 @@
 import json
 import subprocess
 import sys
+from pathlib import Path
+
+SCRIPTS = Path(__file__).resolve().parent
 
 NIGHT_TEMP = 4200   # Kelvin while night light is on
 MONITOR_TAG = "WorkshopMicMonitor"   # media.name of the loopback, so it can be found again
@@ -70,6 +75,8 @@ def state():
                       "org.kde.KWin.NightLight", "enabled") == "true",
         "mic_muted": "yes" in run("pactl", "get-source-mute", "@DEFAULT_SOURCE@").stdout,
         "monitor": bool(monitor_modules()),
+        "awake": json.loads(run(sys.executable, str(SCRIPTS / "workshop-awake.py"), "status").stdout or "{}"),
+        "focus": json.loads(run(sys.executable, str(SCRIPTS / "workshop-focus.py"), "status").stdout or "{}"),
         "sinks": sinks,
     }
 
@@ -107,6 +114,14 @@ def main():
             kw("kwinrc", "NightColor", "Mode", "Constant")
             kw("kwinrc", "NightColor", "NightTemperature", NIGHT_TEMP)
         kw("kwinrc", "NightColor", "Active", "true" if night else "false")
+    elif a[0] == "awake" and len(a) > 1:   # keep the PC awake: on [minutes] | off
+        if a[1] not in ("on", "off"):
+            sys.exit("awake: on or off")
+        run(sys.executable, str(SCRIPTS / "workshop-awake.py"), *a[1:])
+    elif a[0] == "focus" and len(a) > 1:   # a focus session: on [minutes] | off
+        if a[1] not in ("on", "off"):
+            sys.exit("focus: on or off")
+        run(sys.executable, str(SCRIPTS / "workshop-focus.py"), "start" if a[1] == "on" else "stop", *a[2:])
     elif a[0] == "mic" and a[1:] == ["toggle"]:
         run("pactl", "set-source-mute", "@DEFAULT_SOURCE@", "toggle")
     elif a[0] == "source" and len(a) > 1:

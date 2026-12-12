@@ -15,6 +15,7 @@ Keys:
     popupAnimations    on|off      Workshop scale-and-fade for popups (off = Plasma's own)
     autoTheme          on|off      day/night theme schedule (times in the theme switcher)
     loginCheck         on|off      health check at login (a notification only if needed)
+    focusMinutes       5-180       the length of a focus session (the quick menu's Focus)
     gameModeAuto       on|off      game mode by itself for fullscreen Steam games
     gameModeGauges     on|off      keep the bar's gauges visible during game mode
 """
@@ -83,6 +84,7 @@ def get():
         "popupAnimations": kread("kwinrc", "Plugins", "workshoppopupsEnabled") == "true",
         "autoTheme": bool(auto.get("enabled")),
         "loginCheck": AUTOSTART_CHECK.exists(),
+        "focusMinutes": read_json(WORKSHOP / "focus.json", {"minutes": 25}).get("minutes", 25),
         "gameModeAuto": bool(read_json(WORKSHOP / "gamemode.json", {"auto": True}).get("auto", True)),
         "gameModeGauges": not read_json(WORKSHOP / "gamemode.json", {"hideGauges": True}).get("hideGauges", True),
     }
@@ -111,6 +113,8 @@ def number(key, value, low, high):
 def set_value(key, value):
     if key == "barBlur":
         module("wt", "workshop-theme.py").set_bar_blur(number(key, value, 0, 15))
+    elif key == "focusMinutes":
+        run(sys.executable, str(SCRIPTS / "workshop-focus.py"), "length", str(number(key, value, 5, 180)))
     elif key == "style":
         if value not in ("theme", "classic", "kissa"):
             sys.exit("style: one of theme, classic, kissa")

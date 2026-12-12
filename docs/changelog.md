@@ -826,3 +826,11 @@ after bursts). Bugs found and fixed:
   memory is resident minus shared; GPU from the kernel's per-process DRM counters), `workshop-procs
   end <name>` asks an app to quit. Plasma, KWin, the session and audio have no End button and the
   tool refuses them.
+
+## Keep awake and focus sessions (2026-12-12)
+- Quick menu: **Keep awake** (no screen dimming, lock or sleep until you turn it off:
+  `workshop-awake on [MIN]|off`, a user unit holding Plasma's power-management and screensaver
+  inhibitions) and **Focus** (a session of Do Not Disturb with a countdown on the tile, then a
+  notification: `workshop-focus start|stop|status|length`; Do Not Disturb is put back as it was).
+  The session length (15/25/45/60 min) is in Workshop settings → Focus. Both run as units, so they
+  survive a Plasma restart. `workshop-controls awake|focus on|off` drive them from the panel.

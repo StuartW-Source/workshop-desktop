@@ -27,7 +27,7 @@ Recommended first:
   rounded corners will need rebuilding"), and the card offers a one-click "Rebuild effects" once
   they stop loading after an update.
 - [x] 2. **Top apps in the CPU, GPU and RAM cards**, by use, each with an End button.
-- [ ] 3. **Caffeine and focus**: "Keep awake" in the quick menu, and a focus timer (Do Not Disturb,
+- [x] 3. **Caffeine and focus**: "Keep awake" in the quick menu, and a focus timer (Do Not Disturb,
   quiet gauges, a gentle notification at the end).
 
 Quick wins:

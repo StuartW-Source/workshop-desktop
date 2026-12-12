@@ -1085,6 +1085,36 @@ class BusiestApps(unittest.TestCase):
             self.assertIn(f'procMetric: "{m}"', (REPO / f"plasmoids/org.workshop.{f}/contents/ui/main.qml").read_text())
 
 
+class AwakeAndFocus(unittest.TestCase):
+    def test_focus_length_is_clamped_and_bad_input_is_clean(self):
+        fo = load("workshop-focus.py")
+        fo.CONFIG = TMP_HOME / "focus-config.json"
+        fo.CONFIG.unlink(missing_ok=True)
+        self.assertEqual(fo.default_minutes(), 25)
+        fo.CONFIG.write_text(json.dumps({"minutes": 999}))
+        self.assertEqual(fo.default_minutes(), 180)
+        fo.CONFIG.write_text("junk")
+        self.assertEqual(fo.default_minutes(), 25)
+        env = dict(os.environ, HOME=str(TMP_HOME))
+        for script, args in (("workshop-focus.py", ["start", "abc"]), ("workshop-focus.py", ["length", "x"]),
+                             ("workshop-awake.py", ["on", "abc"]), ("workshop-controls.py", ["awake", "maybe"]),
+                             ("workshop-controls.py", ["focus", "now"])):
+            r = subprocess.run([sys.executable, str(SCRIPTS / script), *args], capture_output=True, text=True, env=env,
+                               timeout=30, stdin=subprocess.DEVNULL)
+            self.assertEqual(r.returncode, 1, f"{script} {args}")
+            self.assertNotIn("Traceback", r.stderr)
+
+    def test_the_quick_menu_has_both_toggles_and_the_tools_are_linked(self):
+        qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
+        self.assertIn('root.control("awake "', qml)
+        self.assertIn('root.control("focus "', qml)
+        self.assertIn('"focusMinutes"', qml)
+        cli = (SCRIPTS / "install-cli.sh").read_text()
+        for tool in ("workshop-awake", "workshop-focus", "workshop-procs"):
+            self.assertIn(tool, cli)
+            self.assertTrue((SHARED / f"wi-{tool.split('-')[1]}.svg").exists() or tool == "workshop-procs")
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")
