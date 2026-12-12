@@ -872,3 +872,9 @@ after bursts). Bugs found and fixed:
   Plasma, KWin, Qt, kernel), the health check, KWin effects, failed services, recent Plasma and
   KWin errors and the Workshop settings. Your user name, host name, home folder, e-mail, IP and
   MAC addresses are blanked automatically; read the file before you share it.
+
+## Scenes (2026-12-12)
+- `workshop-scenes save work` remembers the open windows (app, desktop, position and size);
+  `restore work` starts the apps that aren't running and puts every window back (a KWin script
+  watches for a minute for slow starters). Nothing is closed. In the launcher: `scene` lists them,
+  `scene save work` saves one. Scenes are plain JSON in ~/.config/workshop/scenes/.

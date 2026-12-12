@@ -38,7 +38,7 @@ Quick wins:
 
 Bigger:
 - [x] 8. **Snapshots card** (btrfs + snapper): last snapshot, one before "Update now", a short list.
-- [ ] 9. **Scenes**: save a set of open apps per desktop and bring it back in one click.
+- [x] 9. **Scenes**: save a set of open apps per desktop and bring it back in one click.
 - [x] 10. **Hot corners**: screen corners that run actions.
 - [x] 11. **Sunrise and sunset theme switching** (by your location, not fixed times).
 - [x] 12. **Workshop doctor**: one command that gathers versions, health check results and recent

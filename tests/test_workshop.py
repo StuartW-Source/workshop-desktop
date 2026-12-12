@@ -1245,6 +1245,34 @@ class Doctor(unittest.TestCase):
             self.assertIn(f"## {title}", text)
 
 
+class Scenes(unittest.TestCase):
+    def test_names_apps_and_places_are_safe(self):
+        sc = load("workshop-scenes.py")
+        sc.DIR = TMP_HOME / "scenes"
+        self.assertEqual(sc.clean("  my work!$(x) "), "my workx")
+        with self.assertRaises(SystemExit):
+            sc.clean("!!!")
+        sc.DIR.mkdir(parents=True, exist_ok=True)
+        (sc.DIR / "a.json").write_text(json.dumps({"windows": [{"app": "zen", "desktops": [1], "x": 0, "y": 0, "w": 9, "h": 9},
+                                                              {"app": "zen", "desktops": [1], "x": 0, "y": 0, "w": 9, "h": 9}]}))
+        (sc.DIR / "bad.json").write_text("junk")
+        self.assertEqual(sc.listing(), [{"name": "a", "apps": ["zen"]}])
+        with self.assertRaises(SystemExit):
+            sc.load("missing")
+        # the placement script embeds the scene as data only
+        evil = [{"app": "x\"); system(\"y", "desktops": [1], "x": 0, "y": 0, "w": 1, "h": 1}]
+        js = sc.PLACE_JS % json.dumps(evil)
+        self.assertIn("var entries = [", js)
+        self.assertTrue(all(sc.APP_RE.match(w["app"]) is None for w in evil))   # such names are never restored
+
+    def test_launcher_scene_hits(self):
+        la = load("workshop-launcher.py")
+        self.assertEqual(la.scene_hits("scenery"), [])
+        hit = la.scene_hits("scene save my work")[0]
+        self.assertTrue(hit["id"].endswith("workshop-scenes save 'my work'"))
+        self.assertEqual(la.scene_hits("scene save $(rm x)")[0]["kind"], "hint")
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

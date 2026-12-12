@@ -761,6 +761,29 @@ def note_hits(t):
     return [{"kind": "action", "id": cmd, "name": f"Note: {text}", "comment": "↵ saves it to Quick notes", "icon": "wi:files"}]
 
 
+def scene_hits(t):
+    """`scene` lists saved scenes (↵ brings one back); `scene save work` saves the open windows as one."""
+    m = re.match(r"^scenes?(?:\s+(.*))?$", t.strip(), re.I)
+    if not m:
+        return []
+    rest = (m.group(1) or "").strip()
+    tool = f"{HOME}/.local/bin/workshop-scenes"
+    sv = re.match(r"^save\s+([A-Za-z0-9 _-]{1,40})$", rest, re.I)
+    if sv:
+        return [{"kind": "action", "id": f"{tool} save {shlex.quote(sv.group(1).strip())}",
+                 "name": f"Save the open windows as “{sv.group(1).strip()}”", "comment": "scene", "icon": "wi:all"}]
+    try:
+        names = [x["name"] for x in json.loads(subprocess.run([tool, "list"], capture_output=True, text=True, timeout=10).stdout)]
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        names = []
+    out = [{"kind": "action", "id": f"{tool} restore {shlex.quote(n)}", "name": f"Scene: {n}",
+            "comment": "↵ opens its apps and puts the windows back", "icon": "wi:all"}
+           for n in names if rest.lower() in n.lower()]
+    if not out:
+        out = [{"kind": "hint", "id": "", "name": "No scenes yet", "comment": "type: scene save work", "icon": "wi:all"}]
+    return out
+
+
 def kill_hits(t):
     """`kill zen`: end a running app (all its processes). Plasma, KWin and the like are never offered."""
     m = re.match(r"^(?:kill|end|quit)\s+(\S.*)$", t.strip(), re.I)
@@ -827,7 +850,7 @@ def search_all(apps, usage, text, folder="recent", on_rates=None):
         return file_hits(t.lower(), MAX_RESULTS)
     out = []
     if t and folder in ("recent", "all"):
-        out += timer_hits(t) + kill_hits(t) + note_hits(t)
+        out += timer_hits(t) + kill_hits(t) + note_hits(t) + scene_hits(t)
     conv = convert(t, on_rates) if t else None
     if conv:
         out.append(conv)
