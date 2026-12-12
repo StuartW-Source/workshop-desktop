@@ -113,6 +113,10 @@ def human(b):
     return f"{b} B"
 
 
+def is_protected(name):
+    return name in PROTECTED or name.startswith(("startplasma", "plasma", "kwin", "systemd", "pipewire", "wireplumber"))
+
+
 def busiest(metric, n=5, window=0.5):
     pids = own_pids()
     first = {}
@@ -150,7 +154,7 @@ def busiest(metric, n=5, window=0.5):
         if metric == "gpu" and a["vram"]:
             text += f" · {human(a['vram'])}"
         rows.append({"name": a["name"], "value": round(a["value"], 1), "text": text, "pids": a["pids"][:200],
-                     "protected": a["name"] in PROTECTED})
+                     "protected": is_protected(a["name"])})
         if len(rows) >= n:
             break
     return rows

@@ -8,6 +8,7 @@
     workshop-launcher top [N]    print the N most-used apps as JSON (id, name, icon)
     workshop-launcher launch ID  bring the app forward if it's open, else start it (counts as used)
     workshop-launcher clipboard  show/hide the clipboard history card (Meta+V)
+    workshop-launcher keys       show/hide the keyboard shortcut cheat sheet (Meta+/)
 
 The resident process owns the D-Bus service org.workshop.Launcher (/Launcher, method
 toggle), which KWin calls when Meta is pressed on its own (kwinrc [ModifierOnlyShortcuts]).
@@ -22,6 +23,7 @@ import gc
 import json
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -630,6 +632,39 @@ def currency_rates(on_rates=None):
     return data   # an older cache still answers while the new rates come in
 
 
+def shortcut_list():
+    """Every shortcut that has a key, from kglobalaccel's saved file: [{name, keys, group}]."""
+    path = HOME / ".config" / "kglobalshortcutsrc"
+    out, group = [], ""
+    skip = {"mediacontrol", "ksmserver", "kded6", "org.kde.krunner.desktop", "services"}
+    try:
+        lines = path.read_text().splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        if line.startswith("["):
+            group = line.strip("[]").split("][")[-1]
+            continue
+        if "=" not in line or group in skip or line.startswith("_k_"):
+            continue
+        action, val = line.split("=", 1)
+        parts = val.split(",")
+        if group.startswith("workshop-") and action == "_launch":   # a command shortcut: no friendly name saved
+            nice = {"clipboard-toggle": "Clipboard history", "keys-toggle": "This shortcut list", "launcher-toggle": "Launcher",
+                    "toggle-wobbly": "Wobbly windows on/off"}.get(group[len("workshop-"):-len(".desktop")], group)
+            parts = [parts[0], "none", nice]
+        if len(parts) < 3:
+            continue
+        keys = [k for k in parts[0].replace("\\t", "\t").split("\t") if k and k != "none"]
+        if not keys:
+            continue
+        name = parts[-1] or action
+        label = "Workshop" if group.startswith("workshop-") else {"kwin": "KWin", "plasmashell": "Plasma"}.get(group, group.replace(".desktop", "").replace("-", " ").title())
+        out.append({"name": name, "keys": "  ·  ".join(keys), "group": label})
+    out.sort(key=lambda r: (r["group"] != "Workshop", r["group"] != "KWin", r["group"], r["name"]))
+    return out
+
+
 def actions():
     """Quick actions: (title, extra words, command, icon). Power actions go through the
     confirmation card."""
@@ -654,6 +689,72 @@ def actions():
         title = f.stem.capitalize() if f.stem != "xp" else "XP"
         out.append((f"Theme: {title}", f"theme switch {f.stem}", f"{tools}/workshop-theme {f.stem}", "wi:image"))
     return out
+
+
+TIMER_RE = re.compile(r"^(?:timer|remind(?: me)?)\s+(\d+(?:\.\d+)?)\s*(s|sec|secs|seconds?|m|min|mins|minutes?|h|hr|hrs|hours?)?\s*(.*)$", re.I)
+
+
+def timer_hits(t):
+    """`timer 10m tea`: a notification when it's up (a systemd timer, so it outlives the launcher)."""
+    m = TIMER_RE.match(t.strip())
+    if not m:
+        return []
+    n = float(m.group(1))
+    unit = (m.group(2) or "m").lower()
+    secs = int(n * (3600 if unit.startswith("h") else 1 if unit.startswith("s") else 60))
+    if not 1 <= secs <= 86400:
+        return []
+    label = m.group(3).strip()[:80] or "Time's up"
+    nice = f"{secs // 3600}h {secs % 3600 // 60}m" if secs >= 3600 else f"{secs // 60} min" if secs >= 60 and secs % 60 == 0 else f"{secs} s"
+    cmd = (f"systemd-run --user --quiet --collect --on-active={secs} --unit=workshop-timer-{int(time.time())} "
+           f"notify-send --app-name=Workshop --icon=appointment-soon 'Timer done' {shlex.quote(label)}")
+    return [{"kind": "action", "id": cmd, "name": f"Timer: {nice}" + (f" · {label}" if m.group(3).strip() else ""),
+             "comment": "↵ starts it", "icon": "wi:focus"}]
+
+
+NOTES_FILE = HOME / "Documents" / "Quick notes.md"
+
+
+def note_hits(t):
+    """`note buy milk` adds a dated line to Documents/Quick notes.md; `notes` opens the file."""
+    t = t.strip()
+    if re.match(r"^notes?$", t, re.I):
+        return [{"kind": "action", "id": f"xdg-open {shlex.quote(str(NOTES_FILE))}" if NOTES_FILE.exists() else "true",
+                 "name": "Open quick notes" if NOTES_FILE.exists() else "No notes yet",
+                 "comment": "type: note your text", "icon": "wi:files"}]
+    m = re.match(r"^note\s+(\S.*)$", t, re.I)
+    if not m:
+        return []
+    text = " ".join(m.group(1).split())[:1000]
+    line = f"- {time.strftime('%Y-%m-%d %H:%M')}  {text}"
+    cmd = f"mkdir -p {shlex.quote(str(NOTES_FILE.parent))} && printf '%s\\n' {shlex.quote(line)} >> {shlex.quote(str(NOTES_FILE))}"
+    return [{"kind": "action", "id": cmd, "name": f"Note: {text}", "comment": "↵ saves it to Quick notes", "icon": "wi:files"}]
+
+
+def kill_hits(t):
+    """`kill zen`: end a running app (all its processes). Plasma, KWin and the like are never offered."""
+    m = re.match(r"^(?:kill|end|quit)\s+(\S.*)$", t.strip(), re.I)
+    if not m:
+        return []
+    want = m.group(1).strip().lower()
+    try:
+        import importlib.util
+        sp = importlib.util.spec_from_file_location("workshop_procs", HERE / "workshop-procs.py")
+        pr = importlib.util.module_from_spec(sp)
+        sp.loader.exec_module(pr)
+        rows = pr.busiest("ram", 400)
+    except Exception:
+        return []
+    out = []
+    for r in rows:
+        name = r["name"]
+        if r["protected"] or not re.match(r"^[A-Za-z0-9._ -]+$", name) or want not in name.lower():
+            continue
+        n = len(r["pids"])
+        out.append({"kind": "action", "id": f"{HOME}/.local/bin/workshop-procs end {shlex.quote(name)}",
+                    "name": f"End {name}", "comment": f"{n} process{'es' if n > 1 else ''} · unsaved work is lost",
+                    "icon": "wi:shutdown"})
+    return out[:4]
 
 
 def action_hits(q, limit=3):
@@ -695,6 +796,8 @@ def search_all(apps, usage, text, folder="recent", on_rates=None):
     if folder == "files":
         return file_hits(t.lower(), MAX_RESULTS)
     out = []
+    if t and folder in ("recent", "all"):
+        out += timer_hits(t) + kill_hits(t) + note_hits(t)
     conv = convert(t, on_rates) if t else None
     if conv:
         out.append(conv)
@@ -778,6 +881,7 @@ def run_daemon():
         themeChanged = pyqtSignal()
         powerRequested = pyqtSignal(str, bool)   # action, test mode
         clipboardToggled = pyqtSignal()
+        keysToggled = pyqtSignal()
         snapOpen = pyqtSignal("QVariantMap")    # Meta+Z (workshop-snap.js)
         snapDrag = pyqtSignal("QVariantMap")    # a window dragged to the top of the screen
         snapDrop = pyqtSignal("QVariantMap")
@@ -852,6 +956,10 @@ def run_daemon():
                 out.append({"i": i, "text": t[:4000], "lines": t.count("\n") + 1,
                             "preview": " ".join(t[:400].split())})
             return out
+
+        @pyqtSlot(result="QVariantList")
+        def keyList(self):
+            return shortcut_list()
 
         @pyqtSlot(int)
         def pickClip(self, i):
@@ -1041,6 +1149,10 @@ def run_daemon():
                              start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
         @pyqtSlot()
+        def keys(self):                    # show/hide the shortcut cheat sheet
+            backend.keysToggled.emit()
+
+        @pyqtSlot()
         def clipboard(self):               # show/hide the clipboard history card
             backend.clipboardToggled.emit()
 
@@ -1115,9 +1227,10 @@ def run_daemon():
     engine.load(QUrl.fromLocalFile(str(QML)))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-power.qml")))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-clipboard.qml")))
+    engine.load(QUrl.fromLocalFile(str(HERE / "workshop-keys.qml")))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-snap.qml")))
     engine.load(QUrl.fromLocalFile(str(HERE / "workshop-veil.qml")))
-    if len(engine.rootObjects()) < 5:
+    if len(engine.rootObjects()) < 6:
         sys.exit("workshop-launcher: failed to load the QML")
     ensure_xp()
     load_kwin_script("workshop-gamewatch")
@@ -1203,6 +1316,9 @@ def main():
         r = subprocess.run(["qdbus6", SERVICE, PATH, f"{IFACE}.confirmPower", sys.argv[2], test],
                            capture_output=True)
         if r.returncode != 0:
+            sys.exit("workshop-launcher isn't running; start it first (workshop-launcher &)")
+    elif cmd == "keys":
+        if not dbus_call("keys"):
             sys.exit("workshop-launcher isn't running; start it first (workshop-launcher &)")
     elif cmd == "clipboard":
         if not dbus_call("clipboard"):

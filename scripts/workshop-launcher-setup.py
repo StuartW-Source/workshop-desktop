@@ -26,6 +26,7 @@ BIN = HOME / ".local" / "bin" / "workshop-launcher"
 KEY_META = 0x01000022            # Meta pressed and released on its own
 KEY_ALT_F1 = 0x08000000 | 0x01000030
 KEY_META_V = 0x10000000 | 0x56
+KEY_META_SLASH = 0x10000000 | 0x2F
 
 PLASMA_LAUNCHER = ["plasmashell", "activate application launcher", "Plasma", "Activate Application Launcher"]
 TOGGLE_FILE = "workshop-launcher-toggle.desktop"
@@ -38,6 +39,9 @@ PLASMA_CLIP = ["plasmashell", "show-on-mouse-pos", "Plasma", "Show Clipboard Ite
 CLIP_FILE = "workshop-clipboard-toggle.desktop"
 CLIP_ID = [CLIP_FILE, "_launch", "Workshop Clipboard", "Workshop Clipboard"]
 CLIP_CMD = f"{BIN} clipboard"
+KEYS_FILE = "workshop-keys-toggle.desktop"
+KEYS_ID = [KEYS_FILE, "_launch", "Workshop Shortcuts", "Workshop Shortcuts"]
+KEYS_CMD = f"{BIN} keys"
 
 
 def kga():
@@ -81,6 +85,10 @@ def install():
     acc.setForeignShortcutKeys(PLASMA_CLIP, keys())
     acc.doRegister(CLIP_ID)
     acc.setShortcutKeys(CLIP_ID, keys(KEY_META_V), dbus.UInt32(0x2))
+    # Meta+/: the shortcut cheat sheet
+    (APPS / KEYS_FILE).write_text(entry("Workshop Shortcuts", KEYS_CMD, "X-KDE-GlobalAccel-CommandShortcut=true\n"))
+    acc.doRegister(KEYS_ID)
+    acc.setShortcutKeys(KEYS_ID, keys(KEY_META_SLASH), dbus.UInt32(0x2))
     # restart a running launcher so it picks up QML/script changes
     subprocess.run(["pkill", "-f", r"^python3 .*workshop-launcher( |$)"])
     # in its own systemd unit, so it outlives the terminal this ran from (and its KWin scripts,
@@ -95,14 +103,14 @@ def install():
 def undo():
     acc = kga()
     acc.setForeignShortcutKeys(PLASMA_LAUNCHER, keys(KEY_META, KEY_ALT_F1))
-    for sid in (TOGGLE_ID, CLIP_ID):
+    for sid in (TOGGLE_ID, CLIP_ID, KEYS_ID):
         try:
             acc.setShortcutKeys(sid, keys(), dbus.UInt32(0x2))
             acc.unregister(sid[0], sid[1])
         except dbus.DBusException:
             pass
     acc.setForeignShortcutKeys(PLASMA_CLIP, keys(KEY_META_V))
-    for f in (AUTOSTART / "workshop-launcher.desktop", APPS / TOGGLE_FILE, APPS / CLIP_FILE):
+    for f in (AUTOSTART / "workshop-launcher.desktop", APPS / TOGGLE_FILE, APPS / CLIP_FILE, APPS / KEYS_FILE):
         f.unlink(missing_ok=True)
     print("Meta and Meta+V are Plasma's again; the Workshop launcher no longer autostarts")
 

@@ -1128,6 +1128,36 @@ class NotificationExtras(unittest.TestCase):
         self.assertIn("function onActivated() { root.openCentre(0); }", main)
 
 
+class LauncherExtras(unittest.TestCase):
+    def test_timer_kill_note_and_shortcut_list(self):
+        la = load("workshop-launcher.py")
+        r = la.timer_hits("timer 10m tea")
+        self.assertEqual(len(r), 1)
+        self.assertIn("--on-active=600", r[0]["id"])
+        self.assertTrue(r[0]["id"].endswith(" tea"))
+        self.assertIn("--on-active=7200", la.timer_hits("remind me 2h call")[0]["id"])
+        for bad in ("timer", "timer 0m", "timer 99999h", "timers"):
+            self.assertEqual(la.timer_hits(bad), [], bad)
+        self.assertEqual(la.kill_hits("kill"), [])
+        self.assertEqual(la.kill_hits("kill no-such-app-workshop-test"), [])
+        for hit in la.kill_hits("kill plasma") + la.kill_hits("kill kwin") + la.kill_hits("kill systemd"):
+            self.fail(f"a protected app was offered: {hit['name']}")
+        la.NOTES_FILE = TMP_HOME / "Documents" / "Quick notes.md"
+        hit = la.note_hits("note buy 'milk' $HOME; rm -rf x")[0]
+        subprocess.run(["sh", "-c", hit["id"]], check=True)
+        self.assertIn("buy 'milk' $HOME; rm -rf x", la.NOTES_FILE.read_text())
+        self.assertEqual(la.note_hits("note"), la.note_hits("notes"))
+        keys = la.shortcut_list()
+        for row in keys:
+            self.assertEqual(set(row), {"name", "keys", "group"})
+            self.assertTrue(row["keys"])
+
+    def test_cheat_sheet_is_wired(self):
+        self.assertTrue((SCRIPTS / "workshop-keys.qml").exists())
+        self.assertIn('"keys"', (SCRIPTS / "workshop-launcher.py").read_text())
+        self.assertIn("KEY_META_SLASH", (SCRIPTS / "workshop-launcher-setup.py").read_text())
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

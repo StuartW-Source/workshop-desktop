@@ -840,3 +840,11 @@ after bursts). Bugs found and fixed:
   app's popups and history (undo in System Settings → Notifications). **Meta+N** opens the centre
   on the screen you're using (the shortcut is the Pit Board widget's own global shortcut, set on
   one bar; change it in System Settings → Shortcuts).
+
+## Cheat sheet, launcher timers/kill, quick notes (2026-12-12)
+- **Meta+/** shows every keyboard shortcut that is set (Workshop's first, then KWin, Plasma and the
+  rest), searchable; `workshop-launcher keys` does the same. It reads what you've actually set.
+- Launcher: `timer 10m tea` (also `remind me 2h call`) starts a notification timer that outlives
+  the launcher; `kill zen` lists matching running apps to end (Plasma, KWin and the session are
+  never offered); `note buy milk` adds a dated line to Documents/Quick notes.md, and `notes` opens it.
+  The quick note is a text file rather than a card, so any editor or sync tool can use it.

@@ -32,9 +32,9 @@ Recommended first:
 
 Quick wins:
 - [x] 4. **Notification centre extras**: Mute this app, search, Meta+N to open it.
-- [ ] 5. **Shortcut cheat sheet** (Meta+/).
-- [ ] 6. **Launcher: timers and process kill** ("timer 10m", "kill zen").
-- [ ] 7. **Quick note card**: a scratch pad opened from the launcher, saved as plain text.
+- [x] 5. **Shortcut cheat sheet** (Meta+/).
+- [x] 6. **Launcher: timers and process kill** ("timer 10m", "kill zen").
+- [x] 7. **Quick note card**: a scratch pad opened from the launcher, saved as plain text.
 
 Bigger:
 - [ ] 8. **Snapshots card** (btrfs + snapper): last snapshot, one before "Update now", a short list.
