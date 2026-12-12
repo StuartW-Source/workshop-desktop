@@ -1158,6 +1158,26 @@ class LauncherExtras(unittest.TestCase):
         self.assertIn("KEY_META_SLASH", (SCRIPTS / "workshop-launcher-setup.py").read_text())
 
 
+class Snapshots(unittest.TestCase):
+    def test_listing_handles_every_outcome(self):
+        sn = load("workshop-snapshots.py")
+        class R:
+            def __init__(self, rc, out="", err=""): self.returncode, self.stdout, self.stderr = rc, out, err
+        sn.snapper = lambda *a: R(1, "", "No permissions.")
+        r = sn.listing()
+        self.assertEqual(r["error"], "permission")
+        self.assertTrue(r["fix"].startswith("sudo snapper -c root set-config ALLOW_USERS="))
+        sn.snapper = lambda *a: R(1, "", "boom")
+        self.assertEqual(sn.listing()["error"], "failed")
+        sn.snapper = lambda *a: R(0, "not json")
+        self.assertEqual(sn.listing()["error"], "failed")
+        rows = [{"number": n, "type": "pre", "date": "2026-12-12 10:00:00", "description": "pacman"} for n in (0, 1, 2, 3)]
+        sn.snapper = lambda *a: R(0, json.dumps({"root": rows}))
+        r = sn.listing(2)
+        self.assertEqual([x["number"] for x in r["snapshots"]], [3, 2])   # newest first, no #0 "current"
+        self.assertEqual(r["error"], "")
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

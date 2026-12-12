@@ -37,7 +37,7 @@ Quick wins:
 - [x] 7. **Quick note card**: a scratch pad opened from the launcher, saved as plain text.
 
 Bigger:
-- [ ] 8. **Snapshots card** (btrfs + snapper): last snapshot, one before "Update now", a short list.
+- [x] 8. **Snapshots card** (btrfs + snapper): last snapshot, one before "Update now", a short list.
 - [ ] 9. **Scenes**: save a set of open apps per desktop and bring it back in one click.
 - [ ] 10. **Hot corners**: screen corners that run actions.
 - [ ] 11. **Sunrise and sunset theme switching** (by your location, not fixed times).

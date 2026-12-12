@@ -848,3 +848,10 @@ after bursts). Bugs found and fixed:
   the launcher; `kill zen` lists matching running apps to end (Plasma, KWin and the session are
   never offered); `note buy milk` adds a dated line to Documents/Quick notes.md, and `notes` opens it.
   The quick note is a text file rather than a card, so any editor or sync tool can use it.
+
+## Snapshots on the Updates page (2026-12-12)
+- The lamps card's Updates page shows the three newest btrfs snapshots (`workshop-snapshots list`).
+  snapper needs to let your user in first; until it does the page shows an **Allow** button that
+  runs the one command (`sudo snapper -c root set-config ALLOW_USERS=<you> SYNC_ACL=yes`) in a terminal.
+- No separate "snapshot before Update now": CachyOS's snap-pac already takes one before and after
+  every pacman update. `workshop-snapshots create "text"` takes one by hand.

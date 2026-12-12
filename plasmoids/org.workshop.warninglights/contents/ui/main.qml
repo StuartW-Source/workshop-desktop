@@ -100,6 +100,8 @@ PlasmoidItem {
                 try { root.disks = JSON.parse(out).disks || []; } catch (e) {}
             } else if (source.startsWith(root.storageCmd + " #")) {
                 try { root.storage = JSON.parse(out); } catch (e) { root.storage = { disks: [], items: [] }; }
+            } else if (source.startsWith(root.snapCmd + " #")) {
+                try { root.snaps = JSON.parse(out); } catch (e) {}
             } else if (source.startsWith(root.updatesListCmd + " #")) {
                 try { const d = JSON.parse(out); root.updateList = d.updates; root.updateGuard = d.guard || null; } catch (e) { root.updateList = []; root.updateGuard = null; }
                 root.updates = root.updateList.filter(u => u.source === "repo").length;
@@ -118,7 +120,7 @@ PlasmoidItem {
         if (lamp.page) {   // a page of the card: storage or updates
             root.page = lamp.page;
             if (lamp.page === "storage") { root.storage = null; root.run(root.storageCmd); }
-            else { root.updateList = null; root.run(root.updatesListCmd); }
+            else { root.updateList = null; root.run(root.updatesListCmd); root.run(root.snapCmd); }
         } else {
             root.runCommand(lamp.command, false);
         }
@@ -132,6 +134,8 @@ PlasmoidItem {
     property var fx: ({ stale: [], command: "" })
     readonly property string fxCmd: "\"$HOME/.local/bin/workshop-storage\" effects"
     readonly property string storageCmd: "\"$HOME/.local/bin/workshop-storage\" storage"
+    property var snaps: ({ snapshots: [], error: "" })
+    readonly property string snapCmd: "\"$HOME/.local/bin/workshop-snapshots\" list 3"
     readonly property string updatesListCmd: "\"$HOME/.local/bin/workshop-storage\" updates"
     function size(b) {
         return b >= 1073741824 ? (b / 1073741824).toFixed(1) + " GiB"
@@ -642,6 +646,36 @@ PlasmoidItem {
                     color: workshopPalette.dim
                     font.family: Kirigami.Theme.fixedWidthFont.family
                     font.pixelSize: 13
+                }
+                Notice {   // snapper won't let this user read snapshots yet
+                    visible: root.snaps.error === "permission"
+                    title: i18n("Snapshots are hidden from you")
+                    text: i18n("CachyOS takes a snapshot before and after every update. To list them here, allow your user in snapper (it asks for your password).")
+                    command: root.snaps.fix || ""
+                    button: i18n("Allow")
+                    onAct: root.runCommand(root.snaps.fix, false)
+                }
+                Tile {   // the newest snapshots: if an update goes wrong, this is what you roll back to
+                    visible: root.snaps.error === "" && root.snaps.snapshots.length > 0
+                    implicitHeight: snapCol.implicitHeight + Kirigami.Units.largeSpacing * 2
+                    ColumnLayout {
+                        id: snapCol
+                        anchors.fill: parent
+                        anchors.margins: Kirigami.Units.largeSpacing
+                        spacing: 2
+                        Text { text: i18n("Latest snapshots"); color: workshopPalette.dim; font.pixelSize: 11 }
+                        Repeater {
+                            model: root.snaps.snapshots
+                            delegate: Text {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                text: "#" + modelData.number + "  " + (modelData.description || modelData.type) + "  ·  " + modelData.date.replace(/:\d\d$/, "")
+                                color: Kirigami.Theme.textColor
+                                font.pixelSize: 12
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
                 }
                 RowLayout {
                     Layout.fillWidth: true
