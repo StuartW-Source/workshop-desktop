@@ -16,3 +16,33 @@ command palette (emoji, web search, unit/currency, quick actions), local-AI answ
 launcher, quick note card, Easy Effects presets on the media pill, device batteries, focus mode,
 updates and storage/health cards in the Pit Board, more retro themes (98-style, Aqua-style),
 (the lock screen, boot and login splashes, log-out screen, OSD and Alt+Tab switcher were done 2026-11-28), hot corners, export/import of the whole setup.
+
+
+## Chosen 2026-12-12 (all of them, built roughly in this order)
+
+Done items get a line in docs/changelog.md. [ ] = not started, [x] = done.
+
+Recommended first:
+- [ ] 1. **Update guard**: the Updates card warns before an update that includes KWin ("your blur and
+  rounded corners will need rebuilding"), and the card offers a one-click "Rebuild effects" once
+  they stop loading after an update.
+- [ ] 2. **Top apps in the CPU, GPU and RAM cards**, by use, each with an End button.
+- [ ] 3. **Caffeine and focus**: "Keep awake" in the quick menu, and a focus timer (Do Not Disturb,
+  quiet gauges, a gentle notification at the end).
+
+Quick wins:
+- [ ] 4. **Notification centre extras**: Mute this app, search, Meta+N to open it.
+- [ ] 5. **Shortcut cheat sheet** (Meta+/).
+- [ ] 6. **Launcher: timers and process kill** ("timer 10m", "kill zen").
+- [ ] 7. **Quick note card**: a scratch pad opened from the launcher, saved as plain text.
+
+Bigger:
+- [ ] 8. **Snapshots card** (btrfs + snapper): last snapshot, one before "Update now", a short list.
+- [ ] 9. **Scenes**: save a set of open apps per desktop and bring it back in one click.
+- [ ] 10. **Hot corners**: screen corners that run actions.
+- [ ] 11. **Sunrise and sunset theme switching** (by your location, not fixed times).
+- [ ] 12. **Workshop doctor**: one command that gathers versions, health check results and recent
+  errors (names and paths blanked) for a bug report.
+
+Smaller extras to fold in: monitor brightness sliders for both screens, per-game settings for game
+mode, a wallpaper of the day that also builds a matching theme.
