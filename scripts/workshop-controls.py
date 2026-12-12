@@ -5,6 +5,7 @@
     workshop-controls dnd on|off         Do Not Disturb (Plasma's own setting, applied live)
     workshop-controls night on|off       night light, constant warm colour (KWin, applied live)
     workshop-controls mic toggle         mute / unmute the default microphone
+    workshop-controls brightness ID PCT  set a screen's brightness (ids are in the state's displays)
     workshop-controls awake on [MIN]|off keep the PC awake (no dimming, lock or sleep)
     workshop-controls focus on [MIN]|off a focus session: Do Not Disturb, then a notification
     workshop-controls sink <name>        make an output the default (moves playing streams too)
@@ -75,10 +76,44 @@ def state():
                       "org.kde.KWin.NightLight", "enabled") == "true",
         "mic_muted": "yes" in run("pactl", "get-source-mute", "@DEFAULT_SOURCE@").stdout,
         "monitor": bool(monitor_modules()),
+        "displays": displays(),
         "awake": json.loads(run(sys.executable, str(SCRIPTS / "workshop-awake.py"), "status").stdout or "{}"),
         "focus": json.loads(run(sys.executable, str(SCRIPTS / "workshop-focus.py"), "status").stdout or "{}"),
         "sinks": sinks,
     }
+
+
+BRIGHT = ["qdbus6", "org.kde.ScreenBrightness", "/org/kde/ScreenBrightness"]
+
+
+def displays():
+    """Each screen's brightness as a percentage: [{id, label, percent}] (monitors included, via DDC)."""
+    out = []
+    names = run(*BRIGHT, "org.kde.ScreenBrightness.DisplaysDBusNames").stdout.split()
+    for d in names:
+        if not d.replace("_", "").isalnum():
+            continue
+        def prop(p):
+            return run(*BRIGHT[:2], f"/org/kde/ScreenBrightness/{d}", f"org.kde.ScreenBrightness.Display.{p}").stdout.strip()
+        try:
+            cur, top = int(prop("Brightness")), int(prop("MaxBrightness"))
+        except ValueError:
+            continue
+        if top > 0:
+            out.append({"id": d, "label": prop("Label") or d, "percent": round(100 * cur / top)})
+    return out
+
+
+def set_brightness(display, percent):
+    known = {d["id"] for d in displays()}
+    if display not in known:
+        sys.exit(f"brightness: no such screen ({', '.join(sorted(known)) or 'none found'})")
+    try:
+        pct = max(1, min(100, int(percent)))
+    except ValueError:
+        sys.exit("brightness: a percentage from 1 to 100")
+    top = int(run(*BRIGHT[:2], f"/org/kde/ScreenBrightness/{display}", "org.kde.ScreenBrightness.Display.MaxBrightness").stdout.strip())
+    run(*BRIGHT[:2], f"/org/kde/ScreenBrightness/{display}", "org.kde.ScreenBrightness.Display.SetBrightness", str(round(top * pct / 100)), "0")
 
 
 def on_off(args):
@@ -114,6 +149,8 @@ def main():
             kw("kwinrc", "NightColor", "Mode", "Constant")
             kw("kwinrc", "NightColor", "NightTemperature", NIGHT_TEMP)
         kw("kwinrc", "NightColor", "Active", "true" if night else "false")
+    elif a[0] == "brightness" and len(a) == 3:   # <display id> <1-100>
+        set_brightness(a[1], a[2])
     elif a[0] == "awake" and len(a) > 1:   # keep the PC awake: on [minutes] | off
         if a[1] not in ("on", "off"):
             sys.exit("awake: on or off")

@@ -5,6 +5,9 @@
     workshop-gamemode status                 JSON: on, auto, byAuto, game
     workshop-gamemode auto on|off            turn on by itself for fullscreen Steam games
     workshop-gamemode gauges hide|show       hide the bar's gauges while on (default), or keep them
+    workshop-gamemode games                  JSON: the games seen so far and their own settings
+    workshop-gamemode game ID default|gauges|skip   one game's way: "gauges" keeps the bar's readouts
+                                             for it, "skip" leaves game mode off for it
     workshop-gamemode game-started PID       (called by the launcher's KWin watcher)
     workshop-gamemode game-ended PID
 
@@ -30,7 +33,8 @@ HOME = Path.home()
 SCRIPTS = Path(__file__).resolve().parent
 STATE = HOME / ".config" / "workshop" / "gamemode.json"
 PALETTE = HOME / ".config" / "workshop" / "palette.json"
-DEFAULT = {"on": False, "auto": True, "hideGauges": True, "byAuto": False, "game": 0, "saved": {}}
+DEFAULT = {"on": False, "auto": True, "hideGauges": True, "byAuto": False, "game": 0, "saved": {},
+           "games": {}}   # app id -> {"name", "way": "default"|"gauges"|"skip"}
 
 
 def run(*cmd):
@@ -87,7 +91,7 @@ def gamemoded(method, pid):
             f"com.feralinteractive.GameMode.{method}", str(os.getpid()), str(pid))
 
 
-def turn_on(by_auto=False, game=0):
+def turn_on(by_auto=False, game=0, way="default"):
     st = load()
     if st["on"]:
         if game and not st["game"]:
@@ -102,7 +106,8 @@ def turn_on(by_auto=False, game=0):
         "blur": run("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.isEffectLoaded",
                     "better_blur_dx").stdout.strip() == "true",
     }
-    st.update(on=True, byAuto=by_auto, game=game, saved=saved, since=time.time())
+    hide = st["hideGauges"] and way != "gauges"
+    st.update(on=True, byAuto=by_auto, game=game, saved=saved, since=time.time(), hidden=hide)
     save(st)   # first, so an interrupted switch can still be undone
     run("powerprofilesctl", "set", "performance")
     if saved["live"]:
@@ -111,7 +116,7 @@ def turn_on(by_auto=False, game=0):
         effect("unloadEffect", "better_blur_dx")
     if not saved["dnd"]:
         run(tool("workshop-controls"), "dnd", "on")
-    if st["hideGauges"]:
+    if hide:
         set_palette_flag(True)
     gamemoded("RegisterGameByPID", game)
     return st
@@ -137,8 +142,8 @@ def turn_off():
     return st
 
 
-def is_game(pid):
-    """A Steam game (native or Proton): its process, or a parent, carries Steam's app id."""
+def game_id(pid):
+    """A Steam game's app id (native or Proton): its process, or a parent, carries it. "" if none."""
     for _ in range(6):   # walk up a few parents: launchers, wine wrappers
         try:
             env = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
@@ -146,14 +151,34 @@ def is_game(pid):
                 if var.startswith((b"SteamAppId=", b"STEAM_COMPAT_APP_ID=", b"SteamGameId=")):
                     val = var.split(b"=", 1)[1]
                     if val and val != b"0" and val != b"769":   # 769: Steam's own Big Picture
-                        return True
+                        return val.decode(errors="replace")
             ppid = int(Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[1])
         except (OSError, ValueError, IndexError):
-            return False
+            return ""
         if ppid <= 1:
-            return False
+            return ""
         pid = ppid
-    return False
+    return ""
+
+
+def is_game(pid):
+    return bool(game_id(pid))
+
+
+def game_name(appid):
+    """The game's name from Steam's own manifest, else "Game <id>"."""
+    import re
+    if not re.fullmatch(r"\d{1,10}", appid):
+        return f"Game {appid}"[:40]
+    for root in (HOME / ".local/share/Steam", HOME / ".steam/steam", HOME / ".var/app/com.valvesoftware.Steam/.local/share/Steam"):
+        try:
+            for lib in [root] + [Path(p) for p in re.findall(r'"path"\s+"([^"]+)"', (root / "steamapps/libraryfolders.vdf").read_text())]:
+                m = re.search(r'"name"\s+"([^"]+)"', (lib / f"steamapps/appmanifest_{appid}.acf").read_text())
+                if m:
+                    return m.group(1)[:60]
+        except OSError:
+            continue
+    return f"Game {appid}"
 
 
 def main():
@@ -164,6 +189,14 @@ def main():
     if cmd == "status":
         st = load()
         print(json.dumps({k: st[k] for k in ("on", "auto", "hideGauges", "byAuto", "game")}))
+    elif cmd == "games":
+        print(json.dumps([{"id": k, **v} for k, v in sorted(load()["games"].items(), key=lambda kv: kv[1].get("name", ""))]))
+    elif cmd == "game" and len(a) > 2 and a[2] in ("default", "gauges", "skip"):
+        st = load()
+        if a[1] not in st["games"]:
+            sys.exit(f"unknown game {a[1]} (a game appears after it has run once)")
+        st["games"][a[1]]["way"] = a[2]
+        save(st)
     elif cmd == "on":
         turn_on()
     elif cmd == "off":
@@ -183,8 +216,12 @@ def main():
     elif cmd == "game-started" and len(a) > 1:
         st = load()
         pid = int(a[1])
-        if st["auto"] and is_game(pid):
-            turn_on(by_auto=True, game=pid)
+        appid = game_id(pid) if st["auto"] else ""
+        if appid:
+            entry = st["games"].setdefault(appid, {"name": game_name(appid), "way": "default"})
+            save(st)
+            if entry.get("way") != "skip":
+                turn_on(by_auto=True, game=pid, way=entry.get("way", "default"))
     elif cmd == "game-ended":
         st = load()
         if st["on"] and st["byAuto"]:   # never undo a game mode you turned on yourself

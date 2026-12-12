@@ -878,3 +878,13 @@ after bursts). Bugs found and fixed:
   `restore work` starts the apps that aren't running and puts every window back (a KWin script
   watches for a minute for slow starters). Nothing is closed. In the launcher: `scene` lists them,
   `scene save work` saves one. Scenes are plain JSON in ~/.config/workshop/scenes/.
+
+## Smaller extras (2026-12-12)
+- **Screen brightness:** one slider per screen in the quick menu, monitors included (Plasma's
+  own brightness service, so no sudo): `workshop-controls brightness display0 70`.
+- **Per-game game mode:** each Steam game game mode has seen is listed in the quick panel's
+  Settings (Games) with its own way: Game mode, Keep gauges (readouts stay visible) or Leave
+  alone (game mode stays off for it). `workshop-gamemode games | game ID default|gauges|skip`.
+- **Wallpaper of the day:** `workshop-potd` fetches Wikimedia Commons' picture of the day, builds
+  a "Picture of the day" theme from its colours and applies it; the Settings switch (or
+  `workshop-potd on [HH:MM]`) does it every morning. Only Wikimedia is contacted.

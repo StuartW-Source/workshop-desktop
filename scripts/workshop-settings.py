@@ -16,6 +16,8 @@ Keys:
     autoTheme          on|off      day/night theme schedule (times in the theme switcher)
     loginCheck         on|off      health check at login (a notification only if needed)
     cornerTL/TR/BL/BR  none|overview|desktop|launcher|clipboard|keys|lock   a hot corner's action
+    gameWay            ID=default|gauges|skip   one game's way with game mode (games listed in the settings)
+    potd               on|off      wallpaper of the day (Commons) with a matching theme, daily at 08:00
     focusMinutes       5-180       the length of a focus session (the quick menu's Focus)
     gameModeAuto       on|off      game mode by itself for fullscreen Steam games
     gameModeGauges     on|off      keep the bar's gauges visible during game mode
@@ -85,6 +87,9 @@ def get():
         "popupAnimations": kread("kwinrc", "Plugins", "workshoppopupsEnabled") == "true",
         "autoTheme": bool(auto.get("enabled")),
         "loginCheck": AUTOSTART_CHECK.exists(),
+        "games": [{"id": k, **v} for k, v in sorted(read_json(WORKSHOP / "gamemode.json", {}).get("games", {}).items(), key=lambda kv: kv[1].get("name", ""))],
+        "potd": bool(read_json(WORKSHOP / "potd.json", {}).get("on")),
+        "potdTitle": read_json(WORKSHOP / "potd.json", {}).get("title", ""),
         "corners": read_json(WORKSHOP / "corners.json", {}),
         "focusMinutes": read_json(WORKSHOP / "focus.json", {"minutes": 25}).get("minutes", 25),
         "gameModeAuto": bool(read_json(WORKSHOP / "gamemode.json", {"auto": True}).get("auto", True)),
@@ -123,6 +128,11 @@ def set_value(key, value):
         cur[key[6:].lower()] = value
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(cur) + "\n")
+    elif key == "gameWay":   # value: <steam app id>=default|gauges|skip
+        gid, _, way = str(value).partition("=")
+        run(sys.executable, str(SCRIPTS / "workshop-gamemode.py"), "game", gid, way)
+    elif key == "potd":
+        run(sys.executable, str(SCRIPTS / "workshop-potd.py"), "on" if flag(value) else "off")
     elif key == "focusMinutes":
         run(sys.executable, str(SCRIPTS / "workshop-focus.py"), "length", str(number(key, value, 5, 180)))
     elif key == "style":

@@ -33,7 +33,7 @@ WALLS = HOME / "Pictures" / "Wallpapers"
 THEMES = REPO / "presets" / "themes"
 # your choices (everything else in ~/.config/workshop is rebuilt by Workshop)
 SETTINGS = ["theme", "style", "autotheme.json", "bar-blur", "live.json", "live-wallpaper", "launcher.json",
-            "gamemode.json", "theme-wallpapers.json", "focus.json", "corners.json"]
+            "gamemode.json", "theme-wallpapers.json", "focus.json", "corners.json", "potd.json"]
 DATA_FILES = ["launcher-usage.json"]
 FORMAT = 1
 

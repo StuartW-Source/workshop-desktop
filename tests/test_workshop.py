@@ -1273,6 +1273,41 @@ class Scenes(unittest.TestCase):
         self.assertEqual(la.scene_hits("scene save $(rm x)")[0]["kind"], "hint")
 
 
+class SmallExtras(unittest.TestCase):
+    def test_brightness_input_is_checked(self):
+        co = load("workshop-controls.py")
+        co.displays = lambda: [{"id": "display0", "label": "X", "percent": 50}]
+        for bad in (("display9", "50"), ("display0;x", "50"), ("display0", "abc")):
+            with self.assertRaises(SystemExit):
+                co.set_brightness(*bad)
+
+    def test_game_ways_and_names(self):
+        gm = load("workshop-gamemode.py")
+        self.assertEqual(gm.game_name("../../etc"), "Game ../../etc")
+        gm.STATE = TMP_HOME / "gm.json"
+        gm.STATE.write_text(json.dumps({"games": {"7": {"name": "Seven", "way": "default"}}}))
+        self.assertEqual(gm.load()["games"]["7"]["name"], "Seven")
+        self.assertEqual(gm.load()["hideGauges"], True)       # other keys keep their defaults
+        env = dict(os.environ, HOME=str(TMP_HOME))
+        (TMP_HOME / ".config" / "workshop").mkdir(parents=True, exist_ok=True)
+        (TMP_HOME / ".config" / "workshop" / "gamemode.json").write_text(json.dumps({"games": {"7": {"name": "Seven", "way": "default"}}}))
+        run = lambda *a: subprocess.run([sys.executable, str(SCRIPTS / "workshop-gamemode.py"), *a], capture_output=True, text=True,
+                                        env=env, timeout=30, stdin=subprocess.DEVNULL)
+        self.assertEqual(run("game", "7", "skip").returncode, 0)
+        self.assertEqual(json.loads(run("games").stdout)[0]["way"], "skip")
+        self.assertEqual(run("game", "8", "skip").returncode, 1)       # not seen yet
+        self.assertEqual(run("game", "7", "explode").returncode, 1)
+
+    def test_potd_only_talks_to_wikimedia_and_checks_times(self):
+        po = load("workshop-potd.py")
+        for bad in ("http://upload.wikimedia.org/x", "https://evil.example/x", "https://upload.wikimedia.org.evil.example/x"):
+            with self.assertRaises(ValueError):
+                po.get(bad)
+        with self.assertRaises(SystemExit):
+            po.valid_time("25:00")
+        self.assertEqual(po.valid_time("8:05"), "08:05")
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

@@ -94,7 +94,7 @@ PlasmoidItem {
 
     // ---- Workshop settings (workshop-settings) ------------------------------------------------
     readonly property string settingsCmd: bin + "workshop-settings\""
-    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true, liveMusic: true, focusMinutes: 25, corners: {}, style: "theme",
+    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true, liveMusic: true, focusMinutes: 25, corners: {}, games: [], potd: false, potdTitle: "", style: "theme",
                               launcherFolder: "recent", popupAnimations: true, autoTheme: false, loginCheck: true,
                               gameModeAuto: true, gameModeGauges: false })
     function setSetting(key, value) {
@@ -825,6 +825,28 @@ PlasmoidItem {
                 }
             }
 
+            // screen brightness: one slider per screen (monitors too, over DDC)
+            Repeater {
+                model: (root.ctl.displays || [])
+                delegate: RowLayout {
+                    id: brow
+                    required property var modelData
+                    Layout.fillWidth: true
+                    spacing: Kirigami.Units.smallSpacing
+                    Kirigami.Icon { source: root.wi("sun"); isMask: true; color: root.ink; opacity: 0.7; Layout.preferredWidth: 18; Layout.preferredHeight: 18 }
+                    PlasmaComponents.Label { text: brow.modelData.label; font: Kirigami.Theme.smallFont; opacity: 0.7; Layout.preferredWidth: Kirigami.Units.gridUnit * 5; elide: Text.ElideRight }
+                    PlasmaComponents.Slider {
+                        id: bslider
+                        Layout.fillWidth: true
+                        from: 1; to: 100; stepSize: 1
+                        value: brow.modelData.percent
+                        onMoved: bsend.restart()
+                    }
+                    PlasmaComponents.Label { text: Math.round(bslider.value) + "%"; font: Kirigami.Theme.smallFont; opacity: 0.7; Layout.preferredWidth: Kirigami.Units.gridUnit * 2; horizontalAlignment: Text.AlignRight }
+                    Timer { id: bsend; interval: 250; onTriggered: root.control("brightness " + brow.modelData.id + " " + Math.round(bslider.value)) }
+                }
+            }
+
             // device batteries (hidden when none report one)
             GridLayout {
                 visible: root.devices.length > 0
@@ -1139,6 +1161,12 @@ PlasmoidItem {
                 checked: root.settings.live
                 onToggled: root.setSetting("live", !root.settings.live)
             }
+            SettingSwitch {
+                label: i18n("Wallpaper of the day")
+                hint: root.settings.potdTitle ? root.settings.potdTitle : i18n("Commons' picture of the day, with a theme made from it (08:00)")
+                checked: !!root.settings.potd
+                onToggled: root.setSetting("potd", !root.settings.potd)
+            }
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Kirigami.Units.gridUnit * 3.2
@@ -1188,6 +1216,48 @@ PlasmoidItem {
                 enabled: root.settings.live
                 checked: root.settings.liveMusic
                 onToggled: root.setSetting("liveMusic", !root.settings.liveMusic)
+            }
+
+            Heading { text: i18n("Games"); visible: (root.settings.games || []).length > 0; Layout.topMargin: Kirigami.Units.smallSpacing }
+            Rectangle {   // each game game mode has seen: how it should treat it
+                visible: (root.settings.games || []).length > 0
+                Layout.fillWidth: true
+                Layout.preferredHeight: gamesCol.implicitHeight + Kirigami.Units.largeSpacing * 2
+                radius: 14
+                color: root.tileBg
+                ColumnLayout {
+                    id: gamesCol
+                    anchors.fill: parent
+                    anchors.margins: Kirigami.Units.largeSpacing
+                    spacing: Kirigami.Units.smallSpacing
+                    Repeater {
+                        model: root.settings.games || []
+                        delegate: RowLayout {
+                            id: grow
+                            required property var modelData
+                            readonly property var ways: ["default", "gauges", "skip"]
+                            readonly property var names: [i18n("Game mode"), i18n("Keep gauges"), i18n("Leave alone")]
+                            Layout.fillWidth: true
+                            PlasmaComponents.Label { text: grow.modelData.name; Layout.fillWidth: true; elide: Text.ElideRight }
+                            Rectangle {
+                                implicitWidth: gLabel.implicitWidth + Kirigami.Units.largeSpacing * 2
+                                implicitHeight: Kirigami.Units.gridUnit * 1.8
+                                radius: workshopPalette.terminal ? 3 : height / 2
+                                color: gMouse.containsMouse ? root.tileHover : "transparent"
+                                border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.12)
+                                PlasmaComponents.Label { id: gLabel; anchors.centerIn: parent; text: grow.names[Math.max(0, grow.ways.indexOf(grow.modelData.way))]; font: Kirigami.Theme.smallFont }
+                                MouseArea {
+                                    id: gMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.setSetting("gameWay", grow.modelData.id + "=" + grow.ways[(grow.ways.indexOf(grow.modelData.way) + 1) % grow.ways.length])
+                                }
+                            }
+                        }
+                    }
+                    PlasmaComponents.Label { text: i18n("Games appear here after they have run once."); font: Kirigami.Theme.smallFont; opacity: 0.6; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                }
             }
 
             Heading { text: i18n("Hot corners"); Layout.topMargin: Kirigami.Units.smallSpacing }
