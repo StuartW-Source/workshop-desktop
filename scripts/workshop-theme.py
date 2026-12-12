@@ -13,6 +13,8 @@
     workshop-theme auto             # day/night schedule as JSON
     workshop-theme auto on [--day mist] [--night graphite] [--at 07:00 19:00]
     workshop-theme auto off [same options: saved for later]
+    workshop-theme auto on --sun LAT LON   change at sunrise and sunset there instead of fixed times
+    workshop-theme auto on --no-sun        back to the fixed times
 
 A theme (presets/themes/<name>.json) sets: colour scheme, Plasma style, icons, cursor, fonts,
 Klassy decoration preset, blur strength, Panel Colorizer island preset, widget palette,
@@ -916,10 +918,46 @@ def hhmm(v):
     return h, m
 
 
+def sun_times(lat, lon, day=None):
+    """Local sunrise and sunset ("HH:MM", "HH:MM") for a place and date (NOAA's general solar
+    equations, good to a minute or two). None if the sun doesn't rise or set that day."""
+    import datetime as dt
+    import math
+    day = day or dt.date.today()
+    n = day.timetuple().tm_yday
+    g = 2 * math.pi / 365 * (n - 1)
+    eqt = 229.18 * (0.000075 + 0.001868 * math.cos(g) - 0.032077 * math.sin(g)
+                    - 0.014615 * math.cos(2 * g) - 0.040849 * math.sin(2 * g))
+    decl = (0.006918 - 0.399912 * math.cos(g) + 0.070257 * math.sin(g) - 0.006758 * math.cos(2 * g)
+            + 0.000907 * math.sin(2 * g) - 0.002697 * math.cos(3 * g) + 0.00148 * math.sin(3 * g))
+    la = math.radians(lat)
+    c = (math.cos(math.radians(90.833)) / (math.cos(la) * math.cos(decl))) - math.tan(la) * math.tan(decl)
+    if not -1 <= c <= 1:
+        return None
+    ha = math.degrees(math.acos(c))
+    noon_utc = 720 - 4 * lon - eqt                      # minutes after midnight UTC
+    offset = dt.datetime.combine(day, dt.time(12)).astimezone().utcoffset().total_seconds() / 60
+    out = []
+    for mins in (noon_utc - 4 * ha, noon_utc + 4 * ha):
+        m = int(round(mins + offset)) % 1440
+        out.append(f"{m // 60:02d}:{m % 60:02d}")
+    return tuple(out)
+
+
+def with_sun(cfg, day=None):
+    """The schedule with today's sunrise and sunset in place of the fixed times, if set up."""
+    sun = cfg.get("sun")
+    if not sun:
+        return cfg
+    t = sun_times(sun["lat"], sun["lon"], day)
+    return {**cfg, "dayAt": t[0], "nightAt": t[1]} if t else cfg
+
+
 def auto_slot(cfg, now=None):
     """(theme due now, when that period started) for the schedule."""
     import datetime as dt
     now = now or dt.datetime.now()
+    cfg = with_sun(cfg, now.date())
     starts = []
     for key, theme in (("dayAt", cfg["day"]), ("nightAt", cfg["night"])):
         h, m = hhmm(cfg[key])
@@ -940,7 +978,7 @@ def auto_units(cfg):
         f"[Service]\nType=oneshot\nExecStart={tool} auto tick\n")
     (UNITS / f"{AUTO_UNIT}.timer").write_text(
         "[Unit]\nDescription=Workshop theme by time of day\n\n[Timer]\n"
-        f"OnCalendar=*-*-* {cfg['dayAt']}:00\nOnCalendar=*-*-* {cfg['nightAt']}:00\n"
+        + ("OnCalendar=*:0/10\n" if cfg.get("sun") else f"OnCalendar=*-*-* {cfg['dayAt']}:00\nOnCalendar=*-*-* {cfg['nightAt']}:00\n") +
         "OnStartupSec=20\nPersistent=true\nAccuracySec=1s\n\n[Install]\nWantedBy=timers.target\n")
     sh("systemctl", "--user", "daemon-reload")
 
@@ -969,8 +1007,9 @@ def auto_cmd(args, a):
     cfg = auto_load()
     if not args:
         theme, _ = auto_slot(cfg)
-        print(json.dumps({**{k: cfg[k] for k in ("enabled", "day", "night", "dayAt", "nightAt")},
-                          "now": theme}))
+        shown = with_sun(cfg)
+        print(json.dumps({**{k: shown[k] for k in ("enabled", "day", "night", "dayAt", "nightAt")},
+                          "sun": bool(cfg.get("sun")), "now": theme}))
         return
     themes = {f.stem for f in THEMES.glob("*.json")}
     if args[0] in ("on", "off"):   # both take the schedule options, so edits are kept while off
@@ -980,6 +1019,17 @@ def auto_cmd(args, a):
                 if v not in themes:
                     sys.exit(f"unknown theme: {v}")
                 cfg[key] = v
+        if "--no-sun" in a:
+            cfg.pop("sun", None)
+        if "--sun" in a:
+            i = a.index("--sun")
+            try:
+                lat, lon = float(a[i + 1]), float(a[i + 2])
+                if not (-66 <= lat <= 66 and -180 <= lon <= 180):
+                    raise ValueError
+            except (ValueError, IndexError):
+                sys.exit("--sun: latitude and longitude in degrees (latitude between -66 and 66), e.g. --sun 51.5 -0.12")
+            cfg["sun"] = {"lat": lat, "lon": lon}
         if "--at" in a:
             i = a.index("--at")
             try:
@@ -993,7 +1043,9 @@ def auto_cmd(args, a):
         auto_units(cfg)
         sh("systemctl", "--user", "enable", "--now", f"{AUTO_UNIT}.timer")
         sh("systemctl", "--user", "restart", f"{AUTO_UNIT}.timer")  # pick up new times
-        print(f"auto theme: {cfg['day']} from {cfg['dayAt']}, {cfg['night']} from {cfg['nightAt']}")
+        shown = with_sun(cfg)
+        print(f"auto theme: {cfg['day']} from {shown['dayAt']}, {cfg['night']} from {shown['nightAt']}"
+              + (" (sunrise and sunset)" if cfg.get("sun") else ""))
         auto_tick()
     elif args[0] == "off":
         cfg["enabled"] = False

@@ -861,3 +861,8 @@ after bursts). Bugs found and fixed:
   Clipboard, Shortcuts or Lock screen. All four corners start as "Nothing". Set them in the quick
   panel's Settings (Hot corners), or `workshop-settings cornerTL|TR|BL|BR <action>`. A KWin script
   watches the corners and the launcher decides what happens; they're off while game mode is on.
+
+## Sunrise and sunset theme switching (2026-12-12)
+- `workshop-theme auto on --sun LAT LON` makes the day/night schedule follow the sun at that
+  place (checked every 10 minutes, so it tracks the seasons); `--no-sun` goes back to fixed
+  times. The coordinates are yours to give: the desktop never looks up your location.

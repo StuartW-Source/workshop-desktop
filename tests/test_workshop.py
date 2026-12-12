@@ -1195,6 +1195,31 @@ class HotCorners(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
 
 
+class SunTheme(unittest.TestCase):
+    def test_sun_times_and_schedule(self):
+        import datetime as dt
+        th = load("workshop-theme.py")
+        r, st = th.sun_times(51.5, -0.12, dt.date(2026, 12, 21))
+        # London in midwinter: up about 08:04, down about 15:53 (in the machine's own time zone)
+        off = dt.datetime(2026, 12, 21, 12).astimezone().utcoffset().total_seconds() / 3600
+        to_min = lambda x: int(x[:2]) * 60 + int(x[3:])
+        self.assertAlmostEqual(to_min(r), (8 * 60 + 4) + off * 60, delta=4)
+        self.assertAlmostEqual(to_min(st), (15 * 60 + 53) + off * 60, delta=4)
+        self.assertIsNone(th.sun_times(80, 0, dt.date(2026, 12, 21)))          # polar night: no sunrise
+        cfg = dict(th.AUTO_DEFAULT, enabled=True, sun={"lat": 51.5, "lon": -0.12})
+        shown = th.with_sun(cfg, dt.date(2026, 6, 21))
+        self.assertNotEqual((shown["dayAt"], shown["nightAt"]), ("07:00", "19:00"))
+        self.assertEqual(th.with_sun(dict(th.AUTO_DEFAULT))["dayAt"], "07:00")  # no sun set: fixed times
+        theme, _ = th.auto_slot(cfg, dt.datetime(2026, 6, 21, 12, 0))
+        self.assertEqual(theme, cfg["day"])
+        theme, _ = th.auto_slot(cfg, dt.datetime(2026, 6, 21, 3, 0))
+        self.assertEqual(theme, cfg["night"])
+        r = subprocess.run([sys.executable, str(SCRIPTS / "workshop-theme.py"), "auto", "on", "--sun", "95", "0"],
+                           capture_output=True, text=True, env=dict(os.environ, HOME=str(TMP_HOME)), timeout=30, stdin=subprocess.DEVNULL)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("--sun", r.stderr)
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")
