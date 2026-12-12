@@ -26,7 +26,7 @@ PlasmoidItem {
     Plasmoid.backgroundHints: PlasmaCore.Types.NoBackground
     toolTipMainText: litCount === 0 ? i18n("All clear") : i18np("%1 warning", "%1 warnings", litCount)
     // the warnings, then every drive
-    toolTipSubText: lamps.filter(l => l.on && l.key !== "DISK").map(l => l.detail).concat(diskLines).join("\n")
+    toolTipSubText: lamps.filter(l => l.on && l.key !== "DISK").map(l => l.detail).concat(fx.stale.length ? [i18n("%1 not loading: rebuild needed", fx.stale.map(x => x.name).join(", "))] : []).concat(diskLines).join("\n")
 
     WorkshopPalette { id: workshopPalette }
 
@@ -94,12 +94,14 @@ PlasmoidItem {
                 const units = out ? out.split("\n") : [];
                 root.failedUnits = units.length;
                 root.failedList = units.join(", ");
+            } else if (source.startsWith(root.fxCmd + " #")) {
+                try { root.fx = JSON.parse(out); } catch (e) {}
             } else if (source.startsWith(root.disksCmd + " #")) {
                 try { root.disks = JSON.parse(out).disks || []; } catch (e) {}
             } else if (source.startsWith(root.storageCmd + " #")) {
                 try { root.storage = JSON.parse(out); } catch (e) { root.storage = { disks: [], items: [] }; }
             } else if (source.startsWith(root.updatesListCmd + " #")) {
-                try { root.updateList = JSON.parse(out).updates; } catch (e) { root.updateList = []; }
+                try { const d = JSON.parse(out); root.updateList = d.updates; root.updateGuard = d.guard || null; } catch (e) { root.updateList = []; root.updateGuard = null; }
                 root.updates = root.updateList.filter(u => u.source === "repo").length;
             }
         }
@@ -125,6 +127,10 @@ PlasmoidItem {
     property string page: "main"
     property var storage: null
     property var updateList: null
+    property var updateGuard: null          // set when this update brings a new KWin: the effects need rebuilding
+    // KWin effects that are on but not loading (an update built them for an older KWin)
+    property var fx: ({ stale: [], command: "" })
+    readonly property string fxCmd: "\"$HOME/.local/bin/workshop-storage\" effects"
     readonly property string storageCmd: "\"$HOME/.local/bin/workshop-storage\" storage"
     readonly property string updatesListCmd: "\"$HOME/.local/bin/workshop-storage\" updates"
     function size(b) {
@@ -189,7 +195,7 @@ PlasmoidItem {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: root.run(root.failedCmd)
+        onTriggered: { root.run(root.failedCmd); root.run(root.fxCmd); }
     }
 
     // ---- one lamp -----------------------------------------------------------------------------
@@ -359,12 +365,54 @@ PlasmoidItem {
             MouseArea { id: pillMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: parent.clicked() }
         }
 
+        // a notice across the card: text, and optionally a button (the update guard, the rebuild prompt)
+        component Notice: Tile {
+            id: notice
+            property string title
+            property string text
+            property string command: ""
+            property string button: ""
+            signal act()
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.smallSpacing
+            Layout.rightMargin: Kirigami.Units.smallSpacing
+            implicitHeight: noticeCol.implicitHeight + Kirigami.Units.largeSpacing * 1.6
+            border.color: Qt.rgba(workshopPalette.warn.r, workshopPalette.warn.g, workshopPalette.warn.b, 0.7)
+            border.width: 1
+            ColumnLayout {
+                id: noticeCol
+                anchors.fill: parent
+                anchors.margins: Kirigami.Units.largeSpacing
+                spacing: 4
+                Text { text: notice.title; color: workshopPalette.warn; font.weight: Font.DemiBold; Layout.fillWidth: true; wrapMode: Text.Wrap }
+                Text { text: notice.text; color: Kirigami.Theme.textColor; Layout.fillWidth: true; wrapMode: Text.Wrap; font.pixelSize: 12; opacity: 0.85 }
+                Text {
+                    visible: notice.command !== ""
+                    text: notice.command
+                    color: workshopPalette.dim
+                    font.family: Kirigami.Theme.fixedWidthFont.family
+                    font.pixelSize: 11
+                    Layout.fillWidth: true
+                    wrapMode: Text.WrapAnywhere
+                }
+                Pill { visible: notice.button !== ""; text: notice.button; strong: true; onClicked: notice.act() }
+            }
+        }
+
         // ---- main: the four lamps ----
         Component {
             id: mainPage
             ColumnLayout {
                 spacing: Kirigami.Units.smallSpacing
                 Item { Layout.preferredHeight: 2 }
+                Notice {   // after a KWin update: Better Blur and Rounded Corners have to be rebuilt
+                    visible: root.fx.stale.length > 0
+                    title: i18n("%1 not loading", root.fx.stale.map(x => x.name).join(" and "))
+                    text: i18n("A KWin update leaves effects built for the old one switched off. Rebuild them (it asks for your password), then log out and in.")
+                    command: root.fx.command
+                    button: i18n("Rebuild now")
+                    onAct: root.runCommand(root.fx.command, false)
+                }
                 Repeater {
                     model: 4   // fixed: the tiles update in place instead of being rebuilt with each sensor reading
                     delegate: Tile {
@@ -538,6 +586,11 @@ PlasmoidItem {
                     title: "Updates"
                     sub: root.updateList === null ? "checking…" : root.updateList.length + " pending"
                     onRefresh: { root.updateList = null; root.run(root.updatesListCmd); }
+                }
+                Notice {   // this update brings a new KWin
+                    visible: !!root.updateGuard
+                    title: i18n("This update includes %1", root.updateGuard ? root.updateGuard.because.join(", ") : "")
+                    text: i18n("%1 were built for the current KWin: after updating they stop loading until rebuilt (blur and corners switch off). This card will offer to rebuild them.", root.updateGuard ? root.updateGuard.effects.join(" and ") : "")
                 }
                 Tile {
                     Layout.fillWidth: true

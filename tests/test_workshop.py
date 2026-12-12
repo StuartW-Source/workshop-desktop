@@ -1044,6 +1044,25 @@ class GpuEdgeTemperature(unittest.TestCase):
         self.assertIn('TextMetrics { id: wide; text: "100%"', readout)   # three digits fit without pushing into the label
 
 
+class UpdateGuard(unittest.TestCase):
+    def test_a_kwin_update_warns_and_stale_effects_get_a_rebuild_command(self):
+        st = load("workshop-storage.py")
+        with unittest.mock.patch.object(st, "installed_effects", return_value=[
+                ("better_blur_dx", "Better Blur", "kwin-effects-better-blur-dx")]):
+            g = st.guard([{"name": "kwin"}, {"name": "bat"}])
+            self.assertEqual(g["because"], ["kwin"])
+            self.assertIn("--rebuild kwin-effects-better-blur-dx", g["command"])
+            self.assertIsNone(st.guard([{"name": "bat"}]))
+            fx = st.effects(loaded=["workshoppopups"])
+            self.assertEqual([x["id"] for x in fx["stale"]], ["better_blur_dx"])
+            self.assertEqual(st.effects(loaded=["better_blur_dx"])["stale"], [])
+        with unittest.mock.patch.object(st, "installed_effects", return_value=[]):
+            self.assertIsNone(st.guard([{"name": "kwin"}]))   # nothing to rebuild: no warning
+        qml = (REPO / "plasmoids/org.workshop.warninglights/contents/ui/main.qml").read_text()
+        self.assertIn("Rebuild now", qml)
+        self.assertIn("This update includes", qml)
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

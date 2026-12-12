@@ -23,7 +23,7 @@ updates and storage/health cards in the Pit Board, more retro themes (98-style, 
 Done items get a line in docs/changelog.md. [ ] = not started, [x] = done.
 
 Recommended first:
-- [ ] 1. **Update guard**: the Updates card warns before an update that includes KWin ("your blur and
+- [x] 1. **Update guard**: the Updates card warns before an update that includes KWin ("your blur and
   rounded corners will need rebuilding"), and the card offers a one-click "Rebuild effects" once
   they stop loading after an update.
 - [ ] 2. **Top apps in the CPU, GPU and RAM cards**, by use, each with an End button.

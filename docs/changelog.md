@@ -810,3 +810,11 @@ after bursts). Bugs found and fixed:
   and in). The health check reports this.
 - Fix: the notification centre always opened on the left monitor; it now opens on the monitor you
   click on.
+
+## Update guard (2026-12-12)
+- The Updates page warns when the pending updates include KWin (or Qt): "Better Blur and Rounded
+  Corners were built for the current KWin and will stop loading until rebuilt".
+- When an effect that is switched on stops loading (what a KWin update does to a third-party
+  effect), the lamps card shows a notice on top with the exact rebuild command and a **Rebuild now**
+  button (runs it in a terminal; it asks for your password), and the lamps tooltip says so. Checked
+  once a minute with the failed-unit check. `workshop-storage effects` / `updates` print the data.

@@ -3,6 +3,7 @@
 
     workshop-storage.py storage    JSON: disks, and the space each clean-up would free
     workshop-storage.py disks      JSON: every mounted drive and its use (quick)
+    workshop-storage.py effects    JSON: KWin effects that are on but not loading, and the rebuild command
     workshop-storage.py updates    JSON: pending updates (official repos, and AUR with paru/yay)
 
 Nothing is changed here: each storage item carries the command that cleans it, which the card
@@ -145,6 +146,48 @@ def storage():
     return {"disks": disks(), "items": items}
 
 
+# Third-party KWin effects built against one KWin version: (effect id, name, package)
+KWIN_EFFECTS = [("better_blur_dx", "Better Blur", "kwin-effects-better-blur-dx"),
+                ("kwin4_effect_shapecorners", "Rounded Corners", "kwin-effect-rounded-corners-git")]
+# updates after which those effects have to be rebuilt
+KWIN_ABI = {"kwin", "kwin-x11", "kwin-wayland", "qt6-base", "qt6-declarative", "kwayland", "libplasma"}
+
+
+def rebuild_command(packages):
+    helper = "paru" if shutil.which("paru") else "yay" if shutil.which("yay") else "paru"
+    return f"{helper} -S --rebuild {' '.join(packages)}"
+
+
+def installed_effects():
+    """[(id, name, package)] of the third-party effects that are installed and switched on."""
+    out = []
+    for fx, name, pkg in KWIN_EFFECTS:
+        if sh("pacman", "-Qq", pkg).strip() and sh("kreadconfig6", "--file", "kwinrc", "--group", "Plugins",
+                                                   "--key", fx + "Enabled").strip() == "true":
+            out.append((fx, name, pkg))
+    return out
+
+
+def effects(loaded=None):
+    """Effects that are switched on but not loaded (what a KWin update does to a third-party
+    effect built for the old one), with the command that rebuilds them."""
+    if loaded is None:
+        loaded = sh("qdbus6", "org.kde.KWin", "/Effects", "org.kde.kwin.Effects.loadedEffects").split()
+    stale = [{"id": fx, "name": name, "package": pkg} for fx, name, pkg in installed_effects() if fx not in loaded]
+    return {"stale": stale, "command": rebuild_command([x["package"] for x in stale]) if stale else ""}
+
+
+def guard(updates):
+    """A warning when this update brings a new KWin (or Qt): the effects will need rebuilding."""
+    names = {u["name"] for u in updates}
+    because = sorted(names & KWIN_ABI)
+    fx = installed_effects()
+    if not because or not fx:
+        return None
+    return {"because": because, "effects": [name for _, name, _ in fx],
+            "command": rebuild_command([pkg for _, _, pkg in fx])}
+
+
 def updates():
     out = []
     for line in sh("checkupdates", timeout=60).splitlines():
@@ -157,12 +200,14 @@ def updates():
             p = line.split()
             if len(p) >= 4 and p[2] == "->":
                 out.append({"name": p[0], "from": p[1], "to": p[3], "source": "aur"})
-    return {"updates": out}
+    return {"updates": out, "guard": guard(out)}
 
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else ""
-    if cmd == "disks":
+    if cmd == "effects":
+        print(json.dumps(effects()))
+    elif cmd == "disks":
         print(json.dumps({"disks": disks()}))
     elif cmd == "storage":
         print(json.dumps(storage()))
