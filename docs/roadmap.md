@@ -41,7 +41,7 @@ Bigger:
 - [ ] 9. **Scenes**: save a set of open apps per desktop and bring it back in one click.
 - [x] 10. **Hot corners**: screen corners that run actions.
 - [x] 11. **Sunrise and sunset theme switching** (by your location, not fixed times).
-- [ ] 12. **Workshop doctor**: one command that gathers versions, health check results and recent
+- [x] 12. **Workshop doctor**: one command that gathers versions, health check results and recent
   errors (names and paths blanked) for a bug report.
 
 Smaller extras to fold in: monitor brightness sliders for both screens, per-game settings for game

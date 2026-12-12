@@ -1220,6 +1220,31 @@ class SunTheme(unittest.TestCase):
         self.assertIn("--sun", r.stderr)
 
 
+class Doctor(unittest.TestCase):
+    def test_scrub_blanks_identifying_details(self):
+        import getpass, socket
+        dr = load("workshop-doctor.py")
+        user, host = getpass.getuser(), socket.gethostname()
+        text = (f"error in {dr.HOME}/.config/x by {user} on {host}\nmail me@example.com ip 192.168.1.20 "
+                f"mac aa:bb:cc:dd:ee:ff v6 fe80:0:0:0:1:2:3:4 unit user@{user}.service /home/{user}/f")
+        out = dr.scrub(text)
+        for private in (str(dr.HOME), "me@example.com", "192.168.1.20", "aa:bb:cc:dd:ee:ff", "fe80:0:0:0:1:2:3:4"):
+            self.assertNotIn(private, out)
+        if len(user) > 2:
+            self.assertNotIn(user, out)
+        if len(host) > 2:
+            self.assertNotIn(host, out)
+        self.assertIn("~/.config/x", out)
+        self.assertIn("error in", out)
+
+    def test_report_runs_and_has_the_sections(self):
+        dr = load("workshop-doctor.py")
+        dr.run = lambda *c, timeout=60: "stub output"
+        text = dr.report()
+        for title in ("Versions", "Health check", "Failed services", "Plasma errors"):
+            self.assertIn(f"## {title}", text)
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

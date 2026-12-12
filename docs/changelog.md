@@ -866,3 +866,9 @@ after bursts). Bugs found and fixed:
 - `workshop-theme auto on --sun LAT LON` makes the day/night schedule follow the sun at that
   place (checked every 10 minutes, so it tracks the seasons); `--no-sun` goes back to fixed
   times. The coordinates are yours to give: the desktop never looks up your location.
+
+## Workshop doctor (2026-12-12)
+- `workshop-doctor` writes Documents/workshop-doctor.txt for a bug report: versions (Workshop,
+  Plasma, KWin, Qt, kernel), the health check, KWin effects, failed services, recent Plasma and
+  KWin errors and the Workshop settings. Your user name, host name, home folder, e-mail, IP and
+  MAC addresses are blanked automatically; read the file before you share it.
