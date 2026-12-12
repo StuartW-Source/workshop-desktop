@@ -632,6 +632,36 @@ def currency_rates(on_rates=None):
     return data   # an older cache still answers while the new rates come in
 
 
+CORNERS_FILE = HOME / ".config" / "workshop" / "corners.json"
+KGA = "qdbus6 org.kde.kglobalaccel /component/kwin org.kde.kglobalaccel.Component.invokeShortcut"
+CORNER_ACTIONS = {   # name: the command it runs ("none" does nothing)
+    "overview": f"{KGA} Overview",
+    "desktop": f"{KGA} 'Show Desktop'",
+    "launcher": f"{HOME}/.local/bin/workshop-launcher toggle",
+    "clipboard": f"{HOME}/.local/bin/workshop-launcher clipboard",
+    "keys": f"{HOME}/.local/bin/workshop-launcher keys",
+    "lock": "loginctl lock-session",
+}
+
+
+def gamemode_on():
+    try:
+        return bool(json.loads((HOME / ".config" / "workshop" / "gamemode.json").read_text()).get("on"))
+    except (OSError, ValueError):
+        return False
+
+
+def corner_command(corner, config=None):
+    """The command for a corner ("tl", "tr", "bl", "br") from corners.json, or None."""
+    if corner not in ("tl", "tr", "bl", "br"):
+        return None
+    try:
+        cfg = config if config is not None else json.loads(CORNERS_FILE.read_text())
+        return CORNER_ACTIONS.get(str(cfg.get(corner, "none")))
+    except (OSError, ValueError, AttributeError):
+        return None
+
+
 def shortcut_list():
     """Every shortcut that has a key, from kglobalaccel's saved file: [{name, keys, group}]."""
     path = HOME / ".config" / "kglobalshortcutsrc"
@@ -1148,6 +1178,14 @@ def run_daemon():
                               "game-started" if started else "game-ended", str(pid)],
                              start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
+        @pyqtSlot(str)
+        def cornerAction(self, corner):    # from workshop-corners.js: a pointer pushed into a corner
+            cmd = corner_command(corner)
+            if not cmd or gamemode_on():
+                return
+            subprocess.Popen(["sh", "-c", cmd], start_new_session=True, env=app_env(),
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
         @pyqtSlot()
         def keys(self):                    # show/hide the shortcut cheat sheet
             backend.keysToggled.emit()
@@ -1235,6 +1273,7 @@ def run_daemon():
     ensure_xp()
     load_kwin_script("workshop-gamewatch")
     load_kwin_script("workshop-snap")
+    load_kwin_script("workshop-corners")
     if "--show" in sys.argv:
         QTimer.singleShot(200, backend.toggled.emit)
     sys.exit(app.exec())

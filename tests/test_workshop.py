@@ -1178,6 +1178,23 @@ class Snapshots(unittest.TestCase):
         self.assertEqual(r["error"], "")
 
 
+class HotCorners(unittest.TestCase):
+    def test_corner_commands_come_only_from_the_fixed_list(self):
+        la = load("workshop-launcher.py")
+        self.assertIn("lock-session", la.corner_command("tl", {"tl": "lock"}))
+        for cfg in ({}, {"tl": "none"}, {"tl": "rm -rf ~"}, {"tl": None}):
+            self.assertIsNone(la.corner_command("tl", cfg))
+        self.assertIsNone(la.corner_command("top", {"top": "lock"}))
+        js = (SCRIPTS / "workshop-corners.js").read_text()
+        for edge, name in ((7, "tl"), (1, "tr"), (5, "bl"), (3, "br")):
+            self.assertIn(f'registerScreenEdge({edge}, function () {{ tell("{name}"); }});', js)
+        st = load("workshop-settings.py")
+        self.assertIn("cornerTL", (SCRIPTS / "workshop-settings.py").read_text())
+        r = subprocess.run([sys.executable, str(SCRIPTS / "workshop-settings.py"), "cornerTL", "format-disk"], capture_output=True,
+                           text=True, env=dict(os.environ, HOME=str(TMP_HOME)), timeout=30, stdin=subprocess.DEVNULL)
+        self.assertEqual(r.returncode, 1)
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

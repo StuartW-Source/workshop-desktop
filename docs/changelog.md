@@ -855,3 +855,9 @@ after bursts). Bugs found and fixed:
   runs the one command (`sudo snapper -c root set-config ALLOW_USERS=<you> SYNC_ACL=yes`) in a terminal.
 - No separate "snapshot before Update now": CachyOS's snap-pac already takes one before and after
   every pacman update. `workshop-snapshots create "text"` takes one by hand.
+
+## Hot corners (2026-12-12)
+- Push the pointer into a screen corner to run an action: Overview, Show desktop, Launcher,
+  Clipboard, Shortcuts or Lock screen. All four corners start as "Nothing". Set them in the quick
+  panel's Settings (Hot corners), or `workshop-settings cornerTL|TR|BL|BR <action>`. A KWin script
+  watches the corners and the launcher decides what happens; they're off while game mode is on.

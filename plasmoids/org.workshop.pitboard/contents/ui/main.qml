@@ -94,7 +94,7 @@ PlasmoidItem {
 
     // ---- Workshop settings (workshop-settings) ------------------------------------------------
     readonly property string settingsCmd: bin + "workshop-settings\""
-    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true, liveMusic: true, focusMinutes: 25, style: "theme",
+    property var settings: ({ barBlur: 0, live: true, liveStrength: 100, pauseOnMaximized: true, liveMusic: true, focusMinutes: 25, corners: {}, style: "theme",
                               launcherFolder: "recent", popupAnimations: true, autoTheme: false, loginCheck: true,
                               gameModeAuto: true, gameModeGauges: false })
     function setSetting(key, value) {
@@ -1188,6 +1188,49 @@ PlasmoidItem {
                 enabled: root.settings.live
                 checked: root.settings.liveMusic
                 onToggled: root.setSetting("liveMusic", !root.settings.liveMusic)
+            }
+
+            Heading { text: i18n("Hot corners"); Layout.topMargin: Kirigami.Units.smallSpacing }
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.preferredHeight: cornersCol.implicitHeight + Kirigami.Units.largeSpacing * 2
+                radius: 14
+                color: root.tileBg
+                ColumnLayout {
+                    id: cornersCol
+                    anchors.fill: parent
+                    anchors.margins: Kirigami.Units.largeSpacing
+                    spacing: Kirigami.Units.smallSpacing
+                    Repeater {
+                        model: [{ k: "tl", n: i18n("Top left") }, { k: "tr", n: i18n("Top right") },
+                                { k: "bl", n: i18n("Bottom left") }, { k: "br", n: i18n("Bottom right") }]
+                        delegate: RowLayout {
+                            id: crow
+                            required property var modelData
+                            readonly property var acts: ["none", "overview", "desktop", "launcher", "clipboard", "keys", "lock"]
+                            readonly property var names: [i18n("Nothing"), i18n("Overview"), i18n("Show desktop"), i18n("Launcher"), i18n("Clipboard"), i18n("Shortcuts"), i18n("Lock screen")]
+                            readonly property string cur: (root.settings.corners || {})[modelData.k] || "none"
+                            Layout.fillWidth: true
+                            PlasmaComponents.Label { text: crow.modelData.n; Layout.fillWidth: true }
+                            Rectangle {
+                                implicitWidth: cLabel.implicitWidth + Kirigami.Units.largeSpacing * 2
+                                implicitHeight: Kirigami.Units.gridUnit * 1.8
+                                radius: workshopPalette.terminal ? 3 : height / 2
+                                color: cMouse.containsMouse ? root.tileHover : "transparent"
+                                border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.12)
+                                PlasmaComponents.Label { id: cLabel; anchors.centerIn: parent; text: crow.names[Math.max(0, crow.acts.indexOf(crow.cur))]; font: Kirigami.Theme.smallFont }
+                                MouseArea {
+                                    id: cMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: root.setSetting("corner" + crow.modelData.k.toUpperCase(), crow.acts[(crow.acts.indexOf(crow.cur) + 1) % crow.acts.length])
+                                }
+                            }
+                        }
+                    }
+                    PlasmaComponents.Label { text: i18n("Push the pointer into a corner. Off while game mode is on."); font: Kirigami.Theme.smallFont; opacity: 0.6; wrapMode: Text.Wrap; Layout.fillWidth: true }
+                }
             }
 
             Heading { text: i18n("Focus"); Layout.topMargin: Kirigami.Units.smallSpacing }
