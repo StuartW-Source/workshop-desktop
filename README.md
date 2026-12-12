@@ -249,11 +249,17 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
   `20 usd in gbp` convert (daily exchange rates), and quick actions ("lock", "night light on",
   "game mode", "forest", "update") show above the apps.
 - **Clipboard history** (Meta+V) in the same card style.
+- **Shortcut cheat sheet** (Meta+/): every shortcut you have set, Workshop's first, searchable.
+- **Launcher extras**: `timer 10m tea` (a notification when it's up), `kill zen` (ends an app;
+  Plasma and the session are never offered), `note buy milk` (adds a line to
+  Documents/Quick notes.md; `notes` opens it), `scene save work` / `scene` (save and restore the
+  open windows).
 - **Snap layouts** (Meta+Z, or drag a window to the top middle of the screen): pick a space in
   one of six layouts, then fill the others from your open windows (snap assist).
 - **Pit Board** (the quick panel: the toggle-switches button, with your wireless mouse's
   battery level as a small bar beside it):
-  - toggles: Do not disturb, night light, mic, output, **game mode**;
+  - toggles: Do not disturb, night light, mic, output, **keep awake**, **focus session**
+    (Do Not Disturb with a countdown), **game mode**; a brightness slider per screen;
   - **device batteries**: mouse, headset, controller, phone (KDE Connect), each with its level;
     the panel's button shows the lowest;
   - notifications, most used apps, shortcuts, power (with a confirmation card);
@@ -261,6 +267,14 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
   - **Workshop settings**: bar blur, animated wallpaper and its strength, pause behind
     maximised windows, pulse with music, the launcher's opening folder, popup animations, day/night themes, game
     mode options, login health check (also `workshop-settings <key> <value>`).
+- **Busiest apps**: the CPU, RAM and GPU cards list the five apps using the most, each with an
+  End button that asks first.
+- **Update guard and snapshots**: the lamps card warns before a KWin update breaks Better Blur and
+  Rounded Corners (and offers the rebuild), and lists the newest btrfs snapshots.
+- **Hot corners**, **day/night themes that follow sunrise and sunset**, a daily **wallpaper of
+  the day** (Wikimedia Commons) with a theme made from it, and per-game game mode settings: all
+  in the Pit Board's Workshop settings.
+- **Notification centre**: Meta+N, search, and Mute app.
 - **Game mode** (Pit Board, `workshop-gamemode`, or by itself when a Steam game goes
   fullscreen): performance power profile, still wallpapers, no blur, Do not disturb, gauges
   hidden (optional) and the game registered with GameMode; everything restored afterwards.
@@ -282,6 +296,8 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
 |---|---|
 | Meta, Alt+F1 | launcher (your dock rises with it) |
 | Meta+V | clipboard history |
+| Meta+/ | shortcut cheat sheet |
+| Meta+N | notification centre |
 | Meta+Z | snap layouts for the active window |
 | Meta+Space | Kando pie menu |
 | Alt+Tab | window switcher |
@@ -303,6 +319,12 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
 | `workshop-backup` | save your setup to one file, show it, restore it (also `install.sh --restore FILE`) |
 | `workshop-batteries` | device batteries: mouse, headset, controller, phone (JSON) |
 | `workshop-storage` | what's using disk space (and its clean-up), what's waiting to update (JSON) |
+| `workshop-procs` | busiest apps by CPU, RAM or GPU; end an app (JSON) |
+| `workshop-awake` / `workshop-focus` | keep the PC awake; a Do Not Disturb focus session |
+| `workshop-scenes` | save and restore open windows |
+| `workshop-snapshots` | newest btrfs snapshots (snapper) |
+| `workshop-potd` | wallpaper of the day and its theme |
+| `workshop-doctor` | a bug-report bundle with names and paths blanked |
 | `workshop-check` | health check (`--repair` fixes what it can first; at login it repairs by itself) |
 
 Setup scripts you may want again (in `scripts/`):

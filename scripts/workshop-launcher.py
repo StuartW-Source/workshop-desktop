@@ -736,7 +736,7 @@ def timer_hits(t):
         return []
     label = m.group(3).strip()[:80] or "Time's up"
     nice = f"{secs // 3600}h {secs % 3600 // 60}m" if secs >= 3600 else f"{secs // 60} min" if secs >= 60 and secs % 60 == 0 else f"{secs} s"
-    cmd = (f"systemd-run --user --quiet --collect --on-active={secs} --unit=workshop-timer-{int(time.time())} "
+    cmd = (f"systemd-run --user --quiet --collect --on-active={secs} --unit=workshop-timer-{int(time.time() * 1000)} "
            f"notify-send --app-name=Workshop --icon=appointment-soon 'Timer done' {shlex.quote(label)}")
     return [{"kind": "action", "id": cmd, "name": f"Timer: {nice}" + (f" · {label}" if m.group(3).strip() else ""),
              "comment": "↵ starts it", "icon": "wi:focus"}]

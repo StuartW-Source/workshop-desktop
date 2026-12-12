@@ -15,6 +15,7 @@ import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 UNIT = "workshop-awake"
 
@@ -23,24 +24,22 @@ def active():
     return subprocess.run(["systemctl", "--user", "is-active", "--quiet", UNIT]).returncode == 0
 
 
+STATE = Path.home() / ".cache" / "workshop" / "awake.json"
+
+
 def ends():
-    r = subprocess.run(["systemctl", "--user", "show", UNIT, "-p", "ActiveEnterTimestampMonotonic", "-p", "RuntimeMaxUSec"],
-                       capture_output=True, text=True).stdout
-    props = dict(l.split("=", 1) for l in r.splitlines() if "=" in l)
+    """When a timed keep-awake ends (epoch seconds), 0 if it has no end."""
     try:
-        started = int(props["ActiveEnterTimestampMonotonic"]) / 1e6
-        limit = props.get("RuntimeMaxUSec", "infinity")
-        if limit in ("infinity", ""):
-            return 0
-        secs = float(limit.rstrip("s")) if limit.rstrip("s").replace(".", "").isdigit() else 0
-        return int(time.time() + (started + secs - time.clock_gettime(time.CLOCK_MONOTONIC)))
-    except (KeyError, ValueError):
+        return int(json.loads(STATE.read_text()).get("ends", 0))
+    except (OSError, ValueError, TypeError):
         return 0
 
 
 def start(minutes=0):
     if active():
         return
+    STATE.parent.mkdir(parents=True, exist_ok=True)
+    STATE.write_text(json.dumps({"ends": int(time.time() + minutes * 60) if minutes else 0}))
     cmd = ["systemd-run", "--user", f"--unit={UNIT}", "--collect", "--quiet"]
     if minutes:
         cmd.append(f"--property=RuntimeMaxSec={int(minutes) * 60}")
