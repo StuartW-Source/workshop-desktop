@@ -657,19 +657,23 @@ PlasmoidItem {
                 }
                 Tile {   // the newest snapshots: if an update goes wrong, this is what you roll back to
                     visible: root.snaps.error === "" && root.snaps.snapshots.length > 0
-                    implicitHeight: snapCol.implicitHeight + Kirigami.Units.largeSpacing * 2
+                    Layout.fillWidth: true
+                    Layout.margins: Kirigami.Units.smallSpacing
+                    Layout.preferredHeight: snapCol.implicitHeight + Kirigami.Units.largeSpacing * 2
                     ColumnLayout {
                         id: snapCol
                         anchors.fill: parent
                         anchors.margins: Kirigami.Units.largeSpacing
                         spacing: 2
-                        Text { text: i18n("Latest snapshots"); color: workshopPalette.dim; font.pixelSize: 11 }
+                        Text { text: i18n("Latest snapshots (roll back from Btrfs Assistant or snapper)"); color: workshopPalette.dim; font.pixelSize: 11; Layout.fillWidth: true; elide: Text.ElideRight }
                         Repeater {
                             model: root.snaps.snapshots
                             delegate: Text {
                                 required property var modelData
                                 Layout.fillWidth: true
-                                text: "#" + modelData.number + "  " + (modelData.description || modelData.type) + "  ·  " + modelData.date.replace(/:\d\d$/, "")
+                                text: (modelData.type === "pre" ? i18n("Before") : modelData.type === "post" ? i18n("After") : i18n("Snapshot"))
+                                      + " · " + modelData.date.slice(5, 16).replace("-", "/").replace(" ", "  ")
+                                      + (modelData.description ? "  ·  " + modelData.description : "")
                                 color: Kirigami.Theme.textColor
                                 font.pixelSize: 12
                                 elide: Text.ElideRight
