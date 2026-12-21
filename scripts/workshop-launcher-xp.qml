@@ -52,7 +52,10 @@ Window {
     LayerShell.Window.scope: "workshop-startmenu"
     LayerShell.Window.wantsToBeOnActiveScreen: true
 
+    property point mouseRef: Qt.point(-1, -1)   // where the pointer was when the card opened
+
     function open() {
+        mouseRef = Qt.point(-1, -1);
         backend.reloadUsage();
         user = backend.userInfo();
         pinned = backend.pinnedApps().map(a => Object.assign({ pinned: true }, a));
@@ -147,7 +150,7 @@ Window {
         id: li
         property var item
         property int pos: -1
-        readonly property bool sel: pos === win.current || liMouse.containsMouse
+        readonly property bool sel: pos === win.current
         Layout.fillWidth: true
         Layout.preferredHeight: item && item.pinned ? 40 : 36
         color: sel ? win.selBg : "transparent"
@@ -188,7 +191,11 @@ Window {
             id: liMouse
             anchors.fill: parent
             hoverEnabled: true
-            onEntered: { win.current = li.pos; win.allOpen = false; win.docsOpen = false; }
+            onPositionChanged: (m) => {   // only a real mouse move selects, not a pointer that was already there
+                            const g = mapToGlobal(m.x, m.y);
+                            if (win.mouseRef.x < 0) { win.mouseRef = g; return; }
+                            if (Math.abs(g.x - win.mouseRef.x) + Math.abs(g.y - win.mouseRef.y) >= 3) { win.mouseRef = g; win.current = li.pos; win.allOpen = false; win.docsOpen = false; }
+                        }
             onClicked: win.activate(li.item)
         }
     }

@@ -23,15 +23,18 @@ OsdWindow {
     property alias showingProgress: osd.showingProgress
 
     title: "workshop-osd"
-    // Plasma's frame is hidden (below); its margins are kept as room for the pill's shadow
+    // Plasma's frame is hidden (below) and reshaped as a pill, so the window and the blur behind it are a pill too
     width: osd.implicitWidth + leftPadding + rightPadding
     height: osd.implicitHeight + topPadding + bottomPadding
+
+    readonly property string pillPath: Qt.resolvedUrl("osd-pill.svg").toString().replace("file://", "")
 
     function hideFrame() {
         for (let i = 0; i < contentItem.children.length; ++i) {
             const c = contentItem.children[i];
-            if (c !== osd && c.imagePath !== undefined)   // the FrameSvgItem behind mainItem
-                c.visible = false;
+            // Plasma's frame behind mainItem: a FrameSvgItem (imagePath) or, in newer Plasma, a DialogBackground
+            if (c !== osd && (c.imagePath !== undefined || String(c).indexOf("DialogBackground") >= 0))
+                { c.visible = false; for (let k = 0; k < c.children.length; ++k) if (c.children[k].imagePath !== undefined) c.children[k].imagePath = pillPath; }   // an invisible frame shaped as the pill: the window, and its blur, follow it
         }
     }
     Component.onCompleted: hideFrame()

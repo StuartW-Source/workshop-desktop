@@ -1308,6 +1308,25 @@ class SmallExtras(unittest.TestCase):
         self.assertEqual(po.valid_time("8:05"), "08:05")
 
 
+class HoverAndOsd(unittest.TestCase):
+    def test_cards_select_on_real_mouse_moves_only(self):
+        for name in ("workshop-launcher.qml", "workshop-launcher-xp.qml", "workshop-clipboard.qml", "workshop-keys.qml"):
+            qml = (SCRIPTS / name).read_text()
+            self.assertIn("onPositionChanged", qml, name)
+            self.assertIn("mouseRef", qml, name)
+            self.assertNotIn("onEntered: win.current", qml, name)   # entering under a parked pointer must not select
+
+    def test_osd_window_is_a_pill(self):
+        osd = REPO / "shell" / "osd"
+        qml = (osd / "Osd.qml").read_text()
+        self.assertIn("DialogBackground", qml)      # newer Plasma's frame type is found and reshaped
+        svg = (osd / "osd-pill.svg").read_text()
+        for el in ("topleft", "center", "bottomright", "hint-top-margin"):
+            self.assertIn(f'id="{el}"', svg)
+        self.assertIn("osd-pill.svg", (SCRIPTS / "workshop-shell.py").read_text() + qml)
+        self.assertNotIn("MultiEffect", (osd / "OsdItem.qml").read_text())   # a clipped shadow showed as a rectangle
+
+
 class BarBackups(unittest.TestCase):
     def test_only_the_newest_ten_are_kept_and_other_files_stay(self):
         wb = load("workshop-bar.py")

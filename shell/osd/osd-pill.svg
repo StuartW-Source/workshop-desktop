@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="90" height="61" viewBox="0 0 90 61">
+  <!-- A frame whose outline is a pill. Plasma shapes the window (and what blurs behind it) from a frame's
+       outline, so this makes the on-screen display's window a pill instead of a rectangle.
+       Corners are 30px (half the pill's height); the hint-*-margin elements keep the margins at 1px. -->
+  <path id="topleft" d="M30 0A30 30 0 0 0 0 30H30Z"/>
+  <rect id="top" x="30" y="0" width="30" height="30"/>
+  <path id="topright" d="M60 0A30 30 0 0 1 90 30H60Z"/>
+  <rect id="left" x="0" y="30" width="30" height="1"/>
+  <rect id="center" x="30" y="30" width="30" height="1"/>
+  <rect id="right" x="60" y="30" width="30" height="1"/>
+  <path id="bottomleft" d="M0 31A30 30 0 0 0 30 61V31Z"/>
+  <rect id="bottom" x="30" y="31" width="30" height="30"/>
+  <path id="bottomright" d="M60 31H90A30 30 0 0 1 60 61Z"/>
+  <rect id="hint-top-margin" x="0" y="0" width="1" height="1"/>
+  <rect id="hint-bottom-margin" x="0" y="0" width="1" height="1"/>
+  <rect id="hint-left-margin" x="0" y="0" width="1" height="1"/>
+  <rect id="hint-right-margin" x="0" y="0" width="1" height="1"/>
+</svg>

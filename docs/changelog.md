@@ -888,3 +888,12 @@ after bursts). Bugs found and fixed:
 - **Wallpaper of the day:** `workshop-potd` fetches Wikimedia Commons' picture of the day, builds
   a "Picture of the day" theme from its colours and applies it; the Settings switch (or
   `workshop-potd on [HH:MM]`) does it every morning. Only Wikimedia is contacted.
+
+## Launcher hover and pill-only popups (2026-12-21)
+- The launcher, clipboard card, shortcut sheet and XP start menu no longer select the row under a
+  pointer that was already there when they opened; the highlight follows the mouse only once it moves.
+- On-screen popups (volume, brightness, MouseForge profile changes) are a pill with nothing behind
+  it. Newer Plasma uses a different frame type that the old code didn't find, and the blur behind
+  the popup covered its whole window. The window's frame is now an invisible pill-shaped one
+  (shell/osd/osd-pill.svg), so the window, its blur and its outline are a pill; the clipped drop
+  shadow is gone.

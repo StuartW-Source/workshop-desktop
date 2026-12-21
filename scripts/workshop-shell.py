@@ -70,7 +70,7 @@ def install_osd():
         if f.suffix not in (".qml",) and f.name != "qmldir":
             (OSD_MINE / f.name).symlink_to(f)
     (OSD_MINE / "qmldir").write_text(osd_qmldir())
-    for f in (SHELL / "osd").glob("*.qml"):
+    for f in [*(SHELL / "osd").glob("*.qml"), *(SHELL / "osd").glob("*.svg")]:
         shutil.copy(f, OSD_MINE / f.name)
     DROPIN.parent.mkdir(parents=True, exist_ok=True)
     DROPIN.write_text("# Workshop OSD (scripts/workshop-shell.py): plasmashell only\n"

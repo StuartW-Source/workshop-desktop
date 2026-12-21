@@ -81,7 +81,10 @@ Window {
         current = Math.max(0, Math.min(results.length - 1, current + delta));
         list.positionViewAtIndex(current, ListView.Contain);
     }
+    property point mouseRef: Qt.point(-1, -1)   // where the pointer was when the card opened
+
     function open() {
+        mouseRef = Qt.point(-1, -1);
         backend.refreshTheme();
         backend.reloadUsage();   // apps opened elsewhere (pit board) count too
         folders = backend.folders();
@@ -393,7 +396,11 @@ Window {
                     MouseArea {
                         anchors.fill: parent
                         hoverEnabled: true
-                        onEntered: win.current = row.index
+                        onPositionChanged: (m) => {   // only a real mouse move selects, not a pointer that was already there
+                            const g = mapToGlobal(m.x, m.y);
+                            if (win.mouseRef.x < 0) { win.mouseRef = g; return; }
+                            if (Math.abs(g.x - win.mouseRef.x) + Math.abs(g.y - win.mouseRef.y) >= 3) { win.mouseRef = g; win.current = row.index; }
+                        }
                         onClicked: win.activate(row.index)
                     }
                 }

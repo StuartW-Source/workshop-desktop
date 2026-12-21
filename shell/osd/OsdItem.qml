@@ -6,7 +6,6 @@
     SPDX-License-Identifier: GPL-2.0-or-later).
 */
 import QtQuick
-import QtQuick.Effects
 import org.kde.kirigami as Kirigami
 
 Item {
@@ -34,16 +33,8 @@ Item {
     implicitWidth: showingProgress ? 380 : Math.min(560, Math.max(220, textLabel.implicitWidth + 96))
     implicitHeight: 60
 
-    MultiEffect {
-        source: pill
-        anchors.fill: pill
-        shadowEnabled: true
-        shadowColor: "#000000"
-        shadowOpacity: root.light ? 0.18 : 0.45
-        shadowBlur: 0.8
-        shadowVerticalOffset: 6
-        blurMax: 24
-    }
+    // no drop shadow: the window is only a little bigger than the pill, so a shadow was cut off at
+    // its edge and showed as a dark rectangle behind it
 
     Rectangle {
         id: pill
