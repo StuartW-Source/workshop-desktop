@@ -24,12 +24,13 @@ OsdWindow {
 
     title: "workshop-osd"
     // Plasma's frame is hidden (below) and reshaped as a pill, so the window and the blur behind it are a pill too
-    width: osd.implicitWidth + leftPadding + rightPadding
-    height: osd.implicitHeight + topPadding + bottomPadding
+    width: osd.pillWidth
+    height: osd.pillHeight
 
     readonly property string pillPath: Qt.resolvedUrl("osd-pill.svg").toString().replace("file://", "")
 
     function hideFrame() {
+        borders = 0;   // no frame edges, so Plasma draws no rectangular drop shadow around the window
         for (let i = 0; i < contentItem.children.length; ++i) {
             const c = contentItem.children[i];
             // Plasma's frame behind mainItem: a FrameSvgItem (imagePath) or, in newer Plasma, a DialogBackground

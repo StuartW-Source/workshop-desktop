@@ -1324,6 +1324,7 @@ class HoverAndOsd(unittest.TestCase):
         for el in ("topleft", "center", "bottomright", "hint-top-margin"):
             self.assertIn(f'id="{el}"', svg)
         self.assertIn("osd-pill.svg", (SCRIPTS / "workshop-shell.py").read_text() + qml)
+        self.assertIn("borders = 0", qml)           # no frame edges: Plasma draws no rectangular drop shadow
         self.assertNotIn("MultiEffect", (osd / "OsdItem.qml").read_text())   # a clipped shadow showed as a rectangle
 
 

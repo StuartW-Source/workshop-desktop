@@ -30,15 +30,22 @@ Item {
     readonly property real value: Number(osdValue) || 0
     readonly property string label: (showingProgress ? osdAdditionalText : osdValue) ?? ""
 
-    implicitWidth: showingProgress ? 380 : Math.min(560, Math.max(220, textLabel.implicitWidth + 96))
-    implicitHeight: 60
+    // the pill's size: the window is made exactly this big and the pill covers all of it (whatever
+    // padding Plasma's frame leaves round the item), so nothing but the pill is on screen
+    readonly property int pillWidth: showingProgress ? 380 : Math.min(560, Math.max(220, textLabel.implicitWidth + 96))
+    readonly property int pillHeight: 60
+    implicitWidth: pillWidth
+    implicitHeight: pillHeight
 
     // no drop shadow: the window is only a little bigger than the pill, so a shadow was cut off at
     // its edge and showed as a dark rectangle behind it
 
     Rectangle {
         id: pill
-        anchors.fill: parent
+        x: -root.x
+        y: -root.y
+        width: root.Window.window ? root.Window.window.width : root.width
+        height: root.Window.window ? root.Window.window.height : root.height
         radius: height / 2
         color: Qt.rgba(root.cardSolid.r, root.cardSolid.g, root.cardSolid.b, 0.97)
         border.color: Qt.rgba(root.ink.r, root.ink.g, root.ink.b, 0.10)

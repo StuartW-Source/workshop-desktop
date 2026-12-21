@@ -897,3 +897,6 @@ after bursts). Bugs found and fixed:
   the popup covered its whole window. The window's frame is now an invisible pill-shaped one
   (shell/osd/osd-pill.svg), so the window, its blur and its outline are a pill; the clipped drop
   shadow is gone.
+- The popups' last faint rectangle was Plasma's own drop shadow, which is drawn round the whole window.
+  The popup window is now exactly the pill's size with its frame edges switched off, so there is no
+  shadow; only the four tiny corners outside the pill's curve are left to the blur.
