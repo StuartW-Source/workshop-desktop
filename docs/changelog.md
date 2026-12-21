@@ -899,4 +899,5 @@ after bursts). Bugs found and fixed:
   shadow is gone.
 - The popups' last faint rectangle was Plasma's own drop shadow, which is drawn round the whole window.
   The popup window is now exactly the pill's size with its frame edges switched off, so there is no
-  shadow; only the four tiny corners outside the pill's curve are left to the blur.
+  shadow, and its frame is a pill image of exactly that width (made per width by workshop-shell.py), so
+  the blur behind it is a true pill with no corners.

@@ -27,17 +27,24 @@ OsdWindow {
     width: osd.pillWidth
     height: osd.pillHeight
 
-    readonly property string pillPath: Qt.resolvedUrl("osd-pill.svg").toString().replace("file://", "")
+    // The frame is invisible and drawn as a pill exactly the window's size (osd-pill-<width>.svg, made
+    // by workshop-shell.py), so the window, and the blur behind it, are a pill. Its edges are off,
+    // so Plasma draws no rectangular drop shadow either.
+    function pillPath() { return Qt.resolvedUrl("osd-pill-" + Math.round(width) + ".svg").toString().replace("file://", ""); }
 
     function hideFrame() {
-        borders = 0;   // no frame edges, so Plasma draws no rectangular drop shadow around the window
+        borders = 0;
         for (let i = 0; i < contentItem.children.length; ++i) {
             const c = contentItem.children[i];
             // Plasma's frame behind mainItem: a FrameSvgItem (imagePath) or, in newer Plasma, a DialogBackground
-            if (c !== osd && (c.imagePath !== undefined || String(c).indexOf("DialogBackground") >= 0))
-                { c.visible = false; for (let k = 0; k < c.children.length; ++k) if (c.children[k].imagePath !== undefined) c.children[k].imagePath = pillPath; }   // an invisible frame shaped as the pill: the window, and its blur, follow it
+            if (c !== osd && (c.imagePath !== undefined || String(c).indexOf("DialogBackground") >= 0)) {
+                c.visible = false;
+                for (let k = 0; k < c.children.length; ++k)
+                    if (c.children[k].imagePath !== undefined) c.children[k].imagePath = pillPath();
+            }
         }
     }
+    onWidthChanged: if (visible) hideFrame()
     Component.onCompleted: hideFrame()
     onVisibleChanged: if (visible) hideFrame()
 

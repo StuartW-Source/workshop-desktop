@@ -1320,10 +1320,9 @@ class HoverAndOsd(unittest.TestCase):
         osd = REPO / "shell" / "osd"
         qml = (osd / "Osd.qml").read_text()
         self.assertIn("DialogBackground", qml)      # newer Plasma's frame type is found and reshaped
-        svg = (osd / "osd-pill.svg").read_text()
-        for el in ("topleft", "center", "bottomright", "hint-top-margin"):
-            self.assertIn(f'id="{el}"', svg)
-        self.assertIn("osd-pill.svg", (SCRIPTS / "workshop-shell.py").read_text() + qml)
+        sh = (SCRIPTS / "workshop-shell.py").read_text()
+        self.assertIn("osd-pill-", sh)               # one pill frame per popup width
+        self.assertIn("osd-pill-", qml)
         self.assertIn("borders = 0", qml)           # no frame edges: Plasma draws no rectangular drop shadow
         self.assertNotIn("MultiEffect", (osd / "OsdItem.qml").read_text())   # a clipped shadow showed as a rectangle
 

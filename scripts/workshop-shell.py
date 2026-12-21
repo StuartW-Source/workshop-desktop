@@ -60,6 +60,20 @@ def osd_qmldir():
     return "".join(l for l in (OSD_SYS / "qmldir").read_text().splitlines(True) if not l.startswith("prefer "))
 
 
+PILL_H = 60
+
+
+def write_pill_frames(dest):
+    """One frame image per popup width: a pill exactly that size. Plasma shapes the popup window (and
+    the blur behind it) from the frame's centre image, which it stretches to the window, so each
+    width needs its own pill or the ends would turn oval. Widths match OsdItem.pillWidth."""
+    for w in range(220, 561):
+        r = PILL_H / 2
+        (dest / f"osd-pill-{w}.svg").write_text(
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{PILL_H}" viewBox="0 0 {w} {PILL_H}">'
+            f'<rect id="center" x="0" y="0" width="{w}" height="{PILL_H}" rx="{r:g}" ry="{r:g}"/></svg>')
+
+
 def install_osd():
     if not (OSD_SYS / "qmldir").exists():
         print("osd: Plasma's OSD module isn't where expected; skipped")
@@ -70,8 +84,9 @@ def install_osd():
         if f.suffix not in (".qml",) and f.name != "qmldir":
             (OSD_MINE / f.name).symlink_to(f)
     (OSD_MINE / "qmldir").write_text(osd_qmldir())
-    for f in [*(SHELL / "osd").glob("*.qml"), *(SHELL / "osd").glob("*.svg")]:
+    for f in (SHELL / "osd").glob("*.qml"):
         shutil.copy(f, OSD_MINE / f.name)
+    write_pill_frames(OSD_MINE)
     DROPIN.parent.mkdir(parents=True, exist_ok=True)
     DROPIN.write_text("# Workshop OSD (scripts/workshop-shell.py): plasmashell only\n"
                       f"[Service]\nEnvironment=QML_IMPORT_PATH={QML_ROOT}\n")
