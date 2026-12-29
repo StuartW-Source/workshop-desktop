@@ -15,7 +15,6 @@ import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
-import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
 import org.kde.notificationmanager as NotificationManager
 import org.kde.plasma.private.volume as PA
@@ -56,7 +55,6 @@ PlasmoidItem {
     onBusyChanged: busy ? busyGuard.restart() : busyGuard.stop()
     readonly property string topCmd: bin + "workshop-launcher\" top 8"
     readonly property string themeCmd: "cat \"$HOME/.config/workshop/theme\" 2>/dev/null"
-    readonly property string blurCmd: "cat \"$HOME/.config/workshop/bar-blur\" 2>/dev/null"
     property int barBlur: 0
 
     property var topApps: []
@@ -82,6 +80,11 @@ PlasmoidItem {
     function goTo(p) {
         pageStack = pageStack.concat([page]);
         page = p;
+        // These pages don't need to be refreshed on every main panel click.
+        if (p === "settings")
+            run(settingsCmd);   // includes the bar blur
+        if (p === "themes" || p === "wallpapers")
+            run(listCmd);
     }
     function goBack() {
         if (!pageStack.length) {
@@ -219,20 +222,20 @@ PlasmoidItem {
     function shq(s) {
         return "'" + String(s).replace(/'/g, "'\\''") + "'";
     }
-    // Plasma's executable engine is shared by every widget: each run gets a unique " #tag".
     function run(cmd) {
-        runner.connectSource(cmd + " #" + Date.now() + Math.floor(Math.random() * 1e6));
+        runner.run(cmd);
     }
-    P5Support.DataSource {
+    CommandRunner {
         id: runner
-        engine: "executable"
-        connectedSources: []
-        onNewData: (source, data) => {
-            disconnectSource(source);
+        onFinished: (src, data) => {
             const out = (data["stdout"] || "").trim();
-            const src = source.replace(/ #\d+$/, "");
             if (src === root.listCmd) {
-                try { const l = JSON.parse(out); if (l.length) root.themes = l; } catch (e) {}
+                // Keep the existing buttons when the list hasn't changed.
+                try {
+                    const list = JSON.parse(data["stdout"]);
+                    if (list.length && JSON.stringify(list) !== JSON.stringify(root.themes))
+                        root.themes = list;
+                } catch (e) {}
             } else if (src === root.batteryCmd) {
                 // {"devices": [{name, kind, percent, charging}]}, lowest first
                 try { root.devices = JSON.parse(out).devices || []; } catch (e) { root.devices = []; }
@@ -260,8 +263,6 @@ PlasmoidItem {
             } else if (src.indexOf("workshop-controls\" ") >= 0) {
                 root.run(root.ctlCmd);
         root.run(root.gmCmd);   // a toggle finished: read the new state
-            } else if (src === root.blurCmd) {
-                root.barBlur = parseInt(out) || 0;
             } else if (src === root.settingsCmd) {
                 try { root.settings = JSON.parse(out); root.barBlur = root.settings.barBlur; } catch (e) {}
             } else if (src.indexOf("workshop-settings\" ") >= 0) {
@@ -327,10 +328,7 @@ PlasmoidItem {
         root.page = "main";
         root.pageStack = [];
         root.run(root.topCmd);
-        root.run(root.listCmd);
         root.run(root.themeCmd);
-        root.run(root.blurCmd);
-        root.run(root.settingsCmd);
         root.run(root.batteryCmd);
         root.run(root.ctlCmd);
     }

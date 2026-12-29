@@ -901,3 +901,7 @@ after bursts). Bugs found and fixed:
   The popup window is now exactly the pill's size with its frame edges switched off, so there is no
   shadow, and its frame is a pill image of exactly that width (made per width by workshop-shell.py), so
   the blur behind it is a true pill with no corners.
+
+## Panel responsiveness
+- Theme, wallpaper, Pit Board and warning lights now release completed command data.
+  Pit Board loads settings and theme lists on demand, and unchanged theme lists keep their buttons.

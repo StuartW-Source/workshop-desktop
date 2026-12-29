@@ -8,7 +8,6 @@ import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
 import org.kde.plasma.components as PlasmaComponents
-import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
 import org.kde.taskmanager as TaskManager
 import "shared"
@@ -49,21 +48,13 @@ PlasmoidItem {
         return "'" + String(s).replace(/'/g, "'\\''") + "'";
     }
 
-    // ---- helper commands ------------------------------------------------------------------
-    // Plasma's executable engine is shared by every widget in plasmashell: identical command
-    // strings share one result, which only the first widget to disconnect receives. Each run
-    // gets a unique " #tag" so every widget gets its own result.
     function run(cmd) {
-        runner.connectSource(cmd + " #" + Date.now() + Math.floor(Math.random() * 1e6));
+        runner.run(cmd);
     }
-    P5Support.DataSource {
+    CommandRunner {
         id: runner
-        engine: "executable"
-        connectedSources: []
-        onNewData: (source, data) => {
-            disconnectSource(source);
+        onFinished: (source, data) => {
             const out = (data["stdout"] || "").trim();
-            source = source.replace(/ #\d+$/, "");
             if (source.endsWith(" status")) {
                 try {
                     const st = JSON.parse(out);

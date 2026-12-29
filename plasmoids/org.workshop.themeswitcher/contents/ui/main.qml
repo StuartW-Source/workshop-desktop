@@ -4,7 +4,6 @@ import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
 import org.kde.plasma.core as PlasmaCore
-import org.kde.plasma.plasma5support as P5Support
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents
 import "shared"
@@ -46,19 +45,19 @@ PlasmoidItem {
     readonly property string tool: "\"$HOME/.local/bin/workshop-theme\""
     readonly property string readCmd: "cat \"$HOME/.config/workshop/theme\" 2>/dev/null"
 
-    // unique " #tag" per run: Plasma's executable engine is shared by all widgets
     function run(cmd) {
-        runner.connectSource(cmd + " #" + Date.now() + Math.floor(Math.random() * 1e6));
+        runner.run(cmd);
     }
-    P5Support.DataSource {
+    CommandRunner {
         id: runner
-        engine: "executable"
-        connectedSources: []
-        onNewData: (source, data) => {
-            disconnectSource(source);
-            const src = source.replace(/ #\d+$/, "");
+        onFinished: (src, data) => {
             if (src === root.listCmd) {
-                try { const l = JSON.parse(data["stdout"]); if (l.length) root.themes = l; } catch (e) {}
+                // Keep the existing buttons when the list hasn't changed.
+                try {
+                    const list = JSON.parse(data["stdout"]);
+                    if (list.length && JSON.stringify(list) !== JSON.stringify(root.themes))
+                        root.themes = list;
+                } catch (e) {}
             } else if (src === root.readCmd) {
                 root.current = (data["stdout"] || "").trim();
             } else if (src === root.styleCmd) {

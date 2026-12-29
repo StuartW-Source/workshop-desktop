@@ -73,36 +73,30 @@ PlasmoidItem {
     readonly property string updatesCmd: "out=$(checkupdates 2>/dev/null); echo $?; printf '%s\\n' \"$out\" | grep -c ."
     readonly property string failedCmd: "{ systemctl --failed --no-legend --plain; systemctl --user --failed --no-legend --plain; } 2>/dev/null | awk '{print $1}'"
 
-    // Plasma's executable engine is shared by every widget in plasmashell: identical command
-    // strings share one result, which only the first widget to disconnect receives. Each run
-    // gets a unique " #tag" so every widget gets its own result.
     function run(cmd) {
-        runner.connectSource(cmd + " #" + Date.now() + Math.floor(Math.random() * 1e6));
+        runner.run(cmd);
     }
-    P5Support.DataSource {
+    CommandRunner {
         id: runner
-        engine: "executable"
-        connectedSources: []
-        onNewData: (source, data) => {
-            disconnectSource(source);
+        onFinished: (source, data) => {
             const out = (data["stdout"] || "").trim();
-            if (source.startsWith(root.updatesCmd + " #")) {
+            if (source === root.updatesCmd) {
                 const [rc, n] = out.split("\n").map(x => parseInt(x));
                 if (rc === 0 || rc === 2)
                     root.updates = rc === 2 ? 0 : (n || 0);
-            } else if (source.startsWith(root.failedCmd + " #")) {
+            } else if (source === root.failedCmd) {
                 const units = out ? out.split("\n") : [];
                 root.failedUnits = units.length;
                 root.failedList = units.join(", ");
-            } else if (source.startsWith(root.fxCmd + " #")) {
+            } else if (source === root.fxCmd) {
                 try { root.fx = JSON.parse(out); } catch (e) {}
-            } else if (source.startsWith(root.disksCmd + " #")) {
+            } else if (source === root.disksCmd) {
                 try { root.disks = JSON.parse(out).disks || []; } catch (e) {}
-            } else if (source.startsWith(root.storageCmd + " #")) {
+            } else if (source === root.storageCmd) {
                 try { root.storage = JSON.parse(out); } catch (e) { root.storage = { disks: [], items: [] }; }
-            } else if (source.startsWith(root.snapCmd + " #")) {
+            } else if (source === root.snapCmd) {
                 try { root.snaps = JSON.parse(out); } catch (e) {}
-            } else if (source.startsWith(root.updatesListCmd + " #")) {
+            } else if (source === root.updatesListCmd) {
                 try { const d = JSON.parse(out); root.updateList = d.updates; root.updateGuard = d.guard || null; } catch (e) { root.updateList = []; root.updateGuard = null; }
                 root.updates = root.updateList.filter(u => u.source === "repo").length;
             }

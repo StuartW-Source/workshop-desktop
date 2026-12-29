@@ -10,12 +10,22 @@ finished "Open items" to the log. Read `AGENTS.md` first for layout, test comman
   per-game game mode and wallpaper of the day. Nothing scheduled next.
 
 ## Open items
+- Check whether the top-right Workshop buttons still open and respond promptly after several hours
+  of normal use. The command benchmark passed, but the long desktop session is still unverified.
 - OSD popups: the frame image is switched per window width (220-560 px). If a popup is ever wider, add
   that range in `write_pill_frames` (`scripts/workshop-shell.py`) and `OsdItem.pillWidth`.
 - The hover rule (select a launcher row only after real mouse movement) is implemented in the launcher,
   XP launcher, clipboard and shortcut sheet; the power menu and snap/veil windows were not changed.
 
 ## Log
+### 2026-12-29, Codex
+- Theme switcher, wallpapers, Pit Board and warning lights use shared/CommandRunner.qml. Each call
+  gets its own tagged DataSource because disconnecting alone retained keys. Pit Board defers settings
+  and theme lists. Both theme pickers keep unchanged buttons.
+- Installed locally and restarted Plasma once. 150 tests passed, health check all good, qmllint
+  warning counts unchanged. Offscreen, the last 500 of 4,000 echo calls took 252 ms vs 2,179 ms
+  before. Two runners received all 100 concurrent results. Long-session check remains open.
+
 ### 2026-12-29, Claude Code
 - Added `AGENTS.md` and this file so Codex can pick up work.
 
