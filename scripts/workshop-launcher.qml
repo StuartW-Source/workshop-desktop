@@ -150,6 +150,14 @@ Window {
         function onSearchAgain() {   // exchange rates arrived for a currency conversion
             if (win.visible) win.refresh();
         }
+        // More than one key can reach the desktop before Wayland moves focus.
+        function onDesktopTyped(text) {
+            if (win.backend.launcherStyle() === "xp")
+                return;
+            if (!win.visible)
+                win.open();
+            field.insert(field.cursorPosition, text);
+        }
         function onToggled() {
             if (!win.visible && win.backend.launcherStyle() === "xp")
                 return;   // the XP start menu (workshop-launcher-xp.qml) answers instead

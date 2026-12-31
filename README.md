@@ -246,7 +246,11 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
   Panel Colorizer draws the pill islands with adjustable blur.
 - **Media**: track and play/pause on the bar; hover for a card; click for the player with album
   art and live scrubbing (the track plays as you drag).
-- **Launcher** (Meta or Alt+F1): search apps by name or what they do, folders, recent files,
+- **Launcher** (Meta or Alt+F1). Typing on the desktop opens Workshop with your text.
+  KRunner remains available through its shortcuts and as the fallback for unmatched searches.
+  After Plasma desktop updates, refresh the local Folder View with
+  `python3 scripts/workshop-launcher-setup.py --desktop-only` and log in again.
+  Add `--undo` to restore KDE's desktop typing. Search apps by name or what they do, folders, recent files,
   `=` calculator (Enter copies), `>` commands. Apps already open come forward. Also a command
   palette: `:heart` finds emoji, `?words` searches the web, `5 km in mi`, `70 f to c` or
   `20 usd in gbp` convert (daily exchange rates), and quick actions ("lock", "night light on",

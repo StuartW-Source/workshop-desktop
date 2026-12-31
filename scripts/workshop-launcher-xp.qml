@@ -114,6 +114,14 @@ Window {
 
     Connections {
         target: win.backend
+        // More than one key can reach the desktop before Wayland moves focus.
+        function onDesktopTyped(text) {
+            if (win.backend.launcherStyle() !== "xp")
+                return;
+            if (!win.visible)
+                win.open();
+            search.insert(search.cursorPosition, text);
+        }
         function onToggled() {
             if (win.backend.launcherStyle() !== "xp") {
                 if (win.visible)

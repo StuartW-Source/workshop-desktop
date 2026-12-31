@@ -2,6 +2,7 @@
 """Set up the Workshop launcher and put it on the Meta key.
 
     workshop-launcher-setup.py          install
+    workshop-launcher-setup.py --desktop-only  refresh Folder View (add --undo to restore KDE)
     workshop-launcher-setup.py --undo   Meta back to Plasma's launcher, autostart removed
 
 In Plasma 6 the Meta key on its own is an ordinary global shortcut (kglobalaccel), owned by
@@ -10,6 +11,7 @@ shortcut that toggles the Workshop launcher over D-Bus, along with Alt+F1 (Kicko
 longer on the bar). Meta+V moves the same way from Plasma's clipboard popup to the Workshop
 clipboard history card.
 """
+import json
 import shutil
 import subprocess
 import sys
@@ -59,7 +61,47 @@ def entry(name, exec_, extra=""):
             f"Name={name}\nExec={exec_}\nIcon=search\nNoDisplay=true\nX-KDE-StartupNotify=false\n{extra}")
 
 
+# Plasma normally uses the shared desktop containment for Folder View. Build
+# a user-local Folder View from the installed version and leave KDE's files alone.
+SYSTEM = Path("/usr/share/plasma/plasmoids")
+FOLDER = "org.kde.plasma.folder"
+LOCAL = HOME / ".local/share/plasma/plasmoids" / FOLDER
+MARKER = ".workshop-desktop-search"
+
+
+def desktop_search(undo=False):
+    if LOCAL.exists() and not (LOCAL / MARKER).exists():
+        raise SystemExit(f"Existing custom Folder View left untouched: {LOCAL}")
+    if undo:
+        if LOCAL.exists():
+            shutil.rmtree(LOCAL)
+        return
+    metadata = json.loads((SYSTEM / FOLDER / "metadata.json").read_text())
+    if metadata.pop("X-Plasma-RootPath", None) != "org.kde.desktopcontainment":
+        raise SystemExit("KDE's Folder View package changed. Check its desktop search handler.")
+    source = SYSTEM / "org.kde.desktopcontainment/contents"
+    main = (source / "ui/main.qml").read_text()
+    anchor = "ContainmentItem {\n    id: root\n"
+    if main.count(anchor) != 1 or "Keys.onPressed:" in main:
+        raise SystemExit("KDE's desktop key handler changed. Check the Folder View patch.")
+    main = main.replace(anchor, anchor + """
+    DesktopSearch { id: workshopSearch }
+    Keys.onPressed: event => {
+        event.accepted = root.isContainment && !Plasmoid.containment.corona.editMode
+            && !Plasmoid.configuration.useTypeAhead && workshopSearch.accept(event);
+    }
+""")
+    LOCAL.mkdir(parents=True, exist_ok=True)
+    (LOCAL / MARKER).touch()
+    shutil.copytree(source, LOCAL / "contents", dirs_exist_ok=True)
+    shutil.copyfile(HERE / "DesktopSearch.qml", LOCAL / "contents/ui/DesktopSearch.qml")
+    (LOCAL / "contents/ui/main.qml").write_text(main)
+    (LOCAL / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=4))
+    print("Desktop typing opens Workshop after Plasma reloads")
+
+
 def install():
+    desktop_search()
     BIN.parent.mkdir(parents=True, exist_ok=True)
     if BIN.is_symlink() or BIN.exists():
         BIN.unlink()
@@ -101,6 +143,7 @@ def install():
 
 
 def undo():
+    desktop_search(undo=True)
     acc = kga()
     acc.setForeignShortcutKeys(PLASMA_LAUNCHER, keys(KEY_META, KEY_ALT_F1))
     for sid in (TOGGLE_ID, CLIP_ID, KEYS_ID):
@@ -116,4 +159,7 @@ def undo():
 
 
 if __name__ == "__main__":
-    undo() if "--undo" in sys.argv else install()
+    if "--desktop-only" in sys.argv:
+        desktop_search(undo="--undo" in sys.argv)
+    else:
+        undo() if "--undo" in sys.argv else install()

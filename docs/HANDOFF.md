@@ -5,7 +5,7 @@ changed (files/areas), how it was checked, and anything half-done or risky. Keep
 finished "Open items" to the log. Read `AGENTS.md` first for layout, test commands and the owner's rules.
 
 ## State
-- Branch `main`, pushed to github.com/StuartW-Source/workshop-desktop. Last tests: 156 passing; `workshop-check`: All good.
+- Branch `main`, pushed to github.com/StuartW-Source/workshop-desktop. Last tests: 157 passing; `workshop-check`: All good.
 - Roadmap (`docs/roadmap.md`): all 12 enhancements from 2026-12-12 are built, plus per-screen brightness,
   per-game game mode and wallpaper of the day. Nothing scheduled next.
 
@@ -20,6 +20,16 @@ finished "Open items" to the log. Read `AGENTS.md` first for layout, test comman
   XP launcher, clipboard and shortcut sheet; the power menu and snap/veil windows were not changed.
 
 ## Log
+### 2026-12-31, Codex — desktop typing
+- A user-local Folder View forwards unhandled printable input via DesktopSearch.qml and D-Bus
+  to the resident Workshop launcher. Both launcher styles append early keystrokes. KRunner remains
+  available for shortcuts and unmatched searches. Desktop icon type-ahead still takes precedence.
+- After Plasma desktop updates, run `python3 scripts/workshop-launcher-setup.py --desktop-only`
+  to refresh the local copy. Add `--undo` to restore stock Folder View. Reload Plasma when safe.
+- Installed locally. Owner verified typing “dolphin” opened Workshop with the complete word.
+  Isolated input test passed, 157 tests passed, workshop-check reported All good. qmllint completed
+  with launcher warnings. XP was not tested live.
+
 ### 2026-12-31, Codex — theme and wallpaper pickers
 - Both pickers cache data through shared/PickerRefresh.qml. Deploy both widgets with the updated
   workshop-theme and workshop-wallpaper scripts for the combined `--picker` reads.

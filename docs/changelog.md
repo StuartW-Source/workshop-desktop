@@ -917,3 +917,6 @@ after bursts). Bugs found and fixed:
 ## Theme and wallpaper pickers
 - Cache theme and screen data before either picker opens. Refresh
   in the background with one read per picker. Rapid openings share pending work.
+
+## Desktop search
+- Typing on the desktop starts a Workshop search in the normal or XP launcher. KRunner stays available.

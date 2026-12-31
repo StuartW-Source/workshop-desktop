@@ -931,6 +931,7 @@ def run_daemon():
 
     class Backend(QObject):
         toggled = pyqtSignal()
+        desktopTyped = pyqtSignal(str)
         themeChanged = pyqtSignal()
         powerRequested = pyqtSignal(str, bool)   # action, test mode
         clipboardToggled = pyqtSignal()
@@ -1176,6 +1177,12 @@ def run_daemon():
         def toggle(self):
             ensure_xp()
             backend.toggled.emit()
+
+        @pyqtSlot(str)
+        def desktopText(self, text):
+            if text and text.isprintable():
+                ensure_xp()
+                backend.desktopTyped.emit(text)
 
         @pyqtSlot()
         def reindex(self):

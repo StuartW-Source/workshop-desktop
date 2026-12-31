@@ -586,6 +586,40 @@ class Calculator(unittest.TestCase):
                 self.assertIsNone(calc(expr))
 
 
+class DesktopSearch(unittest.TestCase):
+    def test_folder_view_copy_and_undo(self):
+        with unittest.mock.patch.dict(sys.modules, {"dbus": unittest.mock.Mock()}):
+            setup = load("workshop-launcher-setup.py")
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            source = base / "stock/org.kde.desktopcontainment/contents/ui"
+            source.mkdir(parents=True)
+            original = "ContainmentItem {\n    id: root\n}\n"
+            (source / "main.qml").write_text(original)
+            package = base / "stock" / setup.FOLDER
+            package.mkdir()
+            metadata = {"KPlugin": {"Id": setup.FOLDER}, "X-Plasma-RootPath": "org.kde.desktopcontainment"}
+            (package / "metadata.json").write_text(json.dumps(metadata))
+            local = base / "user" / setup.FOLDER
+            with unittest.mock.patch.multiple(setup, SYSTEM=base / "stock", LOCAL=local):
+                setup.desktop_search()
+                setup.desktop_search()
+                patched = (local / "contents/ui/main.qml").read_text()
+                self.assertEqual(patched.count("Keys.onPressed"), 1)
+                self.assertIn("root.isContainment", patched)
+                self.assertIn("!Plasmoid.configuration.useTypeAhead", patched)
+                self.assertTrue((local / "contents/ui/DesktopSearch.qml").is_file())
+                self.assertNotIn("X-Plasma-RootPath", json.loads((local / "metadata.json").read_text()))
+                self.assertEqual((source / "main.qml").read_text(), original)
+                setup.desktop_search(undo=True)
+                self.assertFalse(local.exists())
+                local.mkdir()
+                with self.assertRaises(SystemExit):
+                    setup.desktop_search()
+                with self.assertRaises(SystemExit):
+                    setup.desktop_search(undo=True)
+
+
 class LauncherSearch(unittest.TestCase):
     APPS = [{"id": "org.kde.dolphin.desktop", "name": "Dolphin", "generic": "File Manager", "comment": "",
              "folder": "system", "icon": "dolphin", "terms": "file manager system filemanager dolphin",
