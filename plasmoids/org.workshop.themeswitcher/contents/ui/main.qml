@@ -18,7 +18,7 @@ PlasmoidItem {
     WorkshopPalette {   // in the tray: watch the theme files instead of waiting for a stamp
         id: workshopPalette
         watch: true
-        onThemeFilesChanged: { root.run(root.readCmd); root.run(root.autoCmd); root.run(root.styleCmd); }
+        onThemeFilesChanged: refresh.request()
     }
 
     // every theme in presets/themes (workshop-theme list --json), so a new theme shows up by
@@ -43,7 +43,21 @@ PlasmoidItem {
     property bool busy: false
 
     readonly property string tool: "\"$HOME/.local/bin/workshop-theme\""
-    readonly property string readCmd: "cat \"$HOME/.config/workshop/theme\" 2>/dev/null"
+    PickerRefresh {
+        id: refresh
+        command: root.listCmd + " --picker"
+        paused: root.busy || autoSave.running || root.savingSchedule
+        onReceived: snapshot => {
+            const list = snapshot.themes;
+            if (list.length && JSON.stringify(list) !== JSON.stringify(root.themes))
+                root.themes = list;
+            root.current = snapshot.current;
+            root.style = snapshot.style;
+            if (JSON.stringify(snapshot.auto) !== JSON.stringify(root.auto))
+                root.auto = snapshot.auto;
+        }
+    }
+    onExpandedChanged: if (root.expanded) refresh.request()
 
     function run(cmd) {
         runner.run(cmd);
@@ -51,40 +65,18 @@ PlasmoidItem {
     CommandRunner {
         id: runner
         onFinished: (src, data) => {
-            if (src === root.listCmd) {
-                // Keep the existing buttons when the list hasn't changed.
-                try {
-                    const list = JSON.parse(data["stdout"]);
-                    if (list.length && JSON.stringify(list) !== JSON.stringify(root.themes))
-                        root.themes = list;
-                } catch (e) {}
-            } else if (src === root.readCmd) {
-                root.current = (data["stdout"] || "").trim();
-            } else if (src === root.styleCmd) {
-                root.style = (data["stdout"] || "").trim() || "theme";
-            } else if (src === root.autoCmd) {
-                try { root.auto = JSON.parse(data["stdout"]); } catch (e) {}
-            } else if (src.indexOf(" delete ") >= 0) {   // a theme was deleted (or refused): show the list as it is now
-                root.busy = false;
-                root.deleting = "";
-                root.run(root.listCmd);
-                root.run(root.readCmd);
-            } else if (src.indexOf(" auto ") >= 0) {
-                root.run(root.autoCmd);
-                root.run(root.readCmd);
+            if (src.startsWith(root.tool + " auto ")) {
+                root.savingSchedule = false;
             } else {
                 root.busy = false;
-                root.run(root.readCmd);
+                if (src.startsWith(root.tool + " delete "))
+                    root.deleting = "";
             }
+            refresh.request();
         }
     }
-    // A theme switch reaches this through workshopPalette.themeFilesChanged (see the top); the
-    // day/night schedule is read at start and whenever the popup opens (no polling).
-    Component.onCompleted: { root.run(root.listCmd); root.run(root.readCmd); root.run(root.autoCmd); root.run(root.styleCmd); }
-    onExpandedChanged: () => { if (root.expanded) { root.run(root.listCmd); root.run(root.readCmd); root.run(root.autoCmd); root.run(root.styleCmd); } }
 
     // ---- look: each theme's own, or every theme in the classic or the Kissa style ----
-    readonly property string styleCmd: tool + " style"
     property string style: "theme"
     readonly property var styles: [
         { key: "theme", label: i18n("Theme's own") },
@@ -96,7 +88,7 @@ PlasmoidItem {
     Timer {
         id: busyGuard
         interval: 90000
-        onTriggered: { root.busy = false; root.run(root.readCmd); }
+        onTriggered: { root.busy = false; refresh.request(); }
     }
     onBusyChanged: busy ? busyGuard.restart() : busyGuard.stop()
     function setStyle(key) {
@@ -108,7 +100,7 @@ PlasmoidItem {
     }
 
     // ---- day / night schedule (workshop-theme auto) ----
-    readonly property string autoCmd: tool + " auto"
+    property bool savingSchedule: false
     property var auto: ({ enabled: false, day: "mist", night: "graphite", dayAt: "07:00", nightAt: "19:00" })
     function nextTheme(name, step) {
         const i = themes.findIndex(t => t.name === name);
@@ -128,9 +120,12 @@ PlasmoidItem {
     Timer {
         id: autoSave
         interval: 1200
-        onTriggered: root.run(root.tool + (root.auto.enabled ? " auto on" : " auto off")
-            + " --day " + root.auto.day + " --night " + root.auto.night
-            + " --at " + root.auto.dayAt + " " + root.auto.nightAt)
+        onTriggered: {
+            root.savingSchedule = true;
+            root.run(root.tool + (root.auto.enabled ? " auto on" : " auto off")
+                + " --day " + root.auto.day + " --night " + root.auto.night
+                + " --at " + root.auto.dayAt + " " + root.auto.nightAt)
+        }
     }
 
     // delete a theme: the × on its tile asks first (`deleting` is the theme being asked about)

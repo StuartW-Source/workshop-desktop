@@ -449,7 +449,10 @@ def main():
     if a[0] == "folders":
         print(json.dumps(folders()))
     elif a[0] == "status":
-        print(json.dumps(status(), indent=2))
+        result = status()
+        if "--picker" in a:
+            result["theme"] = current_theme()
+        print(json.dumps(result, indent=2))
     elif a[0] == "theme":
         apply_theme(current_theme())
     elif a[0] == "live" and len(a) >= 2 and a[1] in ("on", "off"):

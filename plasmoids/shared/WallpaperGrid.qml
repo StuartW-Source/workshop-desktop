@@ -50,9 +50,11 @@ Item {
         clip: true
         visible: files.count > 0
         readonly property int cols: 2
-        cellWidth: Math.floor(width / cols)
+        // A preloaded popup can be zero pixels wide before Plasma sizes
+        // its window. GridView must always have positive cell dimensions.
+        cellWidth: Math.max(1, Math.floor(width / cols))
         cellHeight: Math.round(cellWidth * 0.62)
-        model: files
+        model: width >= cols && height > 0 ? files : null
         boundsBehavior: Flickable.StopAtBounds
         delegate: Item {
             id: cell

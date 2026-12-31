@@ -1003,13 +1003,17 @@ def auto_tick():
     auto_save(cfg)
 
 
+def schedule_status(cfg):
+    theme, _ = auto_slot(cfg)
+    shown = with_sun(cfg)
+    return {**{k: shown[k] for k in ("enabled", "day", "night", "dayAt", "nightAt")},
+            "sun": bool(cfg.get("sun")), "now": theme}
+
+
 def auto_cmd(args, a):
     cfg = auto_load()
     if not args:
-        theme, _ = auto_slot(cfg)
-        shown = with_sun(cfg)
-        print(json.dumps({**{k: shown[k] for k in ("enabled", "day", "night", "dayAt", "nightAt")},
-                          "sun": bool(cfg.get("sun")), "now": theme}))
+        print(json.dumps(schedule_status(cfg)))
         return
     themes = {f.stem for f in THEMES.glob("*.json")}
     if args[0] in ("on", "off"):   # both take the schedule options, so edits are kept while off
@@ -1087,7 +1091,12 @@ def main():
     if cmd == "list":
         themes = theme_list()
         if "--json" in flags:   # for the theme switcher and the quick panel
-            print(json.dumps(themes))
+            if "--picker" in flags:
+                f = WORKSHOP / "theme"
+                print(json.dumps({"themes": themes, "current": f.read_text().strip() if f.exists() else "",
+                                  "style": current_style(), "auto": schedule_status(auto_load())}))
+            else:
+                print(json.dumps(themes))
         else:
             for t in themes:
                 print(f"{t['name']:10} {t['title']:12} {t['description']}")

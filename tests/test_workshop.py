@@ -149,6 +149,17 @@ class Themes(unittest.TestCase):
             for k in ("title", "color", "ring", "base", "accent"):
                 self.assertRegex(t[k], HEX if k != "title" else ".+")
 
+    def test_picker_snapshot_matches_individual_reads(self):
+        def read(*args):
+            return subprocess.check_output([sys.executable, str(SCRIPTS / "workshop-theme.py"), *args],
+                                           text=True, timeout=20).strip()
+
+        snapshot = json.loads(read("list", "--json", "--picker"))
+        self.assertEqual(snapshot["themes"], json.loads(read("list", "--json")))
+        self.assertEqual(snapshot["auto"], json.loads(read("auto")))
+        self.assertEqual(snapshot["style"], read("style"))
+        self.assertEqual(snapshot["current"], "")
+
     def test_theme_fields(self):
         for n in self.NAMES:
             t = json.loads((THEMES / f"{n}.json").read_text())
@@ -377,6 +388,17 @@ class RightPill(unittest.TestCase):
         self.assertIn("model: root.displays", qml)
         for page in ("settings", "notifications", "mixer", "inputs", "outputs", "themes", "wallpapers"):
             self.assertIn(f'Subpage {{ selected: root.page === "{page}"', qml)
+
+    def test_picker_opening_uses_cached_data(self):
+        for name in ("themeswitcher", "wallpapers"):
+            qml = (REPO / f"plasmoids/org.workshop.{name}/contents/ui/main.qml").read_text()
+            # Forcing these ColumnLayouts to preload crashed Plasma during startup.
+            self.assertNotIn("preloadFullRepresentation: true", qml)
+            self.assertIn("onExpandedChanged: if (root.expanded) refresh.request()", qml)
+            self.assertIn("PickerRefresh {", qml)
+        refresh = (SHARED / "PickerRefresh.qml").read_text()
+        self.assertIn("Component.onCompleted: request()", refresh)
+        self.assertIn("if (!reading && !paused)", refresh)
 
     def test_quick_panel_icon(self):
         qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
@@ -648,6 +670,19 @@ class Wallpapers(unittest.TestCase):
         self.assertGreater(left.getpixel((100, 700))[0], 200)    # red
         self.assertGreater(right.getpixel((2400, 700))[2], 200)  # blue
         self.assertEqual(dict(self.wl.span_parts(wide, [(0, 2560, 0, 2560, 1440), (1, 0, 0, 2560, 1440)])), parts)
+
+    def test_wallpaper_picker_status_only_adds_theme_when_requested(self):
+        for args in (["status"], ["status", "--picker"]):
+            output = io.StringIO()
+            with unittest.mock.patch.object(sys, "argv", ["workshop-wallpaper", *args]), \
+                 unittest.mock.patch.object(self.wl, "status", return_value={"screens": []}), \
+                 unittest.mock.patch.object(self.wl, "current_theme", return_value="mist"), \
+                 contextlib.redirect_stdout(output):
+                self.wl.main()
+            expected = {"screens": []}
+            if "--picker" in args:
+                expected["theme"] = "mist"
+            self.assertEqual(json.loads(output.getvalue()), expected)
 
     def test_picker_spinner_ends_after_a_span(self):
         qml = (REPO / "plasmoids/org.workshop.wallpapers/contents/ui/main.qml").read_text()

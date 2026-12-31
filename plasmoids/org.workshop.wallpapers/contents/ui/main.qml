@@ -1,6 +1,6 @@
 // Wallpaper picker for the current theme: rounded thumbnails of ~/Pictures/Wallpapers/<theme>.
 // Click one to set it on this screen (or all screens, or spanned across them). Only the wallpaper changes: the theme and
-// its colours stay as they are. Nothing runs until the popup opens.
+// its colours stay as they are. Load the folder before the first click.
 import QtQuick
 import QtCore
 import QtQuick.Window
@@ -21,7 +21,11 @@ PlasmoidItem {
     switchWidth: Kirigami.Units.gridUnit * 30
     switchHeight: Kirigami.Units.gridUnit * 22
 
-    WorkshopPalette { id: workshopPalette; watch: true }   // in the tray: watch the theme files
+    WorkshopPalette {
+        id: workshopPalette
+        watch: true
+        onThemeFilesChanged: refresh.request()
+    }
 
     readonly property string tool: "\"$HOME/.local/bin/workshop-wallpaper\""
     // Which Plasma screen this widget is on. In the system tray Plasmoid.containment is the
@@ -51,45 +55,42 @@ PlasmoidItem {
     function run(cmd) {
         runner.run(cmd);
     }
+    PickerRefresh {
+        id: refresh
+        command: root.tool + " status --picker"
+        paused: root.busy
+        onReceived: snapshot => {
+            if (snapshot.theme)
+                root.theme = snapshot.theme;
+            const screens = snapshot.screens.filter(s => s.screen >= 0);
+            if (!screens.length)
+                return;
+            const cur = {};
+            screens.forEach(s => cur[s.screen] = s.image);
+            root.screen = root.screenFrom(screens);
+            root.screenCount = screens.length;
+            if (JSON.stringify(root.current) !== JSON.stringify(cur))
+                root.current = cur;
+        }
+    }
     CommandRunner {
         id: runner
-        onFinished: (source, data) => {
-            const out = (data["stdout"] || "").trim();
-            if (source.endsWith(" status")) {
-                try {
-                    const st = JSON.parse(out);
-                    const cur = {};
-                    st.screens.forEach(s => cur[s.screen] = s.image);
-                    root.screen = root.screenFrom(st.screens);
-                    root.screenCount = st.screens.filter(s => s.screen >= 0).length;
-                    root.current = cur;
-                } catch (e) {
-                    console.warn("workshop wallpapers: bad status output", out);
-                }
-            } else if (source === root.themeCmd) {
-                root.theme = out;
-            } else {   // a set or a span finished (whatever it printed)
-                root.busy = false;
-                busyGuard.stop();
-                root.refresh();
-            }
+        onFinished: {
+            root.busy = false;
+            busyGuard.stop();
+            refresh.request();
         }
     }
 
     property string theme: ""
     readonly property string themeTitle: theme ? theme.charAt(0).toUpperCase() + theme.slice(1) : ""
     readonly property string home: StandardPaths.writableLocation(StandardPaths.HomeLocation).toString().replace("file://", "")
-    readonly property string themeCmd: "cat \"$HOME/.config/workshop/theme\" 2>/dev/null"
 
-    function refresh() {
-        run(themeCmd);
-        run(tool + " status");
-    }
     // never stuck: if a change doesn't report back, the picker works again after a while
     Timer {
         id: busyGuard
         interval: 30000
-        onTriggered: { root.busy = false; root.refresh(); }
+        onTriggered: { root.busy = false; refresh.request(); }
     }
     function apply(path) {
         if (busy)
@@ -103,7 +104,7 @@ PlasmoidItem {
                 + (thisDesktop && manyDesktops ? " --desktop current" : ""));
     }
 
-    onExpandedChanged: () => { if (root.expanded) root.refresh(); }
+    onExpandedChanged: if (root.expanded) refresh.request()
 
     // ---- bar button ------------------------------------------------------------------------------
     compactRepresentation: MouseArea {

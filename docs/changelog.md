@@ -913,3 +913,7 @@ after bursts). Bugs found and fixed:
 ## Pit Board opening
 - Preload the main controls, build other pages on their first visit and refresh status after opening.
   Keep unchanged app buttons, battery rows and brightness sliders in place during refreshes.
+
+## Theme and wallpaper pickers
+- Cache theme and screen data before either picker opens. Refresh
+  in the background with one read per picker. Rapid openings share pending work.
