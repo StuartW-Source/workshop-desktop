@@ -347,7 +347,7 @@ class Readouts(unittest.TestCase):
 class RightPill(unittest.TestCase):
     def test_order_and_tray(self):
         """Workshop: theme switcher, wallpapers, quick panel, then the tray showing only its arrow.
-        XP keeps a classic notification area with the switchers and volume in the tray."""
+        XP keeps the switchers visible and volume in the popup."""
         bar = load("workshop-bar.py")
         i = bar.BAR_LAYOUT.index("org.workshop.themeswitcher")
         self.assertEqual(bar.BAR_LAYOUT[i:i + 4], ["org.workshop.themeswitcher", "org.workshop.wallpapers",
@@ -360,6 +360,23 @@ class RightPill(unittest.TestCase):
         xp = bar.tray_config([], "xp")[("General",)]
         self.assertEqual(xp["shownItems"].split(","), bar.TRAYS["xp"]["shown"])
         self.assertIn("org.workshop.themeswitcher", xp["extraItems"].split(","))
+
+        self.assertIn("org.kde.plasma.volume", xp["hiddenItems"].split(","))
+        for settings in (ws, xp):
+            lines = bar.widget_js("tray", "org.kde.plasma.systemtray", {("General",): settings})
+            for key in ("shownItems", "hiddenItems", "extraItems", "knownItems"):
+                self.assertTrue(any(f'tray.writeConfig("{key}", [' in line for line in lines))
+
+    def test_pit_board_opens_without_spawning_helpers(self):
+        qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
+        self.assertIn("preloadFullRepresentation: true", qml)
+        opening = qml.split("onExpandedChanged: {", 1)[1].split("\n    }", 1)[0]
+        self.assertNotIn("run(", opening)
+        self.assertIn("refresh.restart()", opening)
+        self.assertIn("root.changed(root.topApps, apps)", qml)
+        self.assertIn("model: root.displays", qml)
+        for page in ("settings", "notifications", "mixer", "inputs", "outputs", "themes", "wallpapers"):
+            self.assertIn(f'Subpage {{ selected: root.page === "{page}"', qml)
 
     def test_quick_panel_icon(self):
         qml = (REPO / "plasmoids/org.workshop.pitboard/contents/ui/main.qml").read_text()
@@ -1829,6 +1846,35 @@ class Shell(unittest.TestCase):
         for line in _re.findall(r"\[\[.*\]\]", block):
             spaces = json.loads(_re.sub(r"(\d)/(\d)", lambda m: str(int(m.group(1)) / int(m.group(2))), line))
             self.assertAlmostEqual(sum(s[2] * s[3] for s in spaces), 1.0, places=6, msg=line)
+
+
+class TrayDefaults(unittest.TestCase):
+    def test_first_registration_only_and_retry(self):
+        tray = load("workshop-tray.py")
+        state = TMP_HOME / "tray-test.json"
+        evaluate = unittest.mock.Mock(side_effect=["0", "2", "2"])
+        self.assertFalse(tray.apply({"New app"}, evaluate, state))
+        self.assertFalse(state.exists())
+        self.assertTrue(tray.apply({"New app"}, evaluate, state))
+        self.assertTrue(tray.apply({"New app", "", "one,two"}, evaluate, state))
+        self.assertEqual(evaluate.call_count, 2)
+        self.assertTrue(tray.apply({"New app", "Second"}, evaluate, state))
+        self.assertEqual(json.loads(state.read_text()), ["New app", "Second"])
+        self.assertNotIn("New app", evaluate.call_args.args[0])
+
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_per_panel_preferences(self):
+        tray = load("workshop-tray.py")
+        script = """
+const configs = [{hiddenItems:"old",shownItems:"pinned"}, {hiddenItems:"other,pinned"}];
+const panels = () => configs.map(c => ({widgets: () => [{
+    readConfig: (k,d) => c[k] ?? d, writeConfig: (k,v) => c[k] = v
+}]}));
+const print = () => console.log(JSON.stringify(configs));
+""" + tray.tray_script({'new "app"', 'pinned'})
+        result = json.loads(subprocess.check_output(["node", "-e", script]))
+        self.assertEqual(result, [{'hiddenItems': ['old', 'new "app"'], 'shownItems': 'pinned'},
+                                  {'hiddenItems': ['other', 'pinned', 'new "app"']}])
 
 
 if __name__ == "__main__":

@@ -239,8 +239,11 @@ Ghostty), and it fades away once Plasma has settled (`--instant` switches withou
   value large, a one-minute graph and details (temperatures and clocks; VRAM, power and fan;
   applications, cache, free and swap). On the right: the theme switcher, the wallpaper
   switcher, the quick panel and the tray, which shows only its ⌄ arrow (volume, network and
-  every app's icon are inside it). Pill islands drawn by Panel
-  Colorizer; blur adjustable.
+  app icons are inside it). New application icons default to **Show only in popup** on both
+  panels. You can change an app's visibility in System Tray Settings. The user service
+  `workshop-tray.service` remembers each ID once and listens for new icons without polling.
+  On an existing installation run `python3 scripts/workshop-tray.py --install`.
+  Panel Colorizer draws the pill islands with adjustable blur.
 - **Media**: track and play/pause on the bar; hover for a card; click for the player with album
   art and live scrubbing (the track plays as you drag).
 - **Launcher** (Meta or Alt+F1): search apps by name or what they do, folders, recent files,

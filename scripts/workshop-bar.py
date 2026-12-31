@@ -44,7 +44,7 @@ ISLANDS_PRESET = THEME_PRESET.read_text().strip() if THEME_PRESET.exists() else 
 # switchers and the Pit Board are on the bar on their own (their buttons are fixed at the tray's
 # icon width). On its own the Pit Board is also the top level of its popup: inside the tray its
 # popup got the tray's header, whose back arrow led out to the tray's list.
-# XP: a classic notification area: theme, wallpapers and volume icons in the tray, then the Pit
+# XP: a classic notification area: theme and wallpaper icons in the tray, then the Pit
 # Board and the clock.
 # Applets the tray must always keep enabled (hidden in its overflow): Plasma's clipboard applet is
 # Klipper (the clipboard history, Meta+V, only exists while it is loaded) and the notifications
@@ -56,7 +56,7 @@ TRAYS = {
                  "removed": ["org.workshop.pitboard", "org.workshop.themeswitcher", "org.workshop.wallpapers"]},
     "xp": {"always": TRAY_REQUIRED + ["org.kde.plasma.volume", "org.kde.plasma.networkmanagement",
                       "org.workshop.themeswitcher", "org.workshop.wallpapers"],
-           "shown": ["org.workshop.themeswitcher", "org.workshop.wallpapers", "org.kde.plasma.volume"],
+           "shown": ["org.workshop.themeswitcher", "org.workshop.wallpapers"],
            "removed": ["org.workshop.pitboard"]},
 }
 # Known items forced into the overflow (apps' own tray icons show unless listed here).
@@ -175,6 +175,10 @@ def widget_js(var, plugin, groups):
             continue
         out.append(f"{var}.currentConfigGroup = {js_str(list(path))};")
         for k, v in kv.items():
+            # Plasma's live tray expects lists even though the file stores CSV.
+            if plugin == "org.kde.plasma.systemtray" and k in (
+                    "hiddenItems", "shownItems", "knownItems", "extraItems"):
+                v = [item for item in v.split(",") if item]
             out.append(f"{var}.writeConfig({js_str(k)}, {js_str(v)});")
     return out
 
@@ -478,7 +482,7 @@ def tray_fix_script(layout=None):
             # holds a shown item
             "  if (k === 'shownItems') cur = cur.filter(function (x) { return want.shownItems.indexOf(x) >= 0; });"
             "  if (k === 'hiddenItems') cur = cur.filter(function (x) { return want.shownItems.indexOf(x) < 0; });"
-            "  t.writeConfig(k, cur.join(',')); });"
+            "  t.writeConfig(k, cur); });"
             " n++; }); }); print(n + ' trays');")
 
 

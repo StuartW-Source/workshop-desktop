@@ -905,3 +905,11 @@ after bursts). Bugs found and fixed:
 ## Panel responsiveness
 - Theme, wallpaper, Pit Board and warning lights now release completed command data.
   Pit Board loads settings and theme lists on demand, and unchanged theme lists keep their buttons.
+
+## Tray defaults
+- New application icons start in the tray popup on both screens. Later visibility choices are respected.
+- Pass real lists to the running Plasma trays so adding an icon keeps the others in the popup. XP volume also stays in the popup.
+
+## Pit Board opening
+- Preload the main controls, build other pages on their first visit and refresh status after opening.
+  Keep unchanged app buttons, battery rows and brightness sliders in place during refreshes.

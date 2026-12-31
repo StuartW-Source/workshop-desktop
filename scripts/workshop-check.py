@@ -32,7 +32,7 @@ STATE = HOME / ".config" / "workshop" / "check-state.json"
 AUTOSTART = HOME / ".config" / "autostart" / "workshop-check.desktop"
 LOCAL_PLASMOIDS = HOME / ".local" / "share" / "plasma" / "plasmoids"
 
-REPO_PKGS = ["python-pyqt6", "python-dbus", "python-pillow", "python-numpy", "ttf-ibm-plex",
+REPO_PKGS = ["python-pyqt6", "python-dbus", "python-gobject", "python-pillow", "python-numpy", "ttf-ibm-plex",
              "ttf-jetbrains-mono", "spectacle", "layer-shell-qt", "qt6-shadertools", "qt6-declarative",
              "nodejs", "pacman-contrib", "cava", "power-profiles-daemon", "gamemode"]
 AUR_PKGS = ["plasma6-applets-panel-colorizer", "plasma6-applets-kurve-git", "plasma6-applets-window-title",

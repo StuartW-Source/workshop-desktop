@@ -5,19 +5,29 @@ changed (files/areas), how it was checked, and anything half-done or risky. Keep
 finished "Open items" to the log. Read `AGENTS.md` first for layout, test commands and the owner's rules.
 
 ## State
-- Branch `main`, pushed to github.com/StuartW-Source/workshop-desktop. Last tests: 150 passing; `workshop-check`: All good.
+- Branch `main`, pushed to github.com/StuartW-Source/workshop-desktop. Last tests: 153 passing; `workshop-check`: All good.
 - Roadmap (`docs/roadmap.md`): all 12 enhancements from 2026-12-12 are built, plus per-screen brightness,
   per-game game mode and wallpaper of the day. Nothing scheduled next.
 
 ## Open items
-- Check whether the top-right Workshop buttons still open and respond promptly after several hours
-  of normal use. The command benchmark passed, but the long desktop session is still unverified.
+- After several hours of normal use, open Pit Board and immediately click Workshop settings.
+  Confirm the first click still works on both screens. The previous fix alone did not resolve this.
 - OSD popups: the frame image is switched per window width (220-560 px). If a popup is ever wider, add
   that range in `write_pill_frames` (`scripts/workshop-shell.py`) and `OsdItem.pillWidth`.
 - The hover rule (select a launcher row only after real mouse movement) is implemented in the launcher,
   XP launcher, clipboard and shortcut sheet; the power menu and snap/veil windows were not changed.
 
 ## Log
+### 2026-12-31, Codex
+- New app icons default to the popup. On existing installs run `python3 scripts/workshop-tray.py --install`.
+  The user service tracks first-seen IDs in `~/.local/state/workshop/tray-ids.json`. Plasma reads
+  comma-separated strings but requires arrays on live writes, including in workshop-bar.py.
+  Verified a temporary active icon on both trays. Only theme, wallpaper, Pit Board and the arrow remain.
+- Pit Board preloads the main controls, loads secondary pages on demand and keeps unchanged rows
+  during refresh. Installed locally. The owner confirmed the first click worked after the restart.
+  1,000 offscreen openings passed with simulated updates during clicks. Long-session check remains open.
+- 153 tests passed, workshop-check reported All good, qmllint warning count unchanged.
+
 ### 2026-12-29, Codex
 - Theme switcher, wallpapers, Pit Board and warning lights use shared/CommandRunner.qml. Each call
   gets its own tagged DataSource because disconnecting alone retained keys. Pit Board defers settings

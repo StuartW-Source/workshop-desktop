@@ -9,7 +9,7 @@
 //   - Theme: switch theme in place;  Wallpaper: pick from the current theme's folder
 //   - Power: Restart / Shut down, each confirmed on a centred card (workshop-launcher power)
 //   - Bar blur slider (workshop-theme blur 0-15)
-// While closed it only reads the mouse battery, every 5 minutes.
+// Warm the main page at startup. While closed only battery checks repeat (every 5 minutes).
 import QtQuick
 import QtQuick.Layouts
 import org.kde.plasma.plasmoid
@@ -23,6 +23,8 @@ import "shared"
 PlasmoidItem {
     id: root
 
+    // Have Plasma build the controls before the first click, including after a long idle.
+    preloadFullRepresentation: true
     WorkshopPalette { id: workshopPalette }
 
     // ---- device batteries (workshop-batteries: mouse, headset, controller, phone...) -----------
@@ -58,6 +60,7 @@ PlasmoidItem {
     property int barBlur: 0
 
     property var topApps: []
+    property var displays: []
     property string theme: ""
     property string page: "main"      // main | themes | wallpapers | notifications | outputs | inputs | mixer | settings
 
@@ -222,6 +225,11 @@ PlasmoidItem {
     function shq(s) {
         return "'" + String(s).replace(/'/g, "'\\''") + "'";
     }
+    // Do not tear down buttons between a press and its release when a refresh
+    // returns the same rows. Keep the last good data if a helper fails.
+    function changed(previous, next) {
+        return JSON.stringify(previous) !== JSON.stringify(next);
+    }
     function run(cmd) {
         runner.run(cmd);
     }
@@ -238,7 +246,11 @@ PlasmoidItem {
                 } catch (e) {}
             } else if (src === root.batteryCmd) {
                 // {"devices": [{name, kind, percent, charging}]}, lowest first
-                try { root.devices = JSON.parse(out).devices || []; } catch (e) { root.devices = []; }
+                try {
+                    const devices = JSON.parse(out).devices;
+                    if (Array.isArray(devices) && root.changed(root.devices, devices))
+                        root.devices = devices;
+                } catch (e) {}
                 const low = root.devices[0];
                 root.mouseName = low ? low.name : "";
                 root.mouseBattery = low ? low.percent : -1;
@@ -250,7 +262,11 @@ PlasmoidItem {
                 else if (low)
                     batteryRetry.tries = 8;   // found: back to the 5-minute rhythm
             } else if (src === root.topCmd) {
-                try { root.topApps = JSON.parse(out); } catch (e) { root.topApps = []; }
+                try {
+                    const apps = JSON.parse(out);
+                    if (Array.isArray(apps) && root.changed(root.topApps, apps))
+                        root.topApps = apps;
+                } catch (e) {}
             } else if (src === root.themeCmd) {
                 root.theme = out;
             } else if (src === root.gmCmd) {
@@ -259,10 +275,16 @@ PlasmoidItem {
                 root.run(root.gmCmd);
                 root.run(root.ctlCmd);   // game mode turns Do Not Disturb on / back
             } else if (src === root.ctlCmd) {
-                try { root.ctl = JSON.parse(out); } catch (e) {}
+                try {
+                    const state = JSON.parse(out);
+                    if (root.changed(root.displays, state.displays || []))
+                        root.displays = state.displays || [];
+                    if (root.changed(root.ctl, state))
+                        root.ctl = state;
+                } catch (e) {}
             } else if (src.indexOf("workshop-controls\" ") >= 0) {
                 root.run(root.ctlCmd);
-        root.run(root.gmCmd);   // a toggle finished: read the new state
+                root.run(root.gmCmd);   // a toggle finished: read the new state
             } else if (src === root.settingsCmd) {
                 try { root.settings = JSON.parse(out); root.barBlur = root.settings.barBlur; } catch (e) {}
             } else if (src.indexOf("workshop-settings\" ") >= 0) {
@@ -284,7 +306,12 @@ PlasmoidItem {
         target: workshopPalette
         function onThemeFilesChanged() { root.run(root.themeCmd); }
     }
-    Component.onCompleted: { run(listCmd); run(themeCmd); }
+    Component.onCompleted: {
+        run(themeCmd);
+        run(topCmd);
+        run(ctlCmd);
+        run(gmCmd);
+    }
 
     // Workshop notification popups (NotificationStyler.qml). Loaded once the tray's notifications
     // applet is up (its module only exists then); tried again a few times if not yet.
@@ -327,10 +354,20 @@ PlasmoidItem {
             return;
         root.page = "main";
         root.pageStack = [];
-        root.run(root.topCmd);
-        root.run(root.themeCmd);
-        root.run(root.batteryCmd);
-        root.run(root.ctlCmd);
+        // Render the populated main page first. A rapid close/reopen shares
+        // the pending refresh. Batteries and theme already have their own updates.
+        refresh.restart();
+    }
+    Timer {
+        id: refresh
+        interval: 32
+        onTriggered: {
+            if (!root.expanded)
+                return;
+            root.run(root.ctlCmd);
+            root.run(root.gmCmd);
+            root.run(root.topCmd);
+        }
     }
 
     function launchApp(id) {
@@ -743,15 +780,31 @@ PlasmoidItem {
         }
     }
 
+    // Create each secondary page on its first visit. Keep it so a pending
+    // settings slider write survives Back and repeat visits need no rebuild.
+    component Subpage: Loader {
+        anchors.fill: parent
+        anchors.margins: Kirigami.Units.smallSpacing
+        required property bool selected
+        visible: selected
+        active: false
+        onSelectedChanged: if (selected) active = true
+    }
+
     fullRepresentation: Item {
         id: pages
         // as tall as the page showing (the lists on the notifications and wallpaper pages get a
         // fixed height), so there's no empty space below the main page
         readonly property real pageHeight: {
-            let h = 0;
-            for (let i = 0; i < children.length; i++)
-                if (children[i].visible)
-                    h = Math.max(h, children[i].implicitHeight);
+            // Effective visibility is false while the popup is hidden. Size it
+            // from the selected page so opening doesn't start at minimum height.
+            let h = mainPage.implicitHeight;
+            for (const child of children) {
+                if (child instanceof Subpage && child.selected && child.item) {
+                    h = child.item.implicitHeight;
+                    break;
+                }
+            }
             return h + Kirigami.Units.smallSpacing * 2;
         }
         Layout.preferredWidth: Kirigami.Units.gridUnit * 22
@@ -764,6 +817,7 @@ PlasmoidItem {
 
         // ---- main page ----
         ColumnLayout {
+            id: mainPage
             anchors.fill: parent
             anchors.margins: Kirigami.Units.smallSpacing
             visible: root.page === "main"
@@ -825,7 +879,7 @@ PlasmoidItem {
 
             // screen brightness: one slider per screen (monitors too, over DDC)
             Repeater {
-                model: (root.ctl.displays || [])
+                model: root.displays
                 delegate: RowLayout {
                     id: brow
                     required property var modelData
@@ -1056,10 +1110,8 @@ PlasmoidItem {
         }
 
         // ---- settings page ----
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
-            visible: root.page === "settings"
+        Subpage { selected: root.page === "settings"; sourceComponent: pages.settingsPage }
+        readonly property Component settingsPage: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             Heading { text: i18n("Workshop settings"); back: true }
 
@@ -1418,10 +1470,8 @@ PlasmoidItem {
         }
 
         // ---- notifications page ----
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
-            visible: root.page === "notifications"
+        Subpage { selected: root.page === "notifications"; sourceComponent: pages.notificationsPage }
+        readonly property Component notificationsPage: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             RowLayout {
                 Layout.fillWidth: true
@@ -1450,10 +1500,8 @@ PlasmoidItem {
         }
 
         // ---- sound mixer page ----
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
-            visible: root.page === "mixer"
+        Subpage { selected: root.page === "mixer"; sourceComponent: pages.mixerPage }
+        readonly property Component mixerPage: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             Heading { text: i18n("Sound"); back: true }
 
@@ -1504,10 +1552,8 @@ PlasmoidItem {
         }
 
         // ---- audio input page ----
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
-            visible: root.page === "inputs"
+        Subpage { selected: root.page === "inputs"; sourceComponent: pages.inputsPage }
+        readonly property Component inputsPage: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             Heading { text: i18n("Audio input"); back: true }
             Repeater {
@@ -1548,10 +1594,8 @@ PlasmoidItem {
         }
 
         // ---- audio output page ----
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
-            visible: root.page === "outputs"
+        Subpage { selected: root.page === "outputs"; sourceComponent: pages.outputsPage }
+        readonly property Component outputsPage: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             Heading { text: i18n("Audio output"); back: true }
             Repeater {
@@ -1595,10 +1639,8 @@ PlasmoidItem {
         }
 
         // ---- themes page ----
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
-            visible: root.page === "themes"
+        Subpage { selected: root.page === "themes"; sourceComponent: pages.themesPage }
+        readonly property Component themesPage: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             Heading { text: i18n("Theme"); back: true }
             GridLayout {
@@ -1725,10 +1767,8 @@ PlasmoidItem {
         }
 
         // ---- wallpapers page: the current theme's folder ----
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Kirigami.Units.smallSpacing
-            visible: root.page === "wallpapers"
+        Subpage { selected: root.page === "wallpapers"; sourceComponent: pages.wallpapersPage }
+        readonly property Component wallpapersPage: ColumnLayout {
             spacing: Kirigami.Units.smallSpacing
             Heading { text: i18n("%1 wallpapers", root.titleOf(root.theme)); back: true }
             WallpaperGrid {
